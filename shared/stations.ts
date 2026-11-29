@@ -12,6 +12,13 @@ export type Genre =
 export interface Station {
   /** archive.org collection or item identifier */
   id: string;
+  /** Unique key, when several entries share one archive collection (e.g. one per real station). */
+  key?: string;
+  /**
+   * The real radio station this is, for counting. Entries with the same broadcaster
+   * count once (e.g. a show on 2MBS and 2MBS's own uploads).
+   */
+  broadcaster?: string;
   name: string;
   /** Where it was broadcast. Border places may list two regions. */
   regions: Region[];
@@ -40,8 +47,10 @@ export interface Station {
 }
 
 export const MIN_RECORDING_SECONDS = 20 * 60;
-/** A dial combination needs this many stations behind it to be shown. */
+/** A dial combination needs this many real stations behind it to be shown. */
 export const MIN_STATIONS = 5;
+/** A station needs at least this many full recordings to be on the list at all. */
+export const MIN_RECORDINGS = 5;
 
 const EVR = 'eastvillageradio-';
 
@@ -122,14 +131,25 @@ export const STATIONS: Station[] = [
   {id: 'wjzmarchive', name: 'WJZM Clarksville', regions: ['north-america'], genres: ['news-talk', 'rock'], years: [1956, 2022], yearField: true},
   {id: 'quality-radio-productions', name: 'Quality Radio Productions', regions: ['north-america'], genres: ['jazz-soul', 'classical', 'drama-comedy'], years: [2021, 2021], yearField: false},
   {id: 'SchickeleMix', name: 'Schickele Mix', regions: ['north-america'], genres: ['classical'], years: [1992, 1992], yearField: true},
-  {
-    id: 'hiphopradioarchive', name: 'Hip Hop Radio Archive', regions: [], genres: ['hiphop'], years: [1982, 2000], yearField: true,
-    regionQueries: {
-      'north-america': 'subject:("new york" OR nyc OR philadelphia OR "los angeles" OR "washington dc" OR princeton OR norfolk OR fredericksburg OR boulder OR "san francisco" OR tuscon)',
-      europe: 'subject:(london OR amsterdam OR netherlands OR zagreb OR croatia OR yugoslavia OR paris OR france OR frankfurt OR germany OR manchester OR bristol OR copenhagen OR denmark OR uk OR england)',
-      australia: 'subject:(sydney OR australia)',
-    },
-  },
+  // The Hip Hop Radio Archive holds shows from many real stations. Each is its own entry,
+  // matched by the station tag or title on each recording (counts from archive.org, Nov 2026).
+  {id: 'hiphopradioarchive', key: 'hiphop-wprb', name: 'WPRB Princeton', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wprb'},
+  {id: 'hiphopradioarchive', key: 'hiphop-hot97', name: 'Hot 97 New York', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:"hot 97"'},
+  {id: 'hiphopradioarchive', key: 'hiphop-wbls', name: 'WBLS New York', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wbls'},
+  {id: 'hiphopradioarchive', key: 'hiphop-wrks', name: '98.7 Kiss FM (WRKS) New York', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(wrks OR kiss OR "kiss fm") AND -subject:london'},
+  {id: 'hiphopradioarchive', key: 'hiphop-wmwc', name: 'WMWC Fredericksburg', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wmwc'},
+  {id: 'hiphopradioarchive', key: 'hiphop-q102', name: 'Q102 Philadelphia', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:q102'},
+  {id: 'hiphopradioarchive', key: 'hiphop-wnwk', name: 'WNWK Newark', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wnwk'},
+  {id: 'hiphopradioarchive', key: 'hiphop-radio1', name: 'BBC Radio 1 (Westwood)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:"radio 1" OR subject:"radio 1")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-capital', name: 'Capital Radio London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:capital OR subject:"capital radio")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-kisslondon', name: 'Kiss FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(kiss OR "kiss fm") AND subject:london'},
+  {id: 'hiphopradioarchive', key: 'hiphop-choice', name: 'Choice FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: '(title:"choice fm" OR subject:"choice fm")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-dutchmasters', name: 'Dutch Masters (Amsterdam)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(amsterdam OR netherlands OR "the netherlands")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-2ser', name: '2SER Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2ser'},
+  {id: 'hiphopradioarchive', key: 'hiphop-2mbs', name: '2MBS Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2mbs', broadcaster: '2mbs'},
+  {id: 'hiphopradioarchive', key: 'hiphop-2nsb', name: '2NSB Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2nsb'},
+  {id: 'hiphopradioarchive', key: 'hiphop-2rdj', name: '2RDJ Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2rdj'},
+  {id: 'hiphopradioarchive', key: 'hiphop-2rsr', name: '2RSR Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2rsr'},
 
   // ── Europe ────────────────────────────────────────────────────────
   {id: 'Radio-BBC-Radio-5-Live', name: 'BBC Radio 5 Live', regions: ['europe'], genres: ['news-talk'], years: [2016, 2016], yearField: true},
@@ -167,8 +187,6 @@ export const STATIONS: Station[] = [
   // ── Africa and the Middle East ────────────────────────────────────
   {id: 'radioislaminternational', name: 'Radio Islam (Johannesburg)', regions: ['africa'], genres: ['news-talk'], years: [2013, 2017], yearField: false},
   {id: 'cairopublicradio', name: 'Egyptian Radio', regions: ['africa', 'middle-east'], genres: ['drama-comedy', 'news-talk'], years: null, yearField: false},
-  {id: 'modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive', name: 'Highlife Radio Live (Ghana)', regions: ['africa'], genres: [], years: [2010, 2010], yearField: false},
-  {id: '2ModernGhanaRadioCenteronlineAudioConverter.comHIGHLIFERADIOARCHIVESDAASEBRETIME', name: 'Highlife Radio Archives (Ghana)', regions: ['africa'], genres: [], years: null, yearField: false},
   {id: 'GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM', name: 'NKWA FM (Ghana)', regions: ['africa'], genres: ['news-talk'], years: [2017, 2017], yearField: false},
   {id: 'G.A.DABLEKUMAOPAMFORADIO', name: 'Ghana Radio Mixes', regions: ['africa'], genres: [], years: null, yearField: false},
   {id: 'artsakhtv_audio', name: 'Artsakh Public Radio', regions: ['middle-east', 'asia'], genres: ['news-talk'], years: [2015, 2023], yearField: false},
@@ -176,8 +194,7 @@ export const STATIONS: Station[] = [
   // ── Asia and Australia ────────────────────────────────────────────
   {id: 'ujyaaloradio', name: 'Ujyaalo 90 (Nepal)', regions: ['asia'], genres: ['news-talk'], years: [2015, 2024], yearField: true},
   {id: 'hams-radio-japan', name: "Ham's Radio (Japan)", regions: ['asia'], genres: [], years: [2012, 2020], yearField: true},
-  {id: 'sraa-radio-thailand-june-13-2016', name: 'Radio Thailand', regions: ['asia'], genres: ['news-talk'], years: [2016, 2016], yearField: true},
-  {id: 'stalking-the-nightmare-radio', name: 'Stalking the Nightmare (2MBS Sydney)', regions: ['australia'], genres: [], years: [1991, 2004], yearField: true},
+  {id: 'stalking-the-nightmare-radio', broadcaster: '2mbs', name: 'Stalking the Nightmare (2MBS Sydney)', regions: ['australia'], genres: [], years: [1991, 2004], yearField: true},
 ];
 
 // ── Helpers used by both the worker and the dials ──────────────────
@@ -207,11 +224,19 @@ export function parseEra(era: string | null | undefined): [number, number] | nul
   return match ? [Number(match[1]), Number(match[2])] : null;
 }
 
+export const stationKey = (station: Station) => station.key ?? station.id;
+export const broadcasterOf = (station: Station) => station.broadcaster ?? stationKey(station);
+
 export function matchingStations(region: Region | null, genre: Genre | null, era: [number, number] | null): Station[] {
   return STATIONS.filter(s =>
     (!region || stationRegions(s).has(region)) &&
     (!genre || stationGenres(s).has(genre)) &&
     overlapsEra(s, era));
+}
+
+/** How many different real stations can play under these dials. */
+export function stationCount(region: Region | null, genre: Genre | null, era: [number, number] | null): number {
+  return new Set(matchingStations(region, genre, era).map(broadcasterOf)).size;
 }
 
 /** Read a broadcast year from a title, file name or identifier, if one is clearly there. */

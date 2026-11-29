@@ -25,11 +25,12 @@ it('never searches the giant umbrella collections', async () => {
   for (const q of queries()) expect(q).not.toMatch(/radioprograms|radiostationarchives|radioshowarchive/);
 });
 
-it('finds Australian hip-hop inside the mixed hip-hop archive', async () => {
+it('finds Australian hip-hop by real station inside the mixed hip-hop archive', async () => {
   vi.mocked(fetch).mockImplementation(archive([{identifier: 'sydney-show', year: 1994}]));
   const data = await (await request('/api/search?location=Australia&genre=hiphop')).json();
-  expect(data.items[0]).toMatchObject({identifier: 'sydney-show', station: 'Hip Hop Radio Archive'});
-  expect(queries()[0]).toContain('subject:(sydney OR australia)');
+  expect(data.items[0]).toMatchObject({identifier: 'sydney-show'});
+  expect(data.items[0].station).toMatch(/Sydney/);
+  for (const q of queries()) expect(q).toMatch(/subject:2(ser|mbs|nsb|rdj|rsr)/);
 });
 
 it('reads the broadcast year from old-time radio titles instead of the upload year', async () => {

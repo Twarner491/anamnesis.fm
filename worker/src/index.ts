@@ -115,7 +115,7 @@ interface SearchItem {
 /** The archive query for one station under the current dials, or null if it can't match. */
 function stationQuery(station: Station, region: Region | null, genre: Genre | null, era: [number, number] | null): string | null {
   const parts = [`(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
-  if (station.only) parts.push(station.only);
+  if (station.only) parts.push(`(${station.only})`);
   if (region && !station.regions.includes(region)) {
     const regionQuery = station.regionQueries?.[region];
     if (!regionQuery) return null;

@@ -1,17 +1,28 @@
 import { expect, it } from 'vitest';
-import { STATIONS, yearFromText, lengthSeconds, matchingStations, stationGenres, MIN_STATIONS } from '../shared/stations';
+import { STATIONS, yearFromText, lengthSeconds, matchingStations, stationGenres, stationKey, stationCount, MIN_STATIONS } from '../shared/stations';
 import { GENRES, LOCATIONS } from '../src/lib/constants';
 
 it('lists each station once', () => {
-  const ids = STATIONS.map(s => s.id);
-  expect(new Set(ids).size).toBe(ids.length);
+  const keys = STATIONS.map(stationKey);
+  expect(new Set(keys).size).toBe(keys.length);
+});
+
+it('counts real stations, not archive uploads', () => {
+  // The hip-hop archive holds shows from many real stations (docs/station-audit.md).
+  for (const region of ['north-america', 'europe', 'australia'] as const) {
+    expect(stationCount(region, 'hiphop', null)).toBeGreaterThanOrEqual(MIN_STATIONS);
+  }
+  // A 2MBS show and 2MBS's own uploads are one station.
+  const australia = matchingStations('australia', null, null);
+  expect(australia.length).toBeGreaterThan(stationCount('australia', null, null));
 });
 
 it('keeps the dropped stations out (docs/station-audit.md)', () => {
   const dropped = ['radioprograms', 'radiostationarchives', 'radioshowarchive', 'psicotropicodelia', 'vanzemlja-sounds',
     'radio-pakistan-general-overseas-svc-han', 'OTRR_Certified_Lux_Radio_Theatre', 'sraa-voice-of-kenya-circa-1975',
     'sraa-syrian-radio-amp-television-1970s-recording', 'EdMorenosTributeToTomPepperChairmanRadioInvictaAutum1964',
-    'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1'];
+    'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1',
+    'sraa-radio-thailand-june-13-2016', 'modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive'];
   for (const id of dropped) expect(STATIONS.map(s => s.id)).not.toContain(id);
 });
 

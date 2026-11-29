@@ -1,7 +1,7 @@
 // Which dial positions have enough stations behind them.
 // A position is shown only when the combination of all three dials has at least
 // MIN_STATIONS stations (docs/station-rules.md).
-import { matchingStations, MIN_STATIONS, parseEra, type Genre, type Region } from '../../shared/stations';
+import { stationCount as countStations, MIN_STATIONS, parseEra, type Genre, type Region } from '../../shared/stations';
 import { LOCATIONS, GENRES, isAntarctica } from './constants';
 
 function toRegion(location: string | null): Region | null {
@@ -16,7 +16,7 @@ function toGenre(genre: string | null): Genre | null {
 }
 
 export function stationCount(era: string | null, location: string | null, genre: string | null): number {
-  return matchingStations(toRegion(location), toGenre(genre), parseEra(era)).length;
+  return countStations(toRegion(location), toGenre(genre), parseEra(era));
 }
 
 export function isAvailable(era: string | null, location: string | null, genre: string | null): boolean {
