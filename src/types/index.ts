@@ -13,6 +13,10 @@ export interface ArchiveItem {
   creator?: string;
   coverage?: string;
   subject?: string | string[];
+  /** Name of the station it came from */
+  station?: string;
+  /** The station allows complete episodes shorter than 20 minutes */
+  shortEpisodes?: boolean;
 }
 
 export interface ArchiveMetadata {

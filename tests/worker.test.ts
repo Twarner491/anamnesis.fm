@@ -5,18 +5,69 @@ const request = (path: string, init?: RequestInit) => worker.fetch(new Request(`
 beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
 afterEach(() => vi.unstubAllGlobals());
 
-it('searches the first page and includes curated individual recordings', async () => {
-  vi.mocked(fetch).mockResolvedValue(Response.json({response:{docs:[{identifier:'one',creator:['A','B']}],numFound:1}}));
-  const result = await request('/api/search?location=Africa&era=1970-1979');
+const archive = (docs: Record<string, unknown>[]) => async () => Response.json({response: {docs, numFound: docs.length}});
+const queries = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).searchParams.get('q')!);
+
+it('draws from a bounded number of stations, one query each', async () => {
+  vi.mocked(fetch).mockImplementation(archive([{identifier: 'one', creator: ['A', 'B']}]));
+  const result = await request('/api/search');
   expect(result.status).toBe(200);
-  const url = new URL(String(vi.mocked(fetch).mock.calls[0][0]));
-  expect(url.searchParams.get('page')).toBe('1');
-  expect(url.searchParams.has('start')).toBe(false);
-  expect(url.searchParams.get('q')).toContain('identifier:(');
-  expect(url.searchParams.get('q')).toContain('"sraa-voice-of-kenya-circa-1975"');
-  expect(url.searchParams.get('q')).toContain('year:[1970 TO 1979]');
-  expect(url.searchParams.get('q')).not.toContain('coverage:');
-  expect((await result.json()).items[0].creator).toBe('A, B');
+  const data = await result.json();
+  expect(data.items[0].creator).toBe('A, B');
+  const stations = new Set(queries().map(q => q.match(/collection:"([^"]+)"/)![1]));
+  expect(stations.size).toBeLessThanOrEqual(8);
+  for (const q of queries()) expect(q.length).toBeLessThan(3500);
+});
+
+it('never searches the giant umbrella collections', async () => {
+  vi.mocked(fetch).mockImplementation(archive([]));
+  for (let i = 0; i < 10; i++) await request('/api/search');
+  for (const q of queries()) expect(q).not.toMatch(/radioprograms|radiostationarchives|radioshowarchive/);
+});
+
+it('finds Australian hip-hop inside the mixed hip-hop archive', async () => {
+  vi.mocked(fetch).mockImplementation(archive([{identifier: 'sydney-show', year: 1994}]));
+  const data = await (await request('/api/search?location=Australia&genre=hiphop')).json();
+  expect(data.items[0]).toMatchObject({identifier: 'sydney-show', station: 'Hip Hop Radio Archive'});
+  expect(queries()[0]).toContain('subject:(sydney OR australia)');
+});
+
+it('reads the broadcast year from old-time radio titles instead of the upload year', async () => {
+  vi.mocked(fetch).mockImplementation(archive([
+    {identifier: 'fmm-411111', title: 'Fibber Mc Gee And Molly 41 11 11 Ice Skating', year: 2010},
+    {identifier: 'fmm-undated', title: 'Fibber Mc Gee And Molly', year: 2016},
+  ]));
+  const data = await (await request('/api/search?location=North%20America&genre=drama-comedy&era=1940-1949')).json();
+  const fibber = data.items.filter((i: {station: string}) => i.station === 'Fibber McGee and Molly');
+  if (fibber.length) expect(fibber).toEqual([expect.objectContaining({identifier: 'fmm-411111', date: '1941'})]);
+  // Stations whose year field is unreliable are never searched by year.
+  for (const q of queries().filter(q => q.includes('"fibbermcgee"'))) expect(q).not.toContain('year:[');
+});
+
+it('limits each station to a few recordings per search so none can dominate', async () => {
+  vi.mocked(fetch).mockImplementation(archive(Array.from({length: 50}, (_, i) => ({identifier: `imus-${i}`, year: 2010}))));
+  const data = await (await request('/api/search?location=North%20America&genre=news-talk&era=2010-2019')).json();
+  const counts = new Map<string, number>();
+  for (const item of data.items) counts.set(item.station, (counts.get(item.station) || 0) + 1);
+  for (const count of counts.values()) expect(count).toBeLessThanOrEqual(4);
+});
+
+it('accepts the new genre ids and ignores old ones', async () => {
+  vi.mocked(fetch).mockImplementation(archive([]));
+  expect((await (await request('/api/search?genre=talk')).json()).items).toEqual([]);
+  expect(fetch).not.toHaveBeenCalled();
+  await request('/api/search?genre=reggae');
+  expect(queries().some(q => q.includes('federation-invasion') || q.includes('mystic-sound'))).toBe(true);
+});
+
+it('drops files too short to be whole broadcasts', async () => {
+  vi.mocked(fetch).mockImplementation(async () => Response.json({metadata: {title: 'Tape'}, files: [
+    {name: 'jingle.mp3', length: '00:09'}, {name: 'clip.mp3', length: '600'}, {name: 'show.mp3', length: '58:20'}, {name: 'unknown.mp3'},
+  ]}));
+  const data = await (await request('/api/metadata/tape')).json();
+  expect(data.audioFiles.map((f: {name: string}) => f.name)).toEqual(['show.mp3', 'unknown.mp3']);
+  const short = await (await request('/api/metadata/tape?short=1')).json();
+  expect(short.audioFiles.map((f: {name: string}) => f.name)).toEqual(['clip.mp3', 'show.mp3', 'unknown.mp3']);
 });
 
 it('never widens an empty region/genre intersection to worldwide results', async () => {
@@ -81,25 +132,9 @@ it('rejects malformed track identifiers before any upstream call', async () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it('bounds worldwide queries to stay within Archive query limits', async () => {
-  vi.mocked(fetch).mockResolvedValue(Response.json({response:{docs:[],numFound:0}}));
-  expect((await request('/api/search')).status).toBe(200);
-  expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(1);
-  for (const [url] of vi.mocked(fetch).mock.calls) {
-    expect(new URL(String(url)).searchParams.get('q')!.length).toBeLessThan(3500);
-  }
-});
-
 it('lets a small station repeat after every item has been played', async () => {
-  vi.mocked(fetch).mockResolvedValue(Response.json({response:{docs:[{identifier:'only',title:'Only show'}],numFound:1}}));
-  expect((await (await request('/api/search?location=Australia&exclude=only')).json()).items).toHaveLength(1);
+  vi.mocked(fetch).mockImplementation(archive([{identifier: 'only', title: 'Only show', year: 1995}]));
+  const data = await (await request('/api/search?location=Australia&exclude=only')).json();
+  expect(data.items.some((i: {identifier: string}) => i.identifier === 'only')).toBe(true);
 });
 
-it('searches actual recording years rather than guessing which decades a station covers', async () => {
-  vi.mocked(fetch).mockResolvedValue(Response.json({response:{docs:[{identifier:'australia1994',year:1994}],numFound:1}}));
-  const result = await request('/api/search?location=Australia&era=1990-1999');
-  expect((await result.json()).items[0].date).toBe('1994');
-  const query = new URL(String(vi.mocked(fetch).mock.calls[0][0])).searchParams.get('q');
-  expect(query).toContain('stalking-the-nightmare-radio');
-  expect(query).toContain('year:[1990 TO 1999]');
-});

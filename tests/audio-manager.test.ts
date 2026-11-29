@@ -146,14 +146,19 @@ it('reports empty stations instead of silently dropping the selected region', as
   expect(vi.mocked(fetch).mock.calls.every(([url]) => String(url).includes('location=Asia'))).toBe(true);
 });
 
-it('rejects metadata outside the requested era', async () => {
+it('leaves era matching to the API and shows the broadcast year, not the upload year', async () => {
   filters.$era.set('1930-1939');
-  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
-    ? response({date: '2005', audioFiles: [{name: 'wrong.mp3'}]})
-    : response({items: [track('wrong')]}));
+  const urls: string[] = [];
+  vi.mocked(fetch).mockImplementation(async url => {
+    urls.push(String(url));
+    return String(url).includes('metadata')
+      ? response({date: '2015', audioFiles: [{name: 'show.mp3'}]})
+      : response({items: [{...track('show'), date: '1938', shortEpisodes: true}]});
+  });
   await manager.toggle();
-  expect(player.$currentTrack.get()).toBeNull();
-  expect(queue.$queue.get()).toEqual([]);
+  expect(urls.find(u => u.includes('api/search'))).toContain('era=1930-1939');
+  expect(urls.find(u => u.includes('metadata'))).toContain('?short=1');
+  expect(player.$currentTrack.get()).toMatchObject({identifier: 'show', date: '1938'});
 });
 
 it('stops after bounded failures instead of skipping forever', async () => {

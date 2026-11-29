@@ -326,3 +326,10 @@
   cursor: not-allowed;
   pointer-events: none;
 }
+
+/* Decades without enough stations behind them */
+.era-marker.unavailable,
+.track-tick.unavailable {
+  opacity: 0.25;
+  cursor: not-allowed;
+}

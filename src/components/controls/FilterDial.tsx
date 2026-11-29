@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react';
-import { $location, $genre, setLocation, setGenre } from '../../stores/filters';
+import { $era, $location, $genre, setLocation, setGenre } from '../../stores/filters';
+import { isAvailable } from '../../lib/availability';
 import { $isPoweredOn } from '../../stores/player';
 import { LOCATIONS, GENRES, PENGUIN_RADIO_GENRE, isAntarctica } from '../../lib/constants';
 import { useRef, useState, useEffect } from 'react';
@@ -11,6 +12,8 @@ interface FilterDialProps {
 
 export function FilterDial({ type }: FilterDialProps) {
   const location = useStore($location);
+  const era = useStore($era);
+  const genre = useStore($genre);
   const currentValue = useStore(type === 'location' ? $location : $genre);
   const isPoweredOn = useStore($isPoweredOn);
   const setValue = type === 'location' ? setLocation : setGenre;
@@ -22,6 +25,21 @@ export function FilterDial({ type }: FilterDialProps) {
     : isAntarcticaSelected
       ? [PENGUIN_RADIO_GENRE] // Only Penguin Radio in Antarctica!
       : GENRES;
+
+  // Positions with too few stations for the other dials' settings are greyed out and skipped.
+  const available = options.map((option) => type === 'location'
+    ? isAvailable(era, option.query, isAntarctica(option.query) ? null : genre)
+    : isAvailable(era, location, option.query));
+  const nearestAvailable = (index: number) => {
+    if (available[index]) return index;
+    for (let step = 1; step < options.length; step++) {
+      for (const candidate of [index + step, index - step]) {
+        const i = (candidate + options.length) % options.length;
+        if (available[i]) return i;
+      }
+    }
+    return 0;
+  };
 
   // Track previous Antarctica state to detect when leaving
   const wasAntarcticaRef = useRef(isAntarcticaSelected);
@@ -106,7 +124,9 @@ export function FilterDial({ type }: FilterDialProps) {
 
     // Only update value if we actually dragged (moved the pointer)
     if (wasDraggingRef.current) {
-      const finalIndex = latestIndexRef.current;
+      const finalIndex = nearestAvailable(latestIndexRef.current);
+      setCurrentIndex(finalIndex);
+      latestIndexRef.current = finalIndex;
       const option = options[finalIndex];
       console.log('[FilterDial] Drag complete - Setting', type, 'to:', option.query);
       setValue(option.query);
@@ -124,7 +144,8 @@ export function FilterDial({ type }: FilterDialProps) {
       return;
     }
 
-    const newIndex = (currentIndex + 1) % options.length;
+    let newIndex = (currentIndex + 1) % options.length;
+    while (!available[newIndex] && newIndex !== currentIndex) newIndex = (newIndex + 1) % options.length;
     setCurrentIndex(newIndex);
     latestIndexRef.current = newIndex;
     const option = options[newIndex];
@@ -164,7 +185,7 @@ export function FilterDial({ type }: FilterDialProps) {
           {options.map((option, i) => (
             <div
               key={option.id}
-              className={`ring-mark ${i === currentIndex ? 'active' : ''}`}
+              className={`ring-mark ${i === currentIndex ? 'active' : ''} ${available[i] ? '' : 'unavailable'}`}
               style={{
                 '--mark-angle': `${(i / options.length) * 360}deg`,
               } as React.CSSProperties}

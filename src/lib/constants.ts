@@ -32,20 +32,20 @@ export const LOCATIONS: LocationOption[] = [
   { id: 'antarctica', label: 'ANTRCTC', query: 'Antarctica' }, // Easter egg!
 ];
 
-// Genre options - new simplified system
-// ALL: Multi-genre stations, FOLK: Folk music, JAZZ: Jazz music, HIPHOP: Hip-hop,
-// CLASSICAL: Classical, COUNTRY/BLUES: Combined, ELECTRONIC: Electronic/dance/techno,
-// TALK: News/sports/comedy/drama, ROCK: Rock music
+// Genre options. The query is the genre id used by shared/stations.ts.
+// Rules for what goes where: docs/station-rules.md.
 export const GENRES: GenreOption[] = [
   { id: 'all', label: 'ALL', query: null },
   { id: 'folk', label: 'FOLK', query: 'folk' },
-  { id: 'jazz', label: 'JAZZ', query: 'jazz' },
+  { id: 'jazz-soul', label: 'JAZZ/SOUL', query: 'jazz-soul' },
   { id: 'hiphop', label: 'HIP-HOP', query: 'hiphop' },
   { id: 'classical', label: 'CLASS', query: 'classical' },
-  { id: 'country-blues', label: 'CNTRY/BL', query: 'country/blues' },
+  { id: 'country-blues', label: 'CNTRY/BL', query: 'country-blues' },
   { id: 'electronic', label: 'ELEC', query: 'electronic' },
-  { id: 'talk', label: 'TALK', query: 'talk' },
   { id: 'rock', label: 'ROCK', query: 'rock' },
+  { id: 'reggae', label: 'REGGAE', query: 'reggae' },
+  { id: 'drama-comedy', label: 'DRAMA', query: 'drama-comedy' },
+  { id: 'news-talk', label: 'TALK', query: 'news-talk' },
 ];
 
 // Special genre for Antarctica easter egg
@@ -57,67 +57,3 @@ export const PENGUIN_RADIO_GENRE: GenreOption = {
 
 // Check if location is Antarctica (easter egg)
 export const isAntarctica = (locationQuery: string | null) => locationQuery === 'Antarctica';
-
-// Archive.org collections to aggregate
-// Comprehensive list of radio and audio collections for maximum variety
-export const COLLECTIONS = [
-  // === CORE RADIO ARCHIVES ===
-  'oldtimeradio',              // Classic radio dramas, news, music from 1920s-1950s
-  'radioprograms',             // Radio Show and Programs Archive - massive collection
-  'radio',                     // General radio collection
-  'fmradioarchive',            // FM radio recordings
-
-  // === LIVE MUSIC ARCHIVES ===
-  'etree',                     // Live Music Archive - trade-friendly concerts (massive)
-  'GratefulDead',              // Grateful Dead live recordings
-  'PhilLeshAndFriends',        // Phil Lesh concerts
-  'JerryGarcia',               // Jerry Garcia Band recordings
-  'furthur',                   // Furthur band recordings
-  'Ratdog',                    // Ratdog recordings
-
-  // === HIP-HOP & RAP ===
-  'hiphopradioarchive',        // Hip-hop radio recordings
-
-  // === INTERNATIONAL RADIO ===
-  'VOANewscasts',              // Voice of America - 86,000+ newscasts
-  'bbcradio',                  // BBC radio programs
-  'cbc_radio',                 // CBC Canadian radio
-  'radioarchive',              // International radio archive
-
-  // === MUSIC COLLECTIONS ===
-  'audio_music',               // Music, Arts & Culture collection
-  '78rpm',                     // 78 RPM vintage recordings
-  '78rpm_bostonpubliclibrary', // Boston Public Library 78s
-  'georgeblood',               // George Blood 78 RPM transfers (high quality)
-  'free_music',                // Free music archive
-  'netlabels',                 // Creative Commons netlabel music
-  'audio',                     // General audio collection
-
-  // === JAZZ ===
-  'jazz',                      // Jazz collection
-  'jazzlibrary',               // Jazz recordings
-
-  // === CLASSICAL ===
-  'classical',                 // Classical music
-  'audio_religion',            // Religious audio (includes choir, hymns)
-
-  // === WORLD MUSIC ===
-  'african_music',             // African music
-  'india_music',               // Indian music
-  'arabian_music',             // Arabian/Middle Eastern music
-  'latinamerica',              // Latin American audio
-
-  // === SPOKEN WORD / TALK ===
-  'librivox',                  // LibriVox audiobooks
-  'audio_bookspoetry',         // Books and poetry readings
-  'podcasts',                  // Podcasts collection
-
-  // === NEWS & DOCUMENTARY ===
-  'newsandpublicaffairs',      // News and public affairs
-
-  // === COMMUNITY AUDIO ===
-  'opensource_audio',          // Community uploaded audio
-  'audio_foreign',             // Foreign language audio
-] as const;
-
-export type CollectionId = typeof COLLECTIONS[number];

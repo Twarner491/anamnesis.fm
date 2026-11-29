@@ -6,421 +6,7 @@ interface Env {
   LISTENERS?: KVNamespace; // Optional KV namespace for listener tracking
 }
 
-// All verified radio collections from Internet Archive
-// Updated: January 30, 2026 - Verified collections with new genre system
-const ALL_RADIO_COLLECTIONS = [
-  // === CLASSIC RADIO (1930s-1960s) ===
-  'oldtimeradio',                     // ALL - 1930s-1960s
-  'suspenseradio',                    // TALK - 1940s-1950s (1942-1962)
-  'fibbermcgee',                      // TALK - 1930s-1950s (1935-1959)
-  'abbottandcostelloradio',           // TALK - 1940s-1950s (1942-1949)
-  'armedforcesradioservice',          // ALL - 1940s-2020s
-  'bobandraytoaster',                 // TALK - 1950s-1970s (1951-1976)
-  'joy-boys',                         // TALK - 1950s-1960s
-  'OTRR_Certified_Lux_Radio_Theatre', // TALK - 1930s-1950s (1934-1955)
-  'OrsonWelles_MercuryTheatre',       // TALK - 1930s-1940s (1938-1940)
-  'OrsonWelles_CampbellPlayhouse',    // TALK - 1930s-1940s (1938-1940)
-
-  // === RADIO DRAMA & BOOKS ===
-  'radiobooks',                       // TALK - 1940s-2020s
-
-  // === HIP-HOP RADIO ===
-  'hiphopradioarchive',               // HIPHOP - 1980s-1990s-2000s
-  'uprisingradio',                    // HIPHOP - 1990s-2010s
-  'eastvillageradio-the-bobbito-garcia-radio-show', // HIPHOP - 1990s-2000s
-  'eastvillageradio-forty-deuce',     // HIPHOP - 2000s-2010s
-
-  // === EAST VILLAGE RADIO (2003-2014) ===
-  'eastvillageradio',                           // ALL - 2000s-2010s
-  'eastvillageradio-minimal-wave',              // ELECTRONIC - 2000s-2010s
-  'eastvillageradio-mystic-sound',              // ALL - 2000s-2010s
-  'eastvillageradio-peer-pressure',             // ROCK - 2000s-2010s
-  'eastvillageradio-the-holy-sh-t-sound-system', // ALL - 2000s-2010s
-  'eastvillageradio-jamaica-rock',              // ROCK - 2000s-2010s
-  'eastvillageradio-pop-goes-the-future',       // ALL - 2000s-2010s
-  'eastvillageradio-the-ragged-phonograph-program', // FOLK - 2000s-2010s
-  'eastvillageradio-radioingrid',               // ELECTRONIC - 2000s-2010s
-  'eastvillageradio-black-and-blue-take-over',  // JAZZ - 2000s-2010s
-
-  // === TALK RADIO (News, Sports, Commentary) ===
-  'imus-in-the-morning',              // TALK - 1970s-2010s
-  'Radio-BBC-Radio-5-Live',           // TALK - 1990s-2020s
-  'pacifica_radio_archives_grammy_2013', // TALK - 1950s-2010s
-  '2600-off-the-hook',                // TALK - 1980s-2020s
-  'alanwattarchive',                  // TALK - 2000s-2010s
-  'crapfromthepast',                  // TALK - Various
-  'FM99_WNOR_Tommy_and_Rumble',       // TALK - 1980s-2000s
-
-  // === UK PIRATE RADIO (Dance/Electronic/Rave + 1960s Offshore) ===
-  'uk-rave-mixtapes-1988-1993-complete', // ELECTRONIC - 1980s-1990s
-  'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1', // ELECTRONIC - 1980s-1990s
-  'PirateYearsRadioShowWithPaulPeters', // TALK - 1950s-1990s (retrospective)
-  'EdMorenosTributeToTomPepperChairmanRadioInvictaAutum1964', // ROCK - 1960s
-  'ShortwavePirateRadio',             // ALL - 1980s-2020s
-  'shortwave-pirate-radio-studio-recordings', // ALL - 1980s-2010s
-
-  // === ROCK & ALTERNATIVE ===
-  'radiofreecrockett',                // ROCK - 1970s-1980s
-
-  // === EUROPEAN STATIONS ===
-  'concertzender',                    // CLASSICAL - 2000s-2020s (Netherlands)
-  'radiotrinitatvella',               // ALL - Spain
-  'radiafm',                          // ROCK - Europe
-  'radiovkarchive',                   // ALL - Russia
-  'radiowombat',                      // ALL - 2020s (Italy)
-  'johnsinclair-rfa',                 // ROCK - Netherlands
-
-  // === LATIN AMERICAN STATIONS ===
-  'osornoradio',                      // ALL - Chile
-  'lamosquitera',                     // ALL - Latin America
-  'radiocaracasradio',                // ALL - Venezuela
-  'lavoladoraradioarchive',           // ALL - Latin America
-  'psicotropicodelia',                // ELECTRONIC - South America
-
-  // === AFRICAN STATIONS ===
-  'cairopublicradio',                 // ALL - 2010s-2020s (Egypt)
-  'sraa-voice-of-kenya-circa-1975',   // ALL - 1970s (Kenya)
-  'modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive', // ALL - 2010s (Ghana)
-  '2ModernGhanaRadioCenteronlineAudioConverter.comHIGHLIFERADIOARCHIVESDAASEBRETIME', // ALL - 2010s (Ghana)
-  'GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM', // ALL - 2010s-2020s (Ghana)
-  'G.A.DABLEKUMAOPAMFORADIO',         // ALL - 2010s (Ghana)
-
-  // === ASIAN STATIONS ===
-  'ujyaaloradio',                     // ALL - Nepal
-  'hams-radio-japan',                 // ALL - Japan
-  'radio-pakistan-general-overseas-svc-han', // ALL - 1950s-2020s (Pakistan)
-  'sraa-radio-thailand-june-13-2016', // ALL - 2010s (Thailand)
-
-  // === MIDDLE EASTERN STATIONS ===
-  'radioislaminternational',          // TALK - Islamic broadcasting
-  'artsakhtv_audio',                  // ALL - Armenia
-  'sraa-syrian-radio-amp-television-1970s-recording', // ALL - 1970s (Syria)
-
-  // === AUSTRALIA ===
-  'stalking-the-nightmare-radio',     // ALL - 2000s (Australia)
-
-  // === FOLK RADIO ===
-  'utmafolkshow',                     // FOLK - 2010s (Under the Mason's Apron)
-  'outofthewoods',                    // FOLK - Folk/Americana
-
-  // === ELECTRONIC & EXPERIMENTAL ===
-  'vanzemlja-sounds',                 // ELECTRONIC - 2010s-2020s
-
-  // === GENERAL ARCHIVES ===
-  'radiostationarchives',             // ALL - Multi-decade
-  'radioshowarchive',                 // ALL - Multi-show archive
-  'radioprograms',                    // ALL - Multi-program archive
-
-  // === INDIVIDUAL STATION ARCHIVES ===
-  'wjms-radio',                       // ALL - USA
-  'wjzmarchive',                      // ALL - USA
-  'wyceradio',                        // ALL - 2000s-2020s (Michigan)
-
-  // === ECLECTIC / SPECIALTY ===
-  'radio-eclectica',                  // ALL - Multi-genre
-  'the-fox-pirates-cove',             // ALL - Pirate radio
-  'quality-radio-productions',        // ALL - Production archive
-  'SchickeleMix',                     // JAZZ - Classical/jazz mix
-] as const;
-
-// Pre-grouped collections by CONTINENT
-// Maps continent filter keywords to relevant collections
-const COLLECTIONS_BY_CONTINENT: Record<string, string[]> = {
-  'North America': [
-    'oldtimeradio',
-    'suspenseradio',
-    'fibbermcgee',
-    'abbottandcostelloradio',
-    'armedforcesradioservice',
-    'bobandraytoaster',
-    'joy-boys',
-    'OTRR_Certified_Lux_Radio_Theatre',
-    'OrsonWelles_MercuryTheatre',
-    'OrsonWelles_CampbellPlayhouse',
-    'hiphopradioarchive',
-    'uprisingradio',
-    'eastvillageradio',
-    'eastvillageradio-the-bobbito-garcia-radio-show',
-    'eastvillageradio-minimal-wave',
-    'eastvillageradio-mystic-sound',
-    'eastvillageradio-peer-pressure',
-    'eastvillageradio-the-holy-sh-t-sound-system',
-    'eastvillageradio-forty-deuce',
-    'eastvillageradio-jamaica-rock',
-    'eastvillageradio-pop-goes-the-future',
-    'eastvillageradio-the-ragged-phonograph-program',
-    'eastvillageradio-radioingrid',
-    'eastvillageradio-black-and-blue-take-over',
-    'imus-in-the-morning',
-    'pacifica_radio_archives_grammy_2013',
-    '2600-off-the-hook',
-    'crapfromthepast',
-    'radiofreecrockett',
-    'FM99_WNOR_Tommy_and_Rumble',
-    'wjms-radio',
-    'wjzmarchive',
-    'wyceradio',
-    'outofthewoods',
-    'alanwattarchive',
-  ],
-
-  'South America': [
-    'osornoradio',
-    'lamosquitera',
-    'radiocaracasradio',
-    'lavoladoraradioarchive',
-    'psicotropicodelia',
-  ],
-
-  'Europe': [
-    // UK
-    'Radio-BBC-Radio-5-Live',
-    'uk-rave-mixtapes-1988-1993-complete',
-    'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1',
-    'PirateYearsRadioShowWithPaulPeters',
-    'EdMorenosTributeToTomPepperChairmanRadioInvictaAutum1964',
-    'radiobooks',
-    'utmafolkshow',
-    // Other Europe
-    'concertzender',
-    'radiotrinitatvella',
-    'radiafm',
-    'radiovkarchive',
-    'radiowombat',
-    'johnsinclair-rfa',
-  ],
-
-  'Asia': [
-    'ujyaaloradio',
-    'hams-radio-japan',
-    'radio-pakistan-general-overseas-svc-han',
-    'sraa-radio-thailand-june-13-2016',
-  ],
-
-  'Middle East': [
-    'radioislaminternational',
-    'artsakhtv_audio',
-    'cairopublicradio',
-    'sraa-syrian-radio-amp-television-1970s-recording',
-  ],
-
-  'Africa': [
-    'cairopublicradio',
-    'sraa-voice-of-kenya-circa-1975',
-    'modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive',
-    '2ModernGhanaRadioCenteronlineAudioConverter.comHIGHLIFERADIOARCHIVESDAASEBRETIME',
-    'GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM',
-    'G.A.DABLEKUMAOPAMFORADIO',
-  ],
-
-  'Australia': [
-    'stalking-the-nightmare-radio',
-  ],
-
-  'WORLD': [
-    'radiostationarchives',
-    'radioshowarchive',
-    'radioprograms',
-    'radio-eclectica',
-    'the-fox-pirates-cove',
-    'quality-radio-productions',
-    'SchickeleMix',
-    'vanzemlja-sounds',
-    'armedforcesradioservice',
-    'ShortwavePirateRadio',
-    'shortwave-pirate-radio-studio-recordings',
-  ],
-};
-
-// Pre-grouped collections by GENRE (New System)
-// Genres: ALL, FOLK, JAZZ, HIPHOP, CLASSICAL, COUNTRY/BLUES, ELECTRONIC, TALK, ROCK
-const COLLECTIONS_BY_GENRE: Record<string, string[]> = {
-  // ALL - Multi-genre stations
-  'all': [
-    'oldtimeradio',
-    'armedforcesradioservice',
-    'eastvillageradio',
-    'eastvillageradio-the-holy-sh-t-sound-system',
-    'eastvillageradio-mystic-sound',
-    'eastvillageradio-pop-goes-the-future',
-    'wyceradio',
-    'radiostationarchives',
-    'radioshowarchive',
-    'radioprograms',
-    'radio-eclectica',
-    'quality-radio-productions',
-    'cairopublicradio',
-    'sraa-voice-of-kenya-circa-1975',
-    'radio-pakistan-general-overseas-svc-han',
-    'radiotrinitatvella',
-    'radiovkarchive',
-    'osornoradio',
-    'lamosquitera',
-    'radiocaracasradio',
-    'lavoladoraradioarchive',
-    'ujyaaloradio',
-    'hams-radio-japan',
-    'artsakhtv_audio',
-    'radiafm',
-    'wjms-radio',
-    'wjzmarchive',
-    'the-fox-pirates-cove',
-    'ShortwavePirateRadio',
-    'shortwave-pirate-radio-studio-recordings',
-    'radiowombat',
-    'sraa-radio-thailand-june-13-2016',
-    'sraa-syrian-radio-amp-television-1970s-recording',
-    'stalking-the-nightmare-radio',
-    // Ghana stations
-    'modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive',
-    '2ModernGhanaRadioCenteronlineAudioConverter.comHIGHLIFERADIOARCHIVESDAASEBRETIME',
-    'GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM',
-    'G.A.DABLEKUMAOPAMFORADIO',
-  ],
-
-  // HIPHOP - Hip-hop radio
-  'hiphop': [
-    'hiphopradioarchive',
-    'uprisingradio',
-    'eastvillageradio-the-bobbito-garcia-radio-show',
-    'eastvillageradio-forty-deuce',
-  ],
-  'hip-hop': [
-    'hiphopradioarchive',
-    'uprisingradio',
-    'eastvillageradio-the-bobbito-garcia-radio-show',
-    'eastvillageradio-forty-deuce',
-  ],
-  'rap': [
-    'hiphopradioarchive',
-    'uprisingradio',
-    'eastvillageradio-the-bobbito-garcia-radio-show',
-    'eastvillageradio-forty-deuce',
-  ],
-
-  // TALK - News, sports, comedy, talk shows, drama
-  'talk': [
-    'suspenseradio',
-    'fibbermcgee',
-    'abbottandcostelloradio',
-    'bobandraytoaster',
-    'joy-boys',
-    'crapfromthepast',
-    'Radio-BBC-Radio-5-Live',
-    'imus-in-the-morning',
-    'pacifica_radio_archives_grammy_2013',
-    '2600-off-the-hook',
-    'alanwattarchive',
-    'radiobooks',
-    'radioislaminternational',
-    'PirateYearsRadioShowWithPaulPeters',
-    'FM99_WNOR_Tommy_and_Rumble',
-    'OTRR_Certified_Lux_Radio_Theatre',
-    'OrsonWelles_MercuryTheatre',
-    'OrsonWelles_CampbellPlayhouse',
-  ],
-  'news': [
-    'Radio-BBC-Radio-5-Live',
-    'pacifica_radio_archives_grammy_2013',
-    '2600-off-the-hook',
-  ],
-  'comedy': [
-    'fibbermcgee',
-    'abbottandcostelloradio',
-    'bobandraytoaster',
-    'joy-boys',
-    'crapfromthepast',
-  ],
-
-  // ROCK - Rock music radio
-  'rock': [
-    'radiofreecrockett',
-    'eastvillageradio-peer-pressure',
-    'eastvillageradio-jamaica-rock',
-    'radiafm',
-    'johnsinclair-rfa',
-    'EdMorenosTributeToTomPepperChairmanRadioInvictaAutum1964',
-  ],
-
-  // JAZZ - Jazz music radio
-  'jazz': [
-    'SchickeleMix',
-    'eastvillageradio-black-and-blue-take-over',
-  ],
-
-  // ELECTRONIC - Electronic, dance, techno, house, etc.
-  'electronic': [
-    'eastvillageradio-minimal-wave',
-    'eastvillageradio-radioingrid',
-    'psicotropicodelia',
-    'vanzemlja-sounds',
-    'uk-rave-mixtapes-1988-1993-complete',
-    'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1',
-  ],
-
-  // FOLK - Folk music radio
-  'folk': [
-    'eastvillageradio-the-ragged-phonograph-program',
-    'outofthewoods',
-    'utmafolkshow',
-  ],
-
-  // CLASSICAL - Classical music radio
-  'classical': [
-    'concertzender',
-    'SchickeleMix',
-  ],
-
-  // COUNTRY/BLUES - Country and blues music (combined genre)
-  'country': [
-    'radiofreecrockett',
-    'outofthewoods',
-  ],
-  'blues': [
-    'radiofreecrockett',
-    'outofthewoods',
-    'eastvillageradio-black-and-blue-take-over',
-  ],
-  'country/blues': [
-    'radiofreecrockett',
-    'outofthewoods',
-    'eastvillageradio-black-and-blue-take-over',
-  ],
-};
-
-// Get collections filtered by criteria
-function getFilteredCollections(
-  location: string | null,
-  genre: string | null
-): string[] {
-  let collections = new Set<string>(ALL_RADIO_COLLECTIONS);
-
-  // Filter by location/continent - intersect with current set
-  if (location) {
-    // Try to find matching continent key
-    const continentKey = Object.keys(COLLECTIONS_BY_CONTINENT).find(
-      key => location.toLowerCase().includes(key.toLowerCase()) ||
-             key.toLowerCase().includes(location.toLowerCase())
-    );
-    if (continentKey) {
-      const continentCollections = new Set(COLLECTIONS_BY_CONTINENT[continentKey]);
-      collections = new Set([...collections].filter(c => continentCollections.has(c)));
-    }
-  }
-
-  // Filter by genre - intersect with current set
-  if (genre) {
-    const genreLower = genre.toLowerCase();
-    const genreKey = Object.hasOwn(COLLECTIONS_BY_GENRE, genreLower) ? genreLower : undefined;
-    if (genreKey) {
-      const genreCollections = new Set(COLLECTIONS_BY_GENRE[genreKey]);
-      collections = new Set([...collections].filter(c => genreCollections.has(c)));
-    }
-  }
-
-
-  return [...collections];
-}
+import {MIN_RECORDING_SECONDS, matchingStations, parseEra, yearFromText, lengthSeconds, type Station, type Region, type Genre} from '../../shared/stations';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -462,7 +48,7 @@ export default {
         return await handleSoundCloudStream(trackUrl, request, corsHeaders);
       } else if (url.pathname.startsWith('/api/metadata/')) {
         const id = decodeURIComponent(url.pathname.replace('/api/metadata/', ''));
-        return await handleMetadata(id, corsHeaders);
+        return await handleMetadata(id, corsHeaders, url.searchParams.get('short') === '1');
       } else if (url.pathname.startsWith('/api/stream/')) {
         const path = url.pathname.replace('/api/stream/', '');
         return await handleStream(path, request, corsHeaders);
@@ -494,58 +80,140 @@ function textValue(value: unknown): string | undefined {
   return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : undefined;
 }
 
-async function handleSearch(url: URL, corsHeaders: Record<string, string>): Promise<Response> {
-  const era = url.searchParams.get('era');
-  const location = url.searchParams.get('location');
-  const genre = url.searchParams.get('genre');
-  if (era && !/^\d{4}-\d{4}$/.test(era)) {
-    return Response.json({error: 'Invalid era'}, {status: 400, headers: corsHeaders});
+const REGION_ALIASES: Record<string, Region> = {
+  'north america': 'north-america', 'south america': 'south-america', europe: 'europe', asia: 'asia',
+  'middle east': 'middle-east', africa: 'africa', australia: 'australia',
+};
+const GENRE_IDS = new Set<Genre>(['folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae', 'drama-comedy', 'news-talk']);
+
+function toRegion(value: string | null): Region | null | undefined {
+  if (!value) return null;
+  const key = value.toLowerCase();
+  if ((Object.values(REGION_ALIASES) as string[]).includes(key)) return key as Region;
+  return REGION_ALIASES[key];
+}
+
+function toGenre(value: string | null): Genre | null | undefined {
+  if (!value) return null;
+  return GENRE_IDS.has(value as Genre) ? value as Genre : undefined;
+}
+
+// How many stations one search draws from, and how many recordings each may contribute.
+// Every matching station has the same chance, however big its archive is.
+const STATIONS_PER_SEARCH = 8;
+const ITEMS_PER_STATION = 4;
+
+interface SearchItem {
+  identifier: string;
+  title: string;
+  creator?: string;
+  date?: string;
+  station: string;
+  shortEpisodes?: boolean;
+}
+
+/** The archive query for one station under the current dials, or null if it can't match. */
+function stationQuery(station: Station, region: Region | null, genre: Genre | null, era: [number, number] | null): string | null {
+  const parts = [`(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
+  if (station.only) parts.push(station.only);
+  if (region && !station.regions.includes(region)) {
+    const regionQuery = station.regionQueries?.[region];
+    if (!regionQuery) return null;
+    parts.push(regionQuery);
   }
-  const collections = getFilteredCollections(location, genre);
-  if (!collections.length) return Response.json({items: [], count: 0, total: 0}, {headers: corsHeaders});
-  const page = Math.max(1, Number.parseInt(url.searchParams.get('page') || '1', 10) || 1);
-  // Archive limits query length. Keep every selected source, in bounded batches.
-  const batches: string[][] = [];
-  for (let i = 0; i < collections.length; i += 16) batches.push(collections.slice(i, i + 16));
-  const results = await Promise.allSettled(batches.map(async batch => {
-    const sources = batch.map(c => `"${c}"`).join(' OR ');
-    let query = `(collection:(${sources}) OR identifier:(${sources})) AND mediatype:audio`;
-    if (era) {
-      const [start, end] = era.split('-');
-      query += ` AND year:[${start} TO ${end}]`;
-    }
-    // The source maps specify region and genre; recordings rarely name continents.
-    const params = new URLSearchParams({q: query, rows: '100', page: String(page), output: 'json'});
+  if (genre && !station.genres.includes(genre)) {
+    const showIds = Object.entries(station.shows || {}).filter(([, genres]) => genres.includes(genre)).map(([id]) => `"${id}"`);
+    const genreQuery = station.genreQueries?.[genre];
+    const options = [...(showIds.length ? [`collection:(${showIds.join(' OR ')})`] : []), ...(genreQuery ? [genreQuery] : [])];
+    if (!options.length) return null;
+    parts.push(options.length > 1 ? `(${options.join(' OR ')})` : options[0]);
+  }
+  if (era && station.yearField && station.years && !(station.years[0] >= era[0] && station.years[1] <= era[1])) {
+    parts.push(`year:[${era[0]} TO ${era[1]}]`);
+  }
+  return parts.join(' AND ');
+}
+
+/** The broadcast year of a search result, using the station's rules. */
+function broadcastYear(station: Station, doc: Record<string, unknown>): number | null {
+  if (!station.years) return null;
+  if (station.years[0] === station.years[1]) return station.years[0];
+  if (station.yearField) {
+    const year = Number(textValue(doc.year));
+    if (year >= station.years[0] && year <= station.years[1]) return year;
+  }
+  const text = [textValue(doc.title), textValue(doc.identifier)].filter(Boolean).join(' ');
+  return yearFromText(text, station.years);
+}
+
+async function searchStation(station: Station, query: string, era: [number, number] | null): Promise<SearchItem[]> {
+  const fetchPage = async (page: number) => {
+    const params = new URLSearchParams({q: query, rows: '50', page: String(page), output: 'json'});
     for (const field of ['identifier', 'title', 'date', 'year', 'creator']) params.append('fl[]', field);
     params.set('sort[]', 'downloads desc');
     const response = await fetch(`https://archive.org/advancedsearch.php?${params}`, {
       headers: {'User-Agent': 'anamnesis.fm/1.0'},
       signal: AbortSignal.timeout(12000),
-      cf: {cacheTtl: 300, cacheEverything: true},
+      cf: {cacheTtl: 3600, cacheEverything: true},
     });
     if (!response.ok) throw new Error(`Archive search returned ${response.status}`);
     const data = await response.json() as {error?: string; response?: {docs?: Record<string, unknown>[]; numFound?: number}};
     if (data.error || !data.response) throw new Error('Invalid Archive search response');
     return data.response;
-  }));
-  const successful = results.filter(result => result.status === 'fulfilled');
-  if (!successful.length) throw new Error('Archive search unavailable');
-  const unique = new Map<string, {identifier: string; title: string; creator?: string; date?: string}>();
-  for (const result of successful) {
-    for (const item of result.value.docs || []) {
-      if (typeof item.identifier !== 'string') continue;
-      unique.set(item.identifier, {
-        identifier: item.identifier, title: textValue(item.title) || item.identifier,
-        creator: textValue(item.creator), date: textValue(item.year) || textValue(item.date),
-      });
+  };
+  // A random page spreads plays across the archive rather than only its most-downloaded items.
+  let result = await fetchPage(1 + Math.floor(Math.random() * 3));
+  if (!result.docs?.length) result = await fetchPage(1);
+  const items: SearchItem[] = [];
+  for (const doc of result.docs || []) {
+    if (typeof doc.identifier !== 'string') continue;
+    const year = broadcastYear(station, doc);
+    if (era) {
+      const wholeStationInEra = station.years && station.years[0] >= era[0] && station.years[1] <= era[1];
+      if (!wholeStationInEra && (year === null || year < era[0] || year > era[1])) continue;
     }
+    items.push({
+      identifier: doc.identifier, title: textValue(doc.title) || doc.identifier, creator: textValue(doc.creator),
+      date: year ? String(year) : undefined, station: station.name,
+      ...(station.shortEpisodes ? {shortEpisodes: true} : {}),
+    });
   }
+  return items;
+}
+
+async function handleSearch(url: URL, corsHeaders: Record<string, string>): Promise<Response> {
+  const eraParam = url.searchParams.get('era');
+  if (eraParam && !/^\d{4}-\d{4}$/.test(eraParam)) {
+    return Response.json({error: 'Invalid era'}, {status: 400, headers: corsHeaders});
+  }
+  const era = parseEra(eraParam);
+  const region = toRegion(url.searchParams.get('location'));
+  const genre = toGenre(url.searchParams.get('genre'));
+  const empty = () => Response.json({items: [], count: 0, stations: 0}, {headers: corsHeaders});
+  if (region === undefined || genre === undefined) return empty();
+
+  const candidates = matchingStations(region, genre, era)
+    .map(station => ({station, query: stationQuery(station, region, genre, era)}))
+    .filter((c): c is {station: Station; query: string} => c.query !== null);
+  if (!candidates.length) return empty();
+
+  const chosen = shuffleArray(candidates).slice(0, STATIONS_PER_SEARCH);
+  const results = await Promise.allSettled(chosen.map(c => searchStation(c.station, c.query, era)));
+  if (!results.some(r => r.status === 'fulfilled')) throw new Error('Archive search unavailable');
+
   const excluded = new Set((url.searchParams.get('exclude') || '').split(','));
-  const unseen = [...unique.values()].filter(item => !excluded.has(item.identifier));
-  // Small stations can loop once all their recordings have been heard.
-  const items = shuffleArray(unseen.length ? unseen : [...unique.values()]);
-  return Response.json({items, count: items.length, total: Math.max(...successful.map(result => result.value.numFound || 0)), page}, {
-    headers: {...corsHeaders, 'Cache-Control': 'public, max-age=60'},
+  const perStation = results.map(r => {
+    if (r.status !== 'fulfilled') return [];
+    const all = shuffleArray(r.value);
+    const unseen = all.filter(item => !excluded.has(item.identifier));
+    // Small stations can loop once all their recordings have been heard.
+    return (unseen.length ? unseen : all).slice(0, ITEMS_PER_STATION);
+  });
+  // Interleave so consecutive recordings come from different stations.
+  const items: SearchItem[] = [];
+  for (let i = 0; i < ITEMS_PER_STATION; i++) for (const list of perStation) if (list[i]) items.push(list[i]);
+  return Response.json({items, count: items.length, stations: candidates.length}, {
+    headers: {...corsHeaders, 'Cache-Control': 'no-store'},
   });
 }
 
@@ -561,7 +229,8 @@ function shuffleArray<T>(array: T[]): T[] {
 
 async function handleMetadata(
   id: string,
-  corsHeaders: Record<string, string>
+  corsHeaders: Record<string, string>,
+  allowShort = false,
 ): Promise<Response> {
   if (!id) {
     return new Response(JSON.stringify({ error: 'Missing identifier' }), {
@@ -629,7 +298,13 @@ async function handleMetadata(
       title: f.title || f.name,
       duration: f.length,
       size: f.size,
-    }));
+    }))
+    // Whole broadcasts only: drop clips, idents, adverts and single tracks.
+    // Files with no recorded length are kept, since there's no way to tell.
+    .filter((f) => {
+      const seconds = lengthSeconds(f.duration);
+      return seconds === null || seconds >= (allowShort ? 5 * 60 : MIN_RECORDING_SECONDS);
+    });
 
   const year = data.metadata?.year;
   const date = textValue(data.metadata?.date);

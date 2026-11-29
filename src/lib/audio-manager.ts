@@ -341,20 +341,18 @@ export class AudioManager {
             while (items.length && active()) {
               const item = items.shift()!;
               try {
-                const meta = await this.json<ArchiveMetadata>(`api/metadata/${encodeURIComponent(item.identifier)}`, signal);
+                // The API has already matched the era using each station's real broadcast dates,
+                // and drops files too short to be whole broadcasts.
+                const short = item.shortEpisodes ? '?short=1' : '';
+                const meta = await this.json<ArchiveMetadata>(`api/metadata/${encodeURIComponent(item.identifier)}${short}`, signal);
                 if (!active()) return;
-                if (era && meta.date) {
-                  const year = Number(meta.date.match(/\d{4}/)?.[0]);
-                  const [start, end] = era.split('-').map(Number);
-                  if (year && (year < start || year > end)) continue;
-                }
                 const files = meta.audioFiles.filter(f => /\.(mp3|ogg)$/i.test(f.name));
                 const mp3 = files.filter(f => /\.mp3$/i.test(f.name));
                 const candidates = mp3.length ? mp3 : files;
                 const file = candidates[Math.floor(Math.random() * candidates.length)];
                 if (file) enqueue({
                   identifier: item.identifier, title: meta.title || item.title,
-                  creator: meta.creator || item.creator, date: meta.date || item.date,
+                  creator: meta.creator || item.creator, date: item.date,
                   filename: file.name, duration: file.duration,
                 });
               } catch (error) {

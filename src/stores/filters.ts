@@ -1,5 +1,7 @@
 import { computed } from 'nanostores';
 import { persistentAtom } from '@nanostores/persistent';
+import { GENRES } from '../lib/constants';
+import { isAvailable } from '../lib/availability';
 
 // Era filter (persisted to localStorage)
 export const $era = persistentAtom<string | null>('radio:era', null, {
@@ -28,7 +30,14 @@ if (typeof window !== 'undefined') {
     if (genre === 'penguin-radio' && location !== 'Antarctica') {
       console.log('[Filters] Clearing invalid penguin-radio genre (not in Antarctica)');
       $genre.set(null);
+    } else if (genre && genre !== 'penguin-radio' && !GENRES.some(g => g.query === genre)) {
+      // A genre saved before the dial changed (e.g. 'talk', 'jazz', 'country/blues').
+      $genre.set(null);
     }
+    // A saved combination may no longer have enough stations: loosen genre, then era.
+    if (!isAvailable($era.get(), $location.get(), $genre.get())) $genre.set(null);
+    if (!isAvailable($era.get(), $location.get(), $genre.get())) $era.set(null);
+    if (!isAvailable($era.get(), $location.get(), $genre.get())) $location.set(null);
   }, 0);
 }
 
