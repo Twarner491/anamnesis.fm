@@ -39,6 +39,11 @@ export interface Station {
   shortEpisodes?: boolean;
   /** Extra archive query that every search of this station must match. */
   only?: string;
+  /**
+   * For stations spread across archive.org rather than kept in one collection:
+   * this query replaces the collection/identifier match (id is then just a label).
+   */
+  base?: string;
   /** Recordings in a sub-collection get that show's genres (freeform stations). */
   shows?: Record<string, Genre[]>;
   /** Per-recording genre, matched by an archive query on that recording. */
@@ -57,7 +62,15 @@ const EVR = 'eastvillageradio-';
 
 export const STATIONS: Station[] = [
   // ── North America: old-time radio ─────────────────────────────────
-  {id: 'oldtimeradio', name: 'Old Time Radio', regions: ['north-america'], genres: ['drama-comedy', 'news-talk'], years: [1930, 1959], yearField: false, shortEpisodes: true},
+  {
+    id: 'oldtimeradio', name: 'Old Time Radio', regions: ['north-america'], genres: ['drama-comedy', 'news-talk'], years: [1930, 1959], yearField: false, shortEpisodes: true,
+    // Music broadcasts inside the old-time radio collection
+    genreQueries: {
+      'country-blues': 'title:("grand ole opry" OR "ole opry")',
+      classical: 'title:("bell telephone hour" OR "voice of firestone" OR "nbc symphony" OR toscanini)',
+      'jazz-soul': 'title:(jubilee OR "basin street" OR "spotlight bands" OR "one night stand")',
+    },
+  },
   {id: 'suspenseradio', name: 'Suspense', regions: ['north-america'], genres: ['drama-comedy'], years: [1942, 1962], yearField: false, shortEpisodes: true},
   {id: 'fibbermcgee', name: 'Fibber McGee and Molly', regions: ['north-america'], genres: ['drama-comedy'], years: [1935, 1959], yearField: false, shortEpisodes: true},
   {id: 'abbottandcostelloradio', name: 'Abbott and Costello', regions: ['north-america'], genres: ['drama-comedy'], years: [1940, 1949], yearField: false, shortEpisodes: true},
@@ -141,9 +154,9 @@ export const STATIONS: Station[] = [
   {id: 'hiphopradioarchive', key: 'hiphop-wmwc', name: 'WMWC Fredericksburg', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wmwc'},
   {id: 'hiphopradioarchive', key: 'hiphop-q102', name: 'Q102 Philadelphia', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:q102'},
   {id: 'hiphopradioarchive', key: 'hiphop-wnwk', name: 'WNWK Newark', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wnwk'},
-  {id: 'hiphopradioarchive', key: 'hiphop-radio1', name: 'BBC Radio 1 (Westwood)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:"radio 1" OR subject:"radio 1")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-radio1', broadcaster: 'bbc-radio-1', name: 'BBC Radio 1 (Westwood)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:"radio 1" OR subject:"radio 1")'},
   {id: 'hiphopradioarchive', key: 'hiphop-capital', name: 'Capital Radio London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:capital OR subject:"capital radio")'},
-  {id: 'hiphopradioarchive', key: 'hiphop-kisslondon', name: 'Kiss FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(kiss OR "kiss fm") AND subject:london'},
+  {id: 'hiphopradioarchive', key: 'hiphop-kisslondon', broadcaster: 'kiss-london', name: 'Kiss FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(kiss OR "kiss fm") AND subject:london'},
   {id: 'hiphopradioarchive', key: 'hiphop-choice', name: 'Choice FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: '(title:"choice fm" OR subject:"choice fm")'},
   {id: 'hiphopradioarchive', key: 'hiphop-dutchmasters', name: 'Dutch Masters (Amsterdam)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(amsterdam OR netherlands OR "the netherlands")'},
   {id: 'hiphopradioarchive', key: 'hiphop-2ser', name: '2SER Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2ser'},
@@ -196,6 +209,76 @@ export const STATIONS: Station[] = [
   {id: 'ujyaaloradio', name: 'Ujyaalo 90 (Nepal)', regions: ['asia'], genres: ['news-talk'], years: [2015, 2024], yearField: true},
   {id: 'hams-radio-japan', name: "Ham's Radio (Japan)", regions: ['asia'], genres: [], years: [2012, 2020], yearField: true},
   {id: 'stalking-the-nightmare-radio', broadcaster: '2mbs', name: 'Stalking the Nightmare (2MBS Sydney)', regions: ['australia'], genres: [], years: [1991, 2004], yearField: true},
+
+  // ── Shortwave Radio Audio Archive: full broadcasts from state and international stations.
+  // One entry per broadcaster with 5+ recordings (archive.org counts, Nov 2026). Dates come from titles.
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-australia', name: 'Radio Australia', regions: ['australia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Australia"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-all-india-radio', name: 'All India Radio', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"All India Radio"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-china-radio', name: 'China Radio International', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"China Radio"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-voice-of-korea', name: 'Voice of Korea', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Voice of Korea"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-moscow', name: 'Radio Moscow', regions: ['europe', 'asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Moscow"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-voice-of-greece', name: 'Voice of Greece', regions: ['europe'], genres: [], years: [1950, 2026], yearField: false, only: 'title:"Voice of Greece"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-havana', name: 'Radio Havana Cuba', regions: ['north-america'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Havana"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-hcjb', name: 'HCJB (Ecuador)', regions: ['south-america'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:HCJB'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-cairo', name: 'Radio Cairo', regions: ['africa', 'middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Cairo"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-nigeria', name: 'Voice of Nigeria', regions: ['africa'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:Nigeria'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-israel', name: 'Kol Israel', regions: ['middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:(Israel OR "Kol Israel")'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-iran', name: 'IRIB (Iran)', regions: ['middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:(Iran OR IRIB)'},
+
+  // ── BBC national stations, Aug–Dec 2016 recordings. Genres per show, matched on the title.
+  {
+    id: 'Radio-BBC-Radio-3', name: 'BBC Radio 3', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    genreQueries: {
+      classical: 'title:(proms OR "composer of the week" OR breakfast OR concert OR classics OR "in tune" OR "afternoon on 3" OR evensong OR "record review" OR "private passions" OR "new generation" OR "through the night" OR "sunday morning")',
+      'jazz-soul': 'title:(jazz OR "j to z")',
+      folk: 'title:"late junction"',
+      'drama-comedy': 'title:"drama on 3"',
+      'news-talk': 'title:(essay OR "free thinking" OR "sunday feature" OR "music matters")',
+    },
+  },
+  {
+    id: 'Radio-BBC-Radio-6-Music', name: 'BBC Radio 6 Music', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    genreQueries: {
+      rock: 'title:(lamacq OR "marc riley" OR "gideon coe" OR radcliffe OR maconie OR "electric ladyland" OR cerys OR jarvis OR "iggy pop" OR keaveny OR laverne OR garvey)',
+      'jazz-soul': 'title:("craig charles" OR "gilles peterson" OR "atlantic records")',
+      electronic: 'title:("mary anne hobbs" OR "gilles peterson")',
+      reggae: 'title:(trojan OR "tighten up")',
+    },
+  },
+  {
+    id: 'Radio-BBC-Radio-1Xtra', name: 'BBC Radio 1Xtra', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    genreQueries: {
+      hiphop: 'title:("charlie sloth" OR "a.dot" OR mistajam OR "dj target" OR semtex OR "rap show" OR "twin b" OR "sian anderson" OR "nick bright")',
+      'jazz-soul': 'title:"trevor nelson"',
+      electronic: 'title:(friction OR "benji b" OR diplo OR "annie nightingale" OR "toddla t" OR monki OR "jamz supernova" OR "yasmin evans")',
+      reggae: 'title:(rodigan OR "seani b" OR "toddla t")',
+      'news-talk': 'title:(newsbeat OR stories)',
+    },
+  },
+  {
+    id: 'Radio-BBC-Radio-2', name: 'BBC Radio 2', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    genreQueries: {
+      folk: 'title:"folk show"',
+      'country-blues': 'title:("bob harris country" OR "paul jones")',
+      'jazz-soul': 'title:("jamie cullum" OR "clare teal" OR stax OR "craig charles")',
+      rock: 'title:("sounds of the 60s" OR "sounds of the 70s" OR "sounds of the 80s" OR "pick of the pops" OR "jo whiley")',
+      reggae: 'title:rodigan',
+      'news-talk': 'title:("jeremy vine" OR "vanessa feltz")',
+    },
+  },
+
+  // ── David Rodigan's reggae shows, spread across archive.org (1983–2017).
+  {id: 'rodigan-kiss', base: 'title:rodigan AND title:kiss AND -collection:stream_only', broadcaster: 'kiss-london', name: 'David Rodigan (Kiss FM London)', regions: ['europe'], genres: ['reggae'], years: [1983, 2017], yearField: true},
+
+  // ── UK rave and club tapes (ravetapes collection): radio sets by station, plus club-night mixtapes.
+  {id: 'ravetapes', key: 'rave-kiss', broadcaster: 'kiss-london', name: 'Kiss FM London (rave tapes)', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:kiss'},
+  {id: 'ravetapes', key: 'rave-kool', name: 'Kool FM London', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:"kool fm"'},
+  {id: 'ravetapes', key: 'rave-radio1', broadcaster: 'bbc-radio-1', name: 'BBC Radio 1 (Essential Mix)', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:("radio 1" OR "essential mix")'},
+  {id: 'ravetapes', key: 'rave-hr3', name: 'hr3 Clubnight (Frankfurt)', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:hr3'},
+  {id: 'ravetapes', key: 'rave-clubs', name: 'UK Club Night Tapes', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: '-title:(kiss OR "kool fm" OR "radio 1" OR "essential mix" OR hr3)'},
+
+  // ── More music
+  {id: 'mr-ghost-goes-to-town', name: 'Mr. Ghost Goes to Town (XRAY FM)', regions: ['north-america'], genres: ['rock'], years: [2014, 2024], yearField: true},
 ];
 
 // ── Helpers used by both the worker and the dials ──────────────────
@@ -300,7 +383,7 @@ function textOf(value: unknown): string | undefined {
 
 /** The archive query for one station under the current dials, or null if it can't match. */
 export function stationQuery(station: Station, region: Region | null, genre: Genre | null, era: [number, number] | null): string | null {
-  const parts = [`(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
+  const parts = [station.base ? `(${station.base})` : `(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
   if (station.only) parts.push(`(${station.only})`);
   if (region && !station.regions.includes(region)) {
     const regionQuery = station.regionQueries?.[region];

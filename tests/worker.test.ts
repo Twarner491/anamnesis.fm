@@ -14,8 +14,7 @@ it('draws from a bounded number of stations, one query each', async () => {
   expect(result.status).toBe(200);
   const data = await result.json();
   expect(data.items[0].creator).toBe('A, B');
-  const stations = new Set(queries().map(q => q.match(/collection:"([^"]+)"/)![1]));
-  expect(stations.size).toBeLessThanOrEqual(8);
+  expect(queries().length).toBeLessThanOrEqual(8);
   for (const q of queries()) expect(q.length).toBeLessThan(3500);
 });
 
@@ -147,9 +146,9 @@ it('answers once a few stations reply instead of waiting for the slowest', async
     const n = call++;
     // Three stations answer at once; the rest take 10 seconds.
     if (n >= 3) await new Promise(r => setTimeout(r, 10000));
-    return Response.json({response: {docs: [{identifier: `item-${n}`, year: 2012}], numFound: 1}});
+    return Response.json({response: {docs: [{identifier: `item-${n}`, title: 'Show 2016', year: 2016}], numFound: 1}});
   });
-  const pending = request('/api/search?genre=news-talk&era=2010-2019');
+  const pending = request('/api/search?genre=news-talk');
   await vi.advanceTimersByTimeAsync(100);
   const data = await (await pending).json();
   expect(data.items.length).toBeGreaterThan(0);

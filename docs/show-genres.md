@@ -57,3 +57,31 @@ For review. These are the per-show and per-recording genres in `shared/stations.
 
 - **Concertzender's** Dutch subject words are my best guess at its tags and haven't been checked against real items yet.
 - **East Village Radio counts as one station**, so its 30 tagged shows add one station to each genre, not thirty. This follows the "equal chance per station" rule, but it's a choice: counting each show separately would light up more of the dial.
+
+## New stations, 29 November 2026
+
+All counts are from archive.org. Genres for the BBC stations come from show names in the title.
+
+| Station | Region | Genres | Source |
+|---|---|---|---|
+| BBC Radio 3 | Europe | CLASS (Proms, Composer of the Week, concerts…), JAZZ/SOUL (Jazz Now, J to Z…), FOLK (Late Junction), DRAMA (Drama on 3), TALK (The Essay, Free Thinking) | `Radio-BBC-Radio-3`, ~11,000 recordings, 2016 |
+| BBC Radio 6 Music | Europe | ROCK (Lamacq, Marc Riley, Gideon Coe…), JAZZ/SOUL (Craig Charles, Gilles Peterson), ELEC (Mary Anne Hobbs), REGGAE (Trojan Records series) | `Radio-BBC-Radio-6-Music`, ~14,000, 2016 |
+| BBC Radio 1Xtra | Europe | HIP-HOP (Charlie Sloth, A.Dot, MistaJam…), JAZZ/SOUL (Trevor Nelson), ELEC (Friction, Benji B, Toddla T…), REGGAE (Rodigan, Seani B), TALK (Newsbeat) | `Radio-BBC-Radio-1Xtra`, ~11,000, 2016 |
+| BBC Radio 2 | Europe | FOLK (Folk Show), CNTRY/BL (Bob Harris Country, Paul Jones), JAZZ/SOUL (Jamie Cullum, Clare Teal), ROCK (Sounds of the 60s/70s/80s), REGGAE (Rodigan), TALK (Jeremy Vine) | `Radio-BBC-Radio-2`, ~11,000, 2016 |
+| David Rodigan on Kiss FM | Europe | REGGAE | title search, 1983–2017 |
+| Kiss FM, Kool FM, BBC Radio 1 Essential Mix, hr3 Clubnight, UK club-night tapes | Europe | ELEC | `ravetapes` (724 tapes) |
+| Radio Australia | Australia | TALK | Shortwave Radio Audio Archive (29) |
+| All India Radio, China Radio International, Voice of Korea | Asia | TALK | Shortwave Radio Audio Archive (30, 16, 42) |
+| Radio Moscow | Europe, Asia | TALK | Shortwave Radio Audio Archive (47) |
+| Voice of Greece | Europe | ALL only (mostly Greek music) | Shortwave Radio Audio Archive (43) |
+| Radio Havana Cuba | N. America | TALK | Shortwave Radio Audio Archive (9) |
+| HCJB | S. America | TALK | Shortwave Radio Audio Archive (6) |
+| Radio Cairo | Africa, Middle East | TALK | Shortwave Radio Audio Archive (5) |
+| Voice of Nigeria | Africa | TALK | Shortwave Radio Audio Archive (7) |
+| Kol Israel, IRIB | Middle East | TALK | Shortwave Radio Audio Archive (6, 17) |
+| Mr. Ghost Goes to Town (XRAY FM Portland) | N. America | ROCK | `mr-ghost-goes-to-town`, 2014–2024 |
+| Old Time Radio (music broadcasts) | N. America | CNTRY/BL (Grand Ole Opry), CLASS (Bell Telephone Hour, Voice of Firestone), JAZZ/SOUL (Jubilee, Spotlight Bands) | inside `oldtimeradio` |
+
+Kiss FM London and BBC Radio 1 each count once as stations, even though they appear in several archives.
+
+**Still to confirm:** the BBC collections are marked "stream only" on archive.org. If they don't play through the app, they'll need a different approach.
