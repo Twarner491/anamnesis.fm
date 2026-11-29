@@ -6,7 +6,7 @@ interface Env {
   LISTENERS?: KVNamespace; // Optional KV namespace for listener tracking
 }
 
-import {MIN_RECORDING_SECONDS, matchingStations, parseEra, yearFromText, lengthSeconds, type Station, type Region, type Genre} from '../../shared/stations';
+import {MIN_RECORDING_SECONDS, matchingStations, parseEra, lengthSeconds, stationQuery, broadcastYear, indexedCount, type Station, type Region, type Genre} from '../../shared/stations';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -112,43 +112,15 @@ interface SearchItem {
   shortEpisodes?: boolean;
 }
 
-/** The archive query for one station under the current dials, or null if it can't match. */
-function stationQuery(station: Station, region: Region | null, genre: Genre | null, era: [number, number] | null): string | null {
-  const parts = [`(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
-  if (station.only) parts.push(`(${station.only})`);
-  if (region && !station.regions.includes(region)) {
-    const regionQuery = station.regionQueries?.[region];
-    if (!regionQuery) return null;
-    parts.push(regionQuery);
-  }
-  if (genre && !station.genres.includes(genre)) {
-    const showIds = Object.entries(station.shows || {}).filter(([, genres]) => genres.includes(genre)).map(([id]) => `"${id}"`);
-    const genreQuery = station.genreQueries?.[genre];
-    const options = [...(showIds.length ? [`collection:(${showIds.join(' OR ')})`] : []), ...(genreQuery ? [genreQuery] : [])];
-    if (!options.length) return null;
-    parts.push(options.length > 1 ? `(${options.join(' OR ')})` : options[0]);
-  }
-  if (era && station.yearField && station.years && !(station.years[0] >= era[0] && station.years[1] <= era[1])) {
-    parts.push(`year:[${era[0]} TO ${era[1]}]`);
-  }
-  return parts.join(' AND ');
-}
+const ROWS = 50;
+// Answer as soon as this many stations have recordings, or after the deadline,
+// rather than waiting for archive.org's slowest reply.
+const ENOUGH_STATIONS = 3;
+const SOFT_DEADLINE_MS = 2500;
 
-/** The broadcast year of a search result, using the station's rules. */
-function broadcastYear(station: Station, doc: Record<string, unknown>): number | null {
-  if (!station.years) return null;
-  if (station.years[0] === station.years[1]) return station.years[0];
-  if (station.yearField) {
-    const year = Number(textValue(doc.year));
-    if (year >= station.years[0] && year <= station.years[1]) return year;
-  }
-  const text = [textValue(doc.title), textValue(doc.identifier)].filter(Boolean).join(' ');
-  return yearFromText(text, station.years);
-}
-
-async function searchStation(station: Station, query: string, era: [number, number] | null): Promise<SearchItem[]> {
+async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null): Promise<SearchItem[]> {
   const fetchPage = async (page: number) => {
-    const params = new URLSearchParams({q: query, rows: '50', page: String(page), output: 'json'});
+    const params = new URLSearchParams({q: query, rows: String(ROWS), page: String(page), output: 'json'});
     for (const field of ['identifier', 'title', 'date', 'year', 'creator']) params.append('fl[]', field);
     params.set('sort[]', 'downloads desc');
     const response = await fetch(`https://archive.org/advancedsearch.php?${params}`, {
@@ -161,9 +133,13 @@ async function searchStation(station: Station, query: string, era: [number, numb
     if (data.error || !data.response) throw new Error('Invalid Archive search response');
     return data.response;
   };
-  // A random page spreads plays across the archive rather than only its most-downloaded items.
-  let result = await fetchPage(1 + Math.floor(Math.random() * 3));
-  if (!result.docs?.length) result = await fetchPage(1);
+  // A random page spreads plays across the whole archive, not just its most-downloaded items.
+  // The index says how many recordings there are, so the page always exists: one request.
+  // Stations whose year must be read from titles are filtered after fetching, so stay near the top.
+  const known = indexedCount(station, genre, era) ?? indexedCount(station, genre, null) ?? 0;
+  const filteredLater = !!era && !station.yearField;
+  const pages = filteredLater ? 1 : Math.max(1, Math.min(20, Math.ceil(known / ROWS)));
+  const result = await fetchPage(1 + Math.floor(Math.random() * pages));
   const items: SearchItem[] = [];
   for (const doc of result.docs || []) {
     if (typeof doc.identifier !== 'string') continue;
@@ -198,13 +174,12 @@ async function handleSearch(url: URL, corsHeaders: Record<string, string>): Prom
   if (!candidates.length) return empty();
 
   const chosen = shuffleArray(candidates).slice(0, STATIONS_PER_SEARCH);
-  const results = await Promise.allSettled(chosen.map(c => searchStation(c.station, c.query, era)));
-  if (!results.some(r => r.status === 'fulfilled')) throw new Error('Archive search unavailable');
+  const {results, failed} = await gatherFast(chosen.map(c => searchStation(c.station, c.query, genre, era)));
+  if (!results.length && failed === chosen.length) throw new Error('Archive search unavailable');
 
   const excluded = new Set((url.searchParams.get('exclude') || '').split(','));
   const perStation = results.map(r => {
-    if (r.status !== 'fulfilled') return [];
-    const all = shuffleArray(r.value);
+    const all = shuffleArray(r);
     const unseen = all.filter(item => !excluded.has(item.identifier));
     // Small stations can loop once all their recordings have been heard.
     return (unseen.length ? unseen : all).slice(0, ITEMS_PER_STATION);
@@ -214,6 +189,34 @@ async function handleSearch(url: URL, corsHeaders: Record<string, string>): Prom
   for (let i = 0; i < ITEMS_PER_STATION; i++) for (const list of perStation) if (list[i]) items.push(list[i]);
   return Response.json({items, count: items.length, stations: candidates.length}, {
     headers: {...corsHeaders, 'Cache-Control': 'no-store'},
+  });
+}
+
+/**
+ * Results from the stations that answer first: returns once ENOUGH_STATIONS have recordings,
+ * or at the soft deadline if at least one has, or when every station has answered.
+ */
+function gatherFast(searches: Promise<SearchItem[]>[]): Promise<{results: SearchItem[][]; failed: number}> {
+  return new Promise(resolve => {
+    const results: SearchItem[][] = [];
+    let settled = 0;
+    let failed = 0;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      resolve({results, failed});
+    };
+    const timer = setTimeout(() => { if (results.length) finish(); }, SOFT_DEADLINE_MS);
+    const started = Date.now();
+    for (const search of searches) {
+      search.then(items => { if (items.length) results.push(items); }, () => { failed++; }).finally(() => {
+        settled++;
+        if (results.length >= ENOUGH_STATIONS || settled === searches.length) finish();
+        else if (results.length && Date.now() - started >= SOFT_DEADLINE_MS) finish();
+      });
+    }
   });
 }
 

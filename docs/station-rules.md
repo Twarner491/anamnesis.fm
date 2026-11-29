@@ -47,5 +47,6 @@ Decided by Jack, 29 November 2026. Every station and recording on anamnesis.fm s
 - **Each station gets a roughly equal chance** of playing, however big its archive. No one station (e.g. Imus, ~2,000 shows) can take over a dial position.
 - **A station means a real radio station**, not an archive.org upload. A station with many shows counts once (East Village Radio is one station). Separate stations count separately, even when one archive holds them all (the Hip Hop Radio Archive holds WPRB, Hot 97, Kiss FM, 2SER and more).
 - A station needs **at least 5 full recordings** to be on the list.
-- A dial position is shown only when the **combination** of all three dials (region + genre + era) has at least **5 different stations** behind it. Positions below that grey out.
+- A dial position is shown only when the **combination** of all three dials (region + genre + era) has at least **one station with real recordings** there. Positions with nothing to play grey out and are skipped.
+- What each station has per genre and decade is measured on archive.org by `npm run stations:index`, which writes `shared/station-index.json`. Re-run it after adding or changing stations. Stations missing from the index fall back to their known broadcast years.
 - Archive.org's giant umbrella collections (`radioprograms`, `radiostationarchives`, `radioshowarchive`) are not stations. They're used as a place to search for real stations to add.

@@ -1,5 +1,6 @@
 // The station list for anamnesis.fm, shared by the API worker and the dials.
 // Rules: docs/station-rules.md. Evidence for every entry: docs/station-audit.md.
+import stationIndex from './station-index.json' with { type: 'json' };
 
 export type Region =
   | 'north-america' | 'south-america' | 'europe' | 'asia'
@@ -47,8 +48,8 @@ export interface Station {
 }
 
 export const MIN_RECORDING_SECONDS = 20 * 60;
-/** A dial combination needs this many real stations behind it to be shown. */
-export const MIN_STATIONS = 5;
+/** A dial combination needs this many real stations with recordings behind it to be shown. */
+export const MIN_STATIONS = 1;
 /** A station needs at least this many full recordings to be on the list at all. */
 export const MIN_RECORDINGS = 5;
 
@@ -225,13 +226,37 @@ export function parseEra(era: string | null | undefined): [number, number] | nul
 }
 
 export const stationKey = (station: Station) => station.key ?? station.id;
+
+/**
+ * Recording counts per station, genre and decade, measured on archive.org by
+ * scripts/build-station-index.ts. Shape: stations[key][genre | 'all'][decade | 'total'].
+ */
+export interface StationIndex {
+  generated: string | null;
+  stations: Record<string, Record<string, Record<string, number>>>;
+}
+const INDEX = stationIndex as StationIndex;
+export const DECADES = [1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
+
+/** Indexed recordings for a station under these dials, or null if the station isn't indexed yet. */
+export function indexedCount(station: Station, genre: Genre | null, era: [number, number] | null, index: StationIndex = INDEX): number | null {
+  const entry = index.stations[stationKey(station)];
+  if (!entry) return null;
+  const bucket = !genre || station.genres.includes(genre) ? entry.all : entry[genre];
+  if (!bucket) return 0;
+  if (!era) return bucket.total ?? 0;
+  return DECADES.filter(d => d >= era[0] && d <= era[1]).reduce((sum, d) => sum + (bucket[String(d)] ?? 0), 0);
+}
 export const broadcasterOf = (station: Station) => station.broadcaster ?? stationKey(station);
 
-export function matchingStations(region: Region | null, genre: Genre | null, era: [number, number] | null): Station[] {
-  return STATIONS.filter(s =>
-    (!region || stationRegions(s).has(region)) &&
-    (!genre || stationGenres(s).has(genre)) &&
-    overlapsEra(s, era));
+export function matchingStations(region: Region | null, genre: Genre | null, era: [number, number] | null, index: StationIndex = INDEX): Station[] {
+  return STATIONS.filter(s => {
+    if (region && !stationRegions(s).has(region)) return false;
+    if (genre && !stationGenres(s).has(genre)) return false;
+    // Measured counts win; unindexed stations fall back to their known broadcast years.
+    const counted = indexedCount(s, genre, era, index);
+    return counted === null ? overlapsEra(s, era) : counted > 0;
+  });
 }
 
 /** How many different real stations can play under these dials. */
@@ -264,4 +289,45 @@ export function lengthSeconds(length: string | undefined): number | null {
   const parts = length.split(':').map(Number);
   if (parts.some(n => Number.isNaN(n))) return null;
   return parts.reduce((total, n) => total * 60 + n, 0);
+}
+
+// ── Archive queries, shared by the API and the index builder ────────
+
+function textOf(value: unknown): string | undefined {
+  if (Array.isArray(value)) return value.filter(v => typeof v === 'string').join(', ') || undefined;
+  return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : undefined;
+}
+
+/** The archive query for one station under the current dials, or null if it can't match. */
+export function stationQuery(station: Station, region: Region | null, genre: Genre | null, era: [number, number] | null): string | null {
+  const parts = [`(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
+  if (station.only) parts.push(`(${station.only})`);
+  if (region && !station.regions.includes(region)) {
+    const regionQuery = station.regionQueries?.[region];
+    if (!regionQuery) return null;
+    parts.push(regionQuery);
+  }
+  if (genre && !station.genres.includes(genre)) {
+    const showIds = Object.entries(station.shows || {}).filter(([, genres]) => genres.includes(genre)).map(([id]) => `"${id}"`);
+    const genreQuery = station.genreQueries?.[genre];
+    const options = [...(showIds.length ? [`collection:(${showIds.join(' OR ')})`] : []), ...(genreQuery ? [genreQuery] : [])];
+    if (!options.length) return null;
+    parts.push(options.length > 1 ? `(${options.join(' OR ')})` : options[0]);
+  }
+  if (era && station.yearField && station.years && !(station.years[0] >= era[0] && station.years[1] <= era[1])) {
+    parts.push(`year:[${era[0]} TO ${era[1]}]`);
+  }
+  return parts.join(' AND ');
+}
+
+/** The broadcast year of a search result, using the station's rules. */
+export function broadcastYear(station: Station, doc: Record<string, unknown>): number | null {
+  if (!station.years) return null;
+  if (station.years[0] === station.years[1]) return station.years[0];
+  if (station.yearField) {
+    const year = Number(textOf(doc.year));
+    if (year >= station.years[0] && year <= station.years[1]) return year;
+  }
+  const text = [textOf(doc.title), textOf(doc.identifier)].filter(Boolean).join(' ');
+  return yearFromText(text, station.years);
 }

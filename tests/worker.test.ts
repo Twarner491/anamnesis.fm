@@ -139,3 +139,26 @@ it('lets a small station repeat after every item has been played', async () => {
   expect(data.items.some((i: {identifier: string}) => i.identifier === 'only')).toBe(true);
 });
 
+
+it('answers once a few stations reply instead of waiting for the slowest', async () => {
+  vi.useFakeTimers();
+  let call = 0;
+  vi.mocked(fetch).mockImplementation(async () => {
+    const n = call++;
+    // Three stations answer at once; the rest take 10 seconds.
+    if (n >= 3) await new Promise(r => setTimeout(r, 10000));
+    return Response.json({response: {docs: [{identifier: `item-${n}`, year: 2012}], numFound: 1}});
+  });
+  const pending = request('/api/search?genre=news-talk&era=2010-2019');
+  await vi.advanceTimersByTimeAsync(100);
+  const data = await (await pending).json();
+  expect(data.items.length).toBeGreaterThan(0);
+  vi.useRealTimers();
+});
+
+it('reports no recordings, rather than an outage, when stations answer empty', async () => {
+  vi.mocked(fetch).mockImplementation(async () => Response.json({response: {docs: [], numFound: 0}}));
+  const result = await request('/api/search?genre=news-talk');
+  expect(result.status).toBe(200);
+  expect((await result.json()).items).toEqual([]);
+});
