@@ -17,6 +17,12 @@ export interface ArchiveItem {
   station?: string;
   /** The station allows complete episodes shorter than 20 minutes */
   shortEpisodes?: boolean;
+  /** Region and genre ids this recording belongs to */
+  regions?: string[];
+  genres?: string[];
+  /** Outside archive.org: the audio address, played through the API's proxy */
+  audioUrl?: string;
+  seconds?: number;
 }
 
 export interface ArchiveMetadata {
@@ -45,6 +51,11 @@ export interface Track {
   date?: string;
   filename: string;
   duration?: string;
+  station?: string;
+  regions?: string[];
+  genres?: string[];
+  /** Outside archive.org: the audio address, played through the API's proxy */
+  audioUrl?: string;
   // SoundCloud tracks (Penguin Radio easter egg)
   soundcloudId?: number;
   isPenguinRadio?: boolean;
@@ -84,4 +95,6 @@ export interface GenreOption {
   id: string;
   label: string;
   query: string | null;
+  /** A genre of one part of the world: offered only once that region is chosen. */
+  regional?: boolean;
 }

@@ -19,6 +19,12 @@ export const ERA_RANGES: EraOption[] = [
 // FM frequency display range
 export const FM_RANGE = { min: 88.0, max: 108.0 };
 
+/** The dial reads the broadcast's year once one is playing: 1946 reads "46" MHz. Null when undated. */
+export function yearFrequency(date: string | undefined): string | null {
+  const year = date?.match(/^(1[89]|20)(\d{2})/);
+  return year ? year[2] : null;
+}
+
 // Location options - continent-based for broader coverage
 export const LOCATIONS: LocationOption[] = [
   { id: 'all', label: 'WORLD', query: null },
@@ -44,8 +50,16 @@ export const GENRES: GenreOption[] = [
   { id: 'electronic', label: 'ELEC', query: 'electronic' },
   { id: 'rock', label: 'ROCK', query: 'rock' },
   { id: 'reggae', label: 'REGGAE', query: 'reggae' },
+  { id: 'world', label: 'WORLD', query: 'world' },
   { id: 'drama-comedy', label: 'DRAMA', query: 'drama-comedy' },
   { id: 'news-talk', label: 'TALK', query: 'news-talk' },
+  // The region's own music, named as it is there (shown only once that region is chosen).
+  { id: 'tango', label: 'TANGO', query: 'tango', regional: true },
+  { id: 'folklore', label: 'FOLKLORE', query: 'folklore', regional: true },
+  { id: 'samba', label: 'SAMBA', query: 'samba', regional: true },
+  { id: 'highlife', label: 'HIGHLIFE', query: 'highlife', regional: true },
+  { id: 'filmi', label: 'FILMI', query: 'filmi', regional: true },
+  { id: 'persian', label: 'PERSIAN', query: 'persian', regional: true },
 ];
 
 // Special genre for Antarctica easter egg

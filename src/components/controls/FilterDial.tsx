@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react';
 import { $era, $location, $genre, setLocation, setGenre } from '../../stores/filters';
 import { isAvailable } from '../../lib/availability';
 import { $isPoweredOn } from '../../stores/player';
+import { $mode, $favourites } from '../../stores/favourites';
 import { LOCATIONS, GENRES, PENGUIN_RADIO_GENRE, isAntarctica } from '../../lib/constants';
 import { useRef, useState, useEffect } from 'react';
 import './FilterDial.css';
@@ -14,6 +15,9 @@ export function FilterDial({ type }: FilterDialProps) {
   const location = useStore($location);
   const era = useStore($era);
   const genre = useStore($genre);
+  // Availability depends on the tab and on what has been hearted.
+  useStore($mode);
+  useStore($favourites);
   const currentValue = useStore(type === 'location' ? $location : $genre);
   const isPoweredOn = useStore($isPoweredOn);
   const setValue = type === 'location' ? setLocation : setGenre;
@@ -24,12 +28,14 @@ export function FilterDial({ type }: FilterDialProps) {
     ? LOCATIONS
     : isAntarcticaSelected
       ? [PENGUIN_RADIO_GENRE] // Only Penguin Radio in Antarctica!
-      : GENRES;
+      // The genre dial offers only what the chosen region actually has (ALL is always there).
+      : GENRES.filter(g => !g.query || ((!g.regional || location) && isAvailable(null, location, g.query)));
 
-  // Positions with too few stations for the other dials' settings are greyed out and skipped.
+  // A region is skipped only if it has nothing at all: choosing it makes the genre and era give way.
+  // A genre is skipped if the chosen region has none of it in any era: the era gives way.
   const available = options.map((option) => type === 'location'
-    ? isAvailable(era, option.query, isAntarctica(option.query) ? null : genre)
-    : isAvailable(era, location, option.query));
+    ? isAvailable(null, option.query, null)
+    : isAvailable(null, location, option.query));
   const nearestAvailable = (index: number) => {
     if (available[index]) return index;
     for (let step = 1; step < options.length; step++) {

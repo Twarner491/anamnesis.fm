@@ -47,7 +47,7 @@
 .era-markers {
   position: relative;
   width: 100%;
-  height: 20px;
+  height: 24px;
   padding: 0 12px;
 }
 
@@ -56,8 +56,10 @@
   left: var(--marker-position);
   transform: translateX(-50%);
   font-family: var(--font-display);
-  font-size: 12px;
-  color: var(--color-metal-highlight);
+  font-size: 15px;
+  /* A soft version of the display green: readable, but quieter than the selected decade. */
+  color: rgba(51, 255, 102, 0.6);
+  text-shadow: 0 0 4px rgba(51, 255, 102, 0.25);
   background: none;
   border: none;
   padding: 2px 4px;
@@ -259,7 +261,7 @@
 /* Mobile - keep layout consistent, just hide some era markers */
 @media (max-width: 600px) {
   .era-marker {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   /* Hide some markers on mobile to reduce clutter */
@@ -328,7 +330,11 @@
 }
 
 /* Decades without enough stations behind them */
-.era-marker.unavailable,
+.era-marker.unavailable {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .track-tick.unavailable {
   opacity: 0.25;
   cursor: not-allowed;

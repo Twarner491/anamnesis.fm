@@ -1,8 +1,9 @@
 import { useStore } from '@nanostores/react';
 import { $era, $location, $genre, setEra } from '../../stores/filters';
 import { isAvailable } from '../../lib/availability';
-import { $isPoweredOn } from '../../stores/player';
-import { ERA_RANGES, FM_RANGE } from '../../lib/constants';
+import { $isPoweredOn, $currentTrack, $isPlaying, $isLoading } from '../../stores/player';
+import { $mode, $favourites } from '../../stores/favourites';
+import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import './TimelineDial.css';
 
@@ -10,9 +11,15 @@ export function TimelineDial() {
   const currentEra = useStore($era);
   const location = useStore($location);
   const genre = useStore($genre);
+  // Availability depends on the tab and on what has been hearted.
+  useStore($mode);
+  useStore($favourites);
   // Eras with too few stations for the current region and genre are greyed out and skipped.
   const availableEras = ERA_RANGES.filter((era) => isAvailable(era.query, location, genre));
   const isPoweredOn = useStore($isPoweredOn);
+  const currentTrack = useStore($currentTrack);
+  const isPlaying = useStore($isPlaying);
+  const isLoading = useStore($isLoading);
   const sliderRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -117,7 +124,9 @@ export function TimelineDial() {
   };
 
   // Calculate displayed frequency
-  const frequency = (FM_RANGE.min + (position / 100) * (FM_RANGE.max - FM_RANGE.min)).toFixed(1);
+  // Once a broadcast is playing, the readout shows its year (1946 → 46 MHz), as on the display.
+  const frequency = (isMounted && isPoweredOn && isPlaying && !isLoading && yearFrequency(currentTrack?.date))
+    || (FM_RANGE.min + (position / 100) * (FM_RANGE.max - FM_RANGE.min)).toFixed(1);
   const currentEraLabel = getEraFromPosition(position);
 
   return (

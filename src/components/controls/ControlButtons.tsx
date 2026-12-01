@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react';
-import { $isPlaying, $isLoading, $isPoweredOn, powerOn, powerOff } from '../../stores/player';
+import { $isPlaying, $isLoading, $isPoweredOn, $currentTrack, powerOn, powerOff } from '../../stores/player';
+import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { $queueLength } from '../../stores/queue';
 import { getAudioManager } from '../../lib/audio-manager';
 import './ControlButtons.css';
@@ -9,6 +10,10 @@ export function ControlButtons() {
   const isLoading = useStore($isLoading);
   const isPoweredOn = useStore($isPoweredOn);
   const queueLength = useStore($queueLength);
+  const currentTrack = useStore($currentTrack);
+  const favouriteKeys = useStore($favouriteKeys);
+  const heartable = isPoweredOn && canFavourite(currentTrack);
+  const hearted = heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`);
 
   const handlePowerToggle = async () => {
     if (isPoweredOn) {
@@ -94,6 +99,27 @@ export function ControlButtons() {
         <svg viewBox="0 0 24 24" className="button-icon">
           <path d="M5 5v14l11-7z" fill="currentColor" />
           <rect x="16" y="5" width="3" height="14" fill="currentColor" />
+        </svg>
+      </button>
+
+      {/* Heart: keep this broadcast in favourites */}
+      <button
+        className={`control-button heart-button ${hearted ? 'hearted' : ''} ${!heartable ? 'disabled' : ''}`}
+        onClick={() => toggleFavourite(currentTrack)}
+        disabled={!heartable}
+        type="button"
+        aria-pressed={hearted}
+        aria-label={hearted ? 'Remove from favourites' : 'Add to favourites'}
+        title={hearted ? 'Remove from favourites' : 'Add to favourites'}
+      >
+        <svg viewBox="0 0 24 24" className="button-icon">
+          <path
+            d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
+            fill={hearted ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
         </svg>
       </button>
 

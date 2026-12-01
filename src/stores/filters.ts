@@ -34,11 +34,15 @@ if (typeof window !== 'undefined') {
       // A genre saved before the dial changed (e.g. 'talk', 'jazz', 'country/blues').
       $genre.set(null);
     }
-    // A saved combination may no longer have enough stations: loosen genre, then era.
-    if (!isAvailable($era.get(), $location.get(), $genre.get())) $genre.set(null);
-    if (!isAvailable($era.get(), $location.get(), $genre.get())) $era.set(null);
-    if (!isAvailable($era.get(), $location.get(), $genre.get())) $location.set(null);
+    loosenFilters();
   }, 0);
+}
+
+/** If the dials point at nothing (no stations, or no favourites), loosen genre, then era, then region. */
+export function loosenFilters() {
+  if (!isAvailable($era.get(), $location.get(), $genre.get())) $genre.set(null);
+  if (!isAvailable($era.get(), $location.get(), $genre.get())) $era.set(null);
+  if (!isAvailable($era.get(), $location.get(), $genre.get())) $location.set(null);
 }
 
 // Computed: are any filters active?
@@ -64,12 +68,24 @@ export function setEra(era: string | null) {
   $era.set(era);
 }
 
+/** Turning the region dial always lands on that region: the genre or era gives way instead. */
 export function setLocation(location: string | null) {
   $location.set(location);
+  const era = $era.get();
+  const genre = $genre.get();
+  // A region's own genre (tango, highlife...) belongs to that region's dial, not WORLD's.
+  if (!location && GENRES.find(g => g.query === genre)?.regional) { $genre.set(null); return; }
+  if (isAvailable(era, location, genre)) return;
+  // Give up as little as possible: the genre alone, else the era alone, else both.
+  if (isAvailable(era, location, null)) $genre.set(null);
+  else if (isAvailable(null, location, genre)) $era.set(null);
+  else { $genre.set(null); $era.set(null); }
 }
 
+/** Turning the genre dial keeps the region; the era gives way if it has to. */
 export function setGenre(genre: string | null) {
   $genre.set(genre);
+  if (!isAvailable($era.get(), $location.get(), genre)) $era.set(null);
 }
 
 export function clearFilters() {

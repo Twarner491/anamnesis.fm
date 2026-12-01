@@ -3,6 +3,7 @@
 // MIN_STATIONS stations (docs/station-rules.md).
 import { stationCount as countStations, MIN_STATIONS, parseEra, type Genre, type Region } from '../../shared/stations';
 import { LOCATIONS, GENRES, isAntarctica } from './constants';
+import { $mode, matchFavourites } from '../stores/favourites';
 
 function toRegion(location: string | null): Region | null {
   if (!location) return null;
@@ -20,6 +21,11 @@ export function stationCount(era: string | null, location: string | null, genre:
 }
 
 export function isAvailable(era: string | null, location: string | null, genre: string | null): boolean {
+  // On the favourites tab a position is live when at least one hearted broadcast sits under it.
+  if ($mode.get() === 'favourites') {
+    if (!era && !location && !genre) return true;
+    return matchFavourites(era, location, genre).length > 0;
+  }
   if (isAntarctica(location)) return true; // Penguin Radio has its own source
   if (!era && !location && !genre) return true;
   return stationCount(era, location, genre) >= MIN_STATIONS;

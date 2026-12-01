@@ -2,7 +2,8 @@ import { useStore } from '@nanostores/react';
 import { useRef, useEffect, useState } from 'react';
 import { $currentTrack, $currentEra, $timeDisplay, $isPlaying, $isLoading, $isPoweredOn, $playbackError } from '../../stores/player';
 import { $era } from '../../stores/filters';
-import { ERA_RANGES, FM_RANGE } from '../../lib/constants';
+import { $inFavourites, $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
+import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import './DisplayPanel.css';
 
 export function DisplayPanel() {
@@ -14,6 +15,10 @@ export function DisplayPanel() {
   const isPoweredOn = useStore($isPoweredOn);
   const selectedEra = useStore($era);
   const playbackError = useStore($playbackError);
+  const inFavourites = useStore($inFavourites);
+  const favouriteKeys = useStore($favouriteKeys);
+  const heartable = isPoweredOn && canFavourite(currentTrack);
+  const hearted = heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`);
 
   // Check if title needs to scroll
   const titleRef = useRef<HTMLDivElement>(null);
@@ -42,7 +47,8 @@ export function DisplayPanel() {
     return FM_RANGE.min + ratio * (FM_RANGE.max - FM_RANGE.min);
   };
 
-  const frequency = getFrequency().toFixed(1);
+  // Once a broadcast is playing (not while tuning), the dial reads its year (1946 → 46 MHz); undated ones keep the era's frequency.
+  const frequency = (isMounted && isPoweredOn && isPlaying && !isLoading && yearFrequency(currentTrack?.date)) || getFrequency().toFixed(1);
   const eraLabel = isMounted ? (ERA_RANGES.find(e => e.query === selectedEra)?.label || 'ALL') : 'ALL';
 
   return (
@@ -56,6 +62,7 @@ export function DisplayPanel() {
             <span className="frequency-unit">MHz</span>
           </div>
           <div className="era-block">
+            {isMounted && inFavourites && <span className="era-favourites" title="Playing from favourites">FAVS</span>}
             <span className="era-label">{eraLabel}</span>
           </div>
         </div>
@@ -88,6 +95,17 @@ export function DisplayPanel() {
               <div className="track-meta">
                 {currentTrack.creator && <span className="track-creator">{currentTrack.creator}</span>}
                 {currentTrack.date && <span className="track-date">{currentTrack.date}</span>}
+                {heartable && (
+                  <button
+                    type="button"
+                    className={`track-heart ${hearted ? 'hearted' : ''}`}
+                    onClick={() => toggleFavourite(currentTrack)}
+                    aria-pressed={hearted}
+                    title={hearted ? 'Remove from favourites' : 'Keep this broadcast in favourites'}
+                  >
+                    {hearted ? '♥ SAVED' : '♡ SAVE'}
+                  </button>
+                )}
               </div>
             </>
           )}

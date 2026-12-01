@@ -184,6 +184,30 @@
   letter-spacing: 1px;
 }
 
+/* Heart for the broadcast on screen */
+.track-heart {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: #ff6b6b;
+  font: inherit;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.track-heart:hover {
+  background: rgba(255, 107, 107, 0.12);
+}
+
+.track-heart.hearted {
+  color: var(--color-led-on);
+  background: rgba(255, 34, 34, 0.15);
+  text-shadow: 0 0 4px var(--color-led-glow);
+}
+
 .track-creator,
 .track-date {
   white-space: nowrap;
@@ -335,4 +359,12 @@
   .era-label {
     font-size: 18px;
   }
+}
+
+.era-favourites {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--color-led-on);
+  text-shadow: 0 0 6px var(--color-led-glow);
 }

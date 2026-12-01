@@ -1,11 +1,12 @@
 import { useStore } from '@nanostores/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { $location } from '../../stores/filters';
-import { $isPoweredOn, $currentTrack } from '../../stores/player';
+import { $isPoweredOn, $currentTrack, $isPlaying } from '../../stores/player';
 import { LOCATIONS, isAntarctica } from '../../lib/constants';
+import { landAt, REGION_BITS, BROADCAST_CITIES } from '../../lib/globe-map';
 import './Globe.css';
 
-// Snowflake type for Antarctica easter egg
+// Snowflake type for Antarctica easter egg (positions in CSS pixels, 0–80)
 interface Snowflake {
   x: number;
   y: number;
@@ -14,505 +15,350 @@ interface Snowflake {
   opacity: number;
 }
 
-// Map location IDs to longitude for globe rotation
-const LOCATION_COORDS: Record<string, number> = {
-  'all': 0,             // Center on Atlantic
-  'north-america': -100, // Central North America
-  'south-america': -60,  // Central South America
-  'europe': 10,          // Central Europe
-  'asia': 100,           // Central Asia
-  'middle-east': 45,     // Middle East
-  'africa': 20,          // Central Africa
-  'antarctica': 0,       // South Pole - Easter egg!
+// Where the globe turns to for each region: [longitude, tilt in degrees].
+// Tilt 0 = equatorial view, negative = looking up from the south.
+const LOCATION_VIEW: Record<string, [number, number]> = {
+  'all': [0, 15],
+  'north-america': [-95, 25],
+  'south-america': [-60, -15],
+  'europe': [15, 35],
+  'asia': [100, 20],
+  'middle-east': [45, 22],
+  'africa': [20, 0],
+  'australia': [140, -25],
+  'antarctica': [0, -75], // South Pole - Easter egg!
 };
 
-// Map location IDs to tilt angle (latitude viewing angle)
-// 0 = equatorial view, negative = looking down from above (south pole)
-const LOCATION_TILT: Record<string, number> = {
-  'all': 15,            // Slight tilt for nice view
-  'north-america': 20,
-  'south-america': -10,
-  'europe': 25,
-  'asia': 20,
-  'middle-east': 15,
-  'africa': 0,
-  'antarctica': -75,    // Look down at south pole!
+const DISPLAY = 80; // CSS pixels
+const SCALE = 2;    // drawn at twice the size, so coastlines stay sharp
+const DEG = 180 / Math.PI;
+
+/** Sphere radius in canvas pixels: room for the rim glow on the radio, nearly edge to edge in the favicon. */
+const radiusFor = (size: number) => size / 2 * (size < 64 ? 0.92 : 0.86);
+
+// Light from the upper left, toward the viewer
+const LIGHT = (() => {
+  const v = [-0.5, 0.55, 0.67];
+  const n = Math.hypot(v[0], v[1], v[2]);
+  return v.map(c => c / n);
+})();
+
+interface View {
+  rotation: number;   // radians added to longitude
+  tilt: number;       // radians
+  regionBits: number; // selected region (0 = whole world)
+  time: number;       // seconds
+}
+
+/** Draw the sphere pixel by pixel: sea, land (lit by region), coastlines, grid and shading. */
+function paintSphere(image: ImageData, size: number, view: View, transparentOutside: boolean) {
+  const data = image.data;
+  const c = size / 2;
+  const r = radiusFor(size);
+  const cosT = Math.cos(view.tilt);
+  const sinT = Math.sin(view.tilt);
+  const land = new Int16Array(size * size).fill(-1); // -1 outside, 0 sea, >0 region bits
+  const shadeAt = new Float32Array(size * size);
+  // A slow phosphor scan line drifting down the screen
+  const scanY = ((view.time * 0.35) % 1.4) * size - 0.2 * size;
+
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const i = py * size + px;
+      const nx = (px + 0.5 - c) / r;
+      const ny = (c - (py + 0.5)) / r;
+      const d2 = nx * nx + ny * ny;
+      const o = i * 4;
+      if (d2 > 1) {
+        // Faint atmosphere just outside the rim
+        const d = Math.sqrt(d2);
+        const halo = d < 1.12 ? Math.pow(1 - (d - 1) / 0.12, 2) : 0;
+        if (transparentOutside) {
+          data[o] = 51; data[o + 1] = 255; data[o + 2] = 102; data[o + 3] = Math.round(halo * 60);
+        } else {
+          data[o] = 1 + halo * 6; data[o + 1] = 3 + halo * 30; data[o + 2] = 1 + halo * 12; data[o + 3] = 255;
+        }
+        continue;
+      }
+      const nz = Math.sqrt(1 - d2);
+      // Undo the tilt to get the point on the globe
+      const y = ny * cosT + nz * sinT;
+      const z = -ny * sinT + nz * cosT;
+      const lat = Math.asin(Math.max(-1, Math.min(1, y))) * DEG;
+      let lon = (Math.atan2(nx, z) - view.rotation) * DEG;
+      lon = ((lon + 540) % 360) - 180;
+
+      const value = landAt(lon, lat);
+      land[i] = value;
+      const lit = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+      const shade = (0.3 + 0.7 * lit) * (0.55 + 0.45 * Math.pow(nz, 0.5));
+      shadeAt[i] = shade;
+
+      let red: number, green: number, blue: number;
+      if (value) {
+        const selected = view.regionBits === 0 ? 0.55 : (value & view.regionBits) ? 1 : 0.28;
+        red = (8 + 34 * selected) * shade;
+        green = (40 + 150 * selected) * shade;
+        blue = (16 + 62 * selected) * shade;
+      } else {
+        red = 2 + 3 * shade;
+        green = 8 + 22 * shade;
+        blue = 4 + 8 * shade;
+        // Latitude and longitude lines every 30°, on the sea only
+        const latOff = Math.abs(((lat + 15) % 30 + 30) % 30 - 15);
+        const lonOff = Math.abs(((lon + 15) % 30 + 30) % 30 - 15) * Math.cos(lat / DEG);
+        if (Math.min(latOff, lonOff) < 0.9 * (DISPLAY * SCALE / size) * (1.2 - nz * 0.5)) {
+          green += 18 * shade; red += 3; blue += 6 * shade;
+        }
+      }
+      const scan = Math.abs(py - scanY) < size * 0.04 ? 1.18 : 1;
+      data[o] = red * scan; data[o + 1] = green * scan; data[o + 2] = blue * scan; data[o + 3] = 255;
+    }
+  }
+
+  // Coastlines: land pixels next to sea (or another region) glow
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const i = py * size + px;
+      const v = land[i];
+      if (v <= 0) continue;
+      const right = px + 1 < size ? land[i + 1] : -1;
+      const down = py + 1 < size ? land[i + size] : -1;
+      const left = px > 0 ? land[i - 1] : -1;
+      const up = py > 0 ? land[i - size] : -1;
+      if (right === 0 || down === 0 || left === 0 || up === 0) {
+        const selected = view.regionBits === 0 ? 0.65 : (v & view.regionBits) ? 1 : 0.32;
+        const s = shadeAt[i] * selected;
+        const o = i * 4;
+        data[o] = 20 + 50 * s; data[o + 1] = 70 + 185 * s; data[o + 2] = 30 + 90 * s;
+      }
+    }
+  }
+}
+
+/** Project a longitude/latitude to the canvas; z > 0 is the near side. */
+function project(lon: number, lat: number, view: View, c: number, r: number) {
+  const lonRad = lon / DEG + view.rotation;
+  const latRad = lat / DEG;
+  const x = Math.cos(latRad) * Math.sin(lonRad);
+  const z = Math.cos(latRad) * Math.cos(lonRad);
+  const y = Math.sin(latRad);
+  const cosT = Math.cos(view.tilt);
+  const sinT = Math.sin(view.tilt);
+  return { x: c + x * r, y: c - (y * cosT - z * sinT) * r, z: y * sinT + z * cosT };
+}
+
+const hash = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
 };
+
+/** Station lights, and signal rings from the one on air. */
+function paintLights(ctx: CanvasRenderingContext2D, size: number, view: View, onAir: number | null) {
+  const c = size / 2;
+  const r = radiusFor(size);
+  const px = size / (DISPLAY * SCALE) * 2; // one CSS pixel
+  BROADCAST_CITIES.forEach(([lon, lat, region], index) => {
+    const p = project(lon, lat, view, c, r);
+    if (p.z < 0.08) return;
+    const inRegion = view.regionBits === 0 || (REGION_BITS[region] & view.regionBits) !== 0;
+    const twinkle = 0.55 + 0.45 * Math.sin(view.time * (1.3 + (index % 5) * 0.37) + index * 2.1);
+    const edgeFade = Math.min(1, (p.z - 0.08) * 4);
+    ctx.globalAlpha = (inRegion ? 0.5 + 0.5 * twinkle : 0.18 + 0.12 * twinkle) * edgeFade;
+    ctx.fillStyle = inRegion ? '#9dffb8' : '#2a8a45';
+    const s = inRegion ? px : px * 0.75;
+    ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)));
+  });
+
+  if (onAir !== null) {
+    const [lon, lat] = BROADCAST_CITIES[onAir];
+    const p = project(lon, lat, view, c, r);
+    if (p.z > 0.05) {
+      const fade = Math.min(1, (p.z - 0.05) * 4);
+      ctx.strokeStyle = '#33ff66';
+      ctx.lineWidth = Math.max(1, px * 0.6);
+      for (let k = 0; k < 3; k++) {
+        const phase = (view.time / 2.4 + k / 3) % 1;
+        ctx.globalAlpha = (1 - phase) * 0.8 * fade;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, px * (1 + phase * 11), px * (1 + phase * 11) * (0.35 + 0.65 * p.z), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = '#ccffdd';
+      ctx.shadowColor = 'rgba(51, 255, 102, 0.9)';
+      ctx.shadowBlur = px * 3;
+      ctx.fillRect(Math.round(p.x - px * 0.75), Math.round(p.y - px * 0.75), Math.round(px * 1.5), Math.round(px * 1.5));
+      ctx.shadowBlur = 0;
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function paintRim(ctx: CanvasRenderingContext2D, size: number) {
+  const c = size / 2;
+  const r = radiusFor(size);
+  const gloss = ctx.createRadialGradient(c - r * 0.35, c - r * 0.4, 0, c, c, r);
+  gloss.addColorStop(0, 'rgba(120, 255, 160, 0.10)');
+  gloss.addColorStop(0.45, 'rgba(51, 255, 102, 0.025)');
+  gloss.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fillStyle = gloss;
+  ctx.fill();
+  ctx.strokeStyle = '#33ff66';
+  ctx.lineWidth = Math.max(1, size / (DISPLAY * SCALE) * 1.5);
+  ctx.shadowColor = 'rgba(51, 255, 102, 0.6)';
+  ctx.shadowBlur = size / 20;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
 
 export function Globe() {
   const location = useStore($location);
   const isPoweredOn = useStore($isPoweredOn);
   const currentTrack = useStore($currentTrack);
+  const isPlaying = useStore($isPlaying);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [rotation, setRotation] = useState(0);
-  const [tilt, setTilt] = useState(15 * Math.PI / 180); // Default slight tilt
   const animationRef = useRef<number>(0);
-  const targetRotationRef = useRef(0);
-  const targetTiltRef = useRef(15 * Math.PI / 180);
   const snowflakesRef = useRef<Snowflake[]>([]);
-  const isAntarcticaSelectedRef = useRef(false);
-  const isWorldModeRef = useRef(true); // Track if "World" (all) is selected
   const lastFaviconUpdateRef = useRef(0);
   const faviconLinkRef = useRef<HTMLLinkElement | null>(null);
 
-  // Check if Antarctica is selected
   const isAntarcticaSelected = isAntarctica(location);
-
-  // Find location by query to get the ID
   const locationId = LOCATIONS.find(l => l.query === location)?.id || 'all';
+  const locationLabel = LOCATIONS.find(l => l.query === location)?.label || 'WORLD';
+  const [targetLon, targetTiltDeg] = LOCATION_VIEW[locationId] ?? LOCATION_VIEW.all;
 
-  // Update refs for use in animation loop
+  // Which station light is on air: one in the chosen region, picked from the recording so it stays put.
+  const candidates = BROADCAST_CITIES
+    .map((city, index) => ({ city, index }))
+    .filter(({ city }) => locationId === 'all' || city[2] === locationId);
+  const onAir = isPlaying && currentTrack && candidates.length
+    ? candidates[hash(currentTrack.identifier) % candidates.length].index
+    : null;
+
+  // Everything the animation loop reads, kept current without restarting it
+  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, world: true, antarctica: false, regionBits: 0, onAir: null as number | null });
+  stateRef.current = {
+    targetRotation: -targetLon / DEG,
+    targetTilt: targetTiltDeg / DEG,
+    world: locationId === 'all',
+    antarctica: isAntarcticaSelected,
+    regionBits: REGION_BITS[locationId] ?? 0,
+    onAir,
+  };
+
   useEffect(() => {
-    isAntarcticaSelectedRef.current = isAntarcticaSelected;
-    isWorldModeRef.current = locationId === 'all';
-    // Initialize snowflakes when Antarctica is selected
     if (isAntarcticaSelected && snowflakesRef.current.length === 0) {
       snowflakesRef.current = Array.from({ length: 30 }, () => ({
-        x: Math.random() * 80,
-        y: Math.random() * 80,
+        x: Math.random() * DISPLAY,
+        y: Math.random() * DISPLAY,
         size: Math.random() * 1.5 + 0.5,
         speed: Math.random() * 15 + 10,
         opacity: Math.random() * 0.5 + 0.3,
       }));
     }
-  }, [isAntarcticaSelected, locationId]);
-  // Get the target rotation based on location ID
-  const targetLongitude = LOCATION_COORDS[locationId] || 0;
-  // Convert longitude to rotation angle (longitude 0 = 0 degrees rotation)
-  const targetRotation = -targetLongitude * (Math.PI / 180);
-  // Get the target tilt based on location ID
-  const targetTiltDeg = LOCATION_TILT[locationId] ?? 15;
-  const targetTilt = targetTiltDeg * (Math.PI / 180);
-
-  // Get location label
-  const locationLabel = LOCATIONS.find(l => l.query === location)?.label || 'WORLD';
-
-  useEffect(() => {
-    targetRotationRef.current = targetRotation;
-    targetTiltRef.current = targetTilt;
-  }, [targetRotation, targetTilt]);
+  }, [isAntarcticaSelected]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const radius = Math.min(width, height) / 2 - 4;
+    const size = DISPLAY * SCALE;
+    const image = ctx.createImageData(size, size);
 
-    // Continent shapes with improved detail
-    const continents = [
-      // North America - more detailed shape
-      { points: [
-        [-168, 65], [-162, 60], [-145, 60], [-140, 70], [-130, 72],
-        [-120, 70], [-100, 70], [-85, 70], [-80, 65], [-65, 60],
-        [-55, 50], [-65, 45], [-70, 40], [-75, 35], [-82, 30],
-        [-85, 25], [-95, 20], [-105, 22], [-115, 28], [-120, 35],
-        [-125, 40], [-130, 45], [-135, 50], [-145, 55], [-155, 58],
-        [-165, 60]
-      ], fill: '#0a3315' },
-      // South America - more detailed
-      { points: [
-        [-80, 12], [-75, 10], [-60, 5], [-50, 0], [-45, -5],
-        [-35, -8], [-38, -15], [-42, -22], [-50, -25], [-55, -35],
-        [-65, -45], [-70, -52], [-75, -55], [-72, -50], [-70, -40],
-        [-68, -30], [-70, -20], [-75, -10], [-78, 0], [-82, 8]
-      ], fill: '#0a3315' },
-      // Europe - more detailed
-      { points: [
-        [-10, 60], [-5, 58], [0, 55], [5, 52], [10, 55],
-        [15, 60], [25, 65], [35, 70], [45, 68], [50, 60],
-        [45, 52], [40, 45], [35, 42], [25, 38], [15, 40],
-        [8, 42], [0, 45], [-5, 48], [-8, 52], [-10, 55]
-      ], fill: '#0a3315' },
-      // Africa - more detailed
-      { points: [
-        [-17, 35], [-10, 35], [0, 37], [10, 35], [20, 32],
-        [32, 30], [42, 25], [50, 15], [52, 5], [50, -5],
-        [45, -15], [40, -25], [35, -32], [28, -35], [20, -35],
-        [15, -30], [12, -25], [18, -20], [15, -15], [10, -5],
-        [5, 5], [-5, 10], [-15, 15], [-18, 22], [-17, 30]
-      ], fill: '#0a3315' },
-      // Asia - more detailed (split into parts for better rendering)
-      { points: [
-        [50, 70], [60, 72], [80, 75], [100, 75], [120, 70],
-        [140, 65], [160, 60], [170, 55], [180, 50], [175, 45],
-        [165, 40], [155, 35], [145, 30], [135, 25], [125, 22],
-        [115, 18], [105, 12], [95, 8], [85, 5], [75, 10],
-        [65, 20], [55, 30], [50, 40], [48, 50], [48, 60]
-      ], fill: '#0a3315' },
-      // Australia - more detailed
-      { points: [
-        [114, -20], [120, -15], [130, -12], [140, -12], [148, -15],
-        [152, -20], [155, -28], [153, -35], [148, -38], [140, -40],
-        [130, -38], [120, -35], [115, -32], [113, -26]
-      ], fill: '#0a3315' },
-      // Greenland
-      { points: [
-        [-45, 60], [-35, 65], [-25, 70], [-20, 75], [-30, 80],
-        [-45, 82], [-55, 78], [-60, 72], [-55, 65]
-      ], fill: '#0a3315' },
-      // Japan
-      { points: [
-        [130, 32], [135, 35], [140, 40], [142, 43], [140, 45],
-        [135, 42], [130, 38], [128, 34]
-      ], fill: '#0a3315' },
-      // UK/Ireland
-      { points: [
-        [-10, 50], [-5, 52], [0, 55], [2, 58], [-2, 60],
-        [-8, 58], [-12, 55], [-12, 52]
-      ], fill: '#0a3315' },
-      // Antarctica - visible when tilted to south pole view
-      { points: [
-        [-180, -65], [-150, -70], [-120, -68], [-90, -72], [-60, -68],
-        [-30, -70], [0, -65], [30, -70], [60, -68], [90, -72],
-        [120, -68], [150, -70], [180, -65]
-      ], fill: '#0a3315' },
-    ];
-
-    let currentRotation = rotation;
-    let currentTilt = tilt;
-    let isSpinning = true;
-    let lastTime = performance.now();
-
-    const projectPoint = (lon: number, lat: number, rot: number, tiltAngle: number): { x: number; y: number; visible: boolean } => {
-      const lonRad = (lon * Math.PI) / 180 + rot;
-      const latRad = (lat * Math.PI) / 180;
-
-      // Initial 3D coordinates on unit sphere
-      let x = Math.cos(latRad) * Math.sin(lonRad);
-      let z = Math.cos(latRad) * Math.cos(lonRad);
-      let y = Math.sin(latRad);
-
-      // Apply tilt rotation around X-axis (pitch)
-      // This tips the globe forward/backward to show different latitudes
-      const cosT = Math.cos(tiltAngle);
-      const sinT = Math.sin(tiltAngle);
-      const y2 = y * cosT - z * sinT;
-      const z2 = y * sinT + z * cosT;
-
-      return {
-        x: centerX + x * radius,
-        y: centerY - y2 * radius,
-        visible: z2 > -0.1,
-      };
-    };
-
-    const drawGlobe = () => {
-      // Clear
-      ctx.fillStyle = '#010301';
-      ctx.fillRect(0, 0, width, height);
-
-      // Globe background (ocean)
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = '#020502';
-      ctx.fill();
-      ctx.strokeStyle = '#0a3315';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Draw grid lines (latitude)
-      ctx.strokeStyle = '#061a09';
-      ctx.lineWidth = 1;
-      for (let lat = -60; lat <= 60; lat += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let lon = -180; lon <= 180; lon += 10) {
-          const p = projectPoint(lon, lat, currentRotation, currentTilt);
-          if (p.visible) {
-            if (!started) {
-              ctx.moveTo(p.x, p.y);
-              started = true;
-            } else {
-              ctx.lineTo(p.x, p.y);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-      }
-
-      // Draw grid lines (longitude)
-      for (let lon = 0; lon < 360; lon += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let lat = -90; lat <= 90; lat += 5) {
-          const p = projectPoint(lon, lat, currentRotation, currentTilt);
-          if (p.visible) {
-            if (!started) {
-              ctx.moveTo(p.x, p.y);
-              started = true;
-            } else {
-              ctx.lineTo(p.x, p.y);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-      }
-
-      // Draw continents
-      continents.forEach((continent) => {
-        ctx.beginPath();
-        ctx.fillStyle = continent.fill;
-        ctx.strokeStyle = '#1a5525';
-        ctx.lineWidth = 1;
-
-        const points = continent.points.map((p) => projectPoint(p[0], p[1], currentRotation, currentTilt));
-        const visiblePoints = points.filter((p) => p.visible);
-
-        if (visiblePoints.length > 2) {
-          ctx.moveTo(visiblePoints[0].x, visiblePoints[0].y);
-          for (let i = 1; i < visiblePoints.length; i++) {
-            ctx.lineTo(visiblePoints[i].x, visiblePoints[i].y);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-      });
-
-      // Draw highlight arc (sun reflection)
-      const gradient = ctx.createRadialGradient(
-        centerX - radius * 0.3,
-        centerY - radius * 0.3,
-        0,
-        centerX,
-        centerY,
-        radius
-      );
-      gradient.addColorStop(0, 'rgba(51, 255, 102, 0.08)');
-      gradient.addColorStop(0.5, 'rgba(51, 255, 102, 0.02)');
-      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = gradient;
-      ctx.fill();
-
-      // Glow effect on edge
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = '#33ff66';
-      ctx.lineWidth = 1;
-      ctx.shadowColor = 'rgba(51, 255, 102, 0.5)';
-      ctx.shadowBlur = 8;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // Draw snow over the globe when Antarctica is selected
-      if (isAntarcticaSelectedRef.current) {
-        ctx.save();
-        // Clip to globe circle
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-        ctx.clip();
-
-        // Draw each snowflake
-        snowflakesRef.current.forEach((flake) => {
-          ctx.beginPath();
-          ctx.arc(flake.x, flake.y, flake.size, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(200, 255, 220, ${flake.opacity})`;
-          ctx.fill();
-        });
-
-        ctx.restore();
-      }
-    };
-
-    // Update snowflake positions
-    const updateSnowflakes = (delta: number) => {
-      if (!isAntarcticaSelectedRef.current) return;
-
-      snowflakesRef.current.forEach((flake) => {
-        flake.y += flake.speed * delta;
-        // Add slight horizontal drift
-        flake.x += Math.sin(flake.y * 0.1) * 0.3;
-
-        // Reset snowflake when it goes off screen
-        if (flake.y > height) {
-          flake.y = -2;
-          flake.x = Math.random() * width;
-        }
-        // Wrap horizontally
-        if (flake.x < 0) flake.x = width;
-        if (flake.x > width) flake.x = 0;
-      });
-    };
-
-    // Update favicon with current globe view (throttled to every 100ms)
-    // Creates a separate canvas with transparent background showing just the globe
     const faviconCanvas = document.createElement('canvas');
     faviconCanvas.width = 32;
     faviconCanvas.height = 32;
     const faviconCtx = faviconCanvas.getContext('2d');
+    const faviconImage = faviconCtx?.createImageData(32, 32);
 
-    const updateFavicon = (time: number) => {
-      if (time - lastFaviconUpdateRef.current < 100) return;
-      if (!faviconCtx) return;
+    let rotation = stateRef.current.targetRotation;
+    let tilt = stateRef.current.targetTilt;
+    let running = true;
+    let lastTime = performance.now();
+    const start = lastTime;
+
+    const paintSnow = (target: CanvasRenderingContext2D, scale: number) => {
+      if (!stateRef.current.antarctica) return;
+      for (const flake of snowflakesRef.current) {
+        target.beginPath();
+        target.arc(flake.x * scale, flake.y * scale, flake.size * scale * 0.6, 0, Math.PI * 2);
+        target.fillStyle = `rgba(200, 255, 220, ${flake.opacity})`;
+        target.fill();
+      }
+    };
+
+    const updateSnowflakes = (delta: number) => {
+      if (!stateRef.current.antarctica) return;
+      for (const flake of snowflakesRef.current) {
+        flake.y += flake.speed * delta;
+        flake.x += Math.sin(flake.y * 0.1) * 0.3;
+        if (flake.y > DISPLAY) { flake.y = -2; flake.x = Math.random() * DISPLAY; }
+        if (flake.x < 0) flake.x = DISPLAY;
+        if (flake.x > DISPLAY) flake.x = 0;
+      }
+    };
+
+    const updateFavicon = (time: number, view: View) => {
+      if (time - lastFaviconUpdateRef.current < 150 || !faviconCtx || !faviconImage) return;
       lastFaviconUpdateRef.current = time;
-
       try {
-        // Create or get favicon link element
         if (!faviconLinkRef.current) {
-          // Remove existing favicons
-          const existingLinks = document.querySelectorAll('link[rel*="icon"]');
-          existingLinks.forEach(link => link.remove());
-
-          // Create new favicon link
+          document.querySelectorAll('link[rel*="icon"]').forEach(link => link.remove());
           const link = document.createElement('link');
           link.rel = 'icon';
           link.type = 'image/png';
           document.head.appendChild(link);
           faviconLinkRef.current = link;
         }
-
-        // Draw globe on favicon canvas with transparent background
-        const fSize = 32;
-        const fCenter = fSize / 2;
-        const fRadius = fSize / 2 - 1;
-
-        // Clear with transparency
-        faviconCtx.clearRect(0, 0, fSize, fSize);
-
-        // Clip to circle for transparent edges
-        faviconCtx.save();
-        faviconCtx.beginPath();
-        faviconCtx.arc(fCenter, fCenter, fRadius, 0, Math.PI * 2);
-        faviconCtx.clip();
-
-        // Globe background (ocean) - dark green
-        faviconCtx.fillStyle = '#020502';
-        faviconCtx.fill();
-
-        // Draw simplified continents for favicon
-        const fProjectPoint = (lon: number, lat: number): { x: number; y: number; visible: boolean } => {
-          const lonRad = (lon * Math.PI) / 180 + currentRotation;
-          const latRad = (lat * Math.PI) / 180;
-          let x = Math.cos(latRad) * Math.sin(lonRad);
-          let z = Math.cos(latRad) * Math.cos(lonRad);
-          let y = Math.sin(latRad);
-          const cosT = Math.cos(currentTilt);
-          const sinT = Math.sin(currentTilt);
-          const y2 = y * cosT - z * sinT;
-          const z2 = y * sinT + z * cosT;
-          return {
-            x: fCenter + x * fRadius,
-            y: fCenter - y2 * fRadius,
-            visible: z2 > -0.1,
-          };
-        };
-
-        // Draw continents (simplified for small size)
-        faviconCtx.fillStyle = '#0a3315';
-        faviconCtx.strokeStyle = '#1a5525';
-        faviconCtx.lineWidth = 0.5;
-        continents.forEach((continent) => {
-          const points = continent.points.map((p) => fProjectPoint(p[0], p[1]));
-          const visiblePoints = points.filter((p) => p.visible);
-          if (visiblePoints.length > 2) {
-            faviconCtx.beginPath();
-            faviconCtx.moveTo(visiblePoints[0].x, visiblePoints[0].y);
-            for (let i = 1; i < visiblePoints.length; i++) {
-              faviconCtx.lineTo(visiblePoints[i].x, visiblePoints[i].y);
-            }
-            faviconCtx.closePath();
-            faviconCtx.fill();
-            faviconCtx.stroke();
-          }
-        });
-
-        // Draw snow on favicon if Antarctica
-        if (isAntarcticaSelectedRef.current) {
-          snowflakesRef.current.forEach((flake) => {
-            // Scale snowflake position to favicon size
-            const fx = (flake.x / width) * fSize;
-            const fy = (flake.y / height) * fSize;
-            faviconCtx.beginPath();
-            faviconCtx.arc(fx, fy, 0.5, 0, Math.PI * 2);
-            faviconCtx.fillStyle = `rgba(200, 255, 220, ${flake.opacity})`;
-            faviconCtx.fill();
-          });
-        }
-
-        faviconCtx.restore();
-
-        // Add glow edge
-        faviconCtx.beginPath();
-        faviconCtx.arc(fCenter, fCenter, fRadius, 0, Math.PI * 2);
-        faviconCtx.strokeStyle = '#33ff66';
-        faviconCtx.lineWidth = 1;
-        faviconCtx.stroke();
-
-        // Convert to data URL and set as favicon
-        const dataUrl = faviconCanvas.toDataURL('image/png');
-        faviconLinkRef.current.href = dataUrl;
-      } catch (e) {
-        // Ignore errors (some browsers may restrict this)
+        paintSphere(faviconImage, 32, view, true);
+        faviconCtx.putImageData(faviconImage, 0, 0);
+        paintRim(faviconCtx, 32);
+        faviconLinkRef.current.href = faviconCanvas.toDataURL('image/png');
+      } catch {
+        // Some browsers restrict favicon updates
       }
     };
 
     const animate = (time: number) => {
-      const delta = (time - lastTime) / 1000;
+      const delta = Math.min(0.1, (time - lastTime) / 1000);
       lastTime = time;
+      const state = stateRef.current;
 
-      // In World mode: spin continuously
-      // In specific region mode: move to target and stay there
-      if (isWorldModeRef.current) {
-        // Continuous spin in World mode - nice steady rotation
-        currentRotation += delta * 0.3; // ~17 degrees per second
+      if (state.world) {
+        rotation += delta * 0.3; // steady spin, ~17° a second
       } else {
-        // Smoothly rotate towards target for specific region
-        const diff = targetRotationRef.current - currentRotation;
-
-        // Normalize the diff to take shortest path
-        let normalizedDiff = diff;
-        while (normalizedDiff > Math.PI) normalizedDiff -= Math.PI * 2;
-        while (normalizedDiff < -Math.PI) normalizedDiff += Math.PI * 2;
-
-        if (Math.abs(normalizedDiff) > 0.01) {
-          // Move towards target - faster animation
-          currentRotation += normalizedDiff * Math.min(delta * 6, 0.15);
-        }
-        // Stay at target when reached (no slow spin)
+        let diff = state.targetRotation - rotation;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) > 0.002) rotation += diff * Math.min(delta * 6, 0.15);
       }
+      const tiltDiff = state.targetTilt - tilt;
+      if (Math.abs(tiltDiff) > 0.002) tilt += tiltDiff * Math.min(delta * 5, 0.15);
+      while (rotation > Math.PI) rotation -= Math.PI * 2;
+      while (rotation < -Math.PI) rotation += Math.PI * 2;
 
-      // Smoothly animate tilt towards target
-      const tiltDiff = targetTiltRef.current - currentTilt;
-      if (Math.abs(tiltDiff) > 0.01) {
-        currentTilt += tiltDiff * Math.min(delta * 5, 0.15);
-      }
-
-      // Normalize rotation
-      while (currentRotation > Math.PI) currentRotation -= Math.PI * 2;
-      while (currentRotation < -Math.PI) currentRotation += Math.PI * 2;
-
-      // Update snowflakes for Antarctica
       updateSnowflakes(delta);
 
-      setRotation(currentRotation);
-      setTilt(currentTilt);
-      drawGlobe();
+      const view: View = { rotation, tilt, regionBits: state.regionBits, time: (time - start) / 1000 };
+      paintSphere(image, size, view, false);
+      ctx.putImageData(image, 0, 0);
+      paintLights(ctx, size, view, state.onAir);
+      paintRim(ctx, size);
+      paintSnow(ctx, SCALE);
+      updateFavicon(time, view);
 
-      // Update favicon with globe view
-      updateFavicon(time);
-
-      if (isSpinning) {
-        animationRef.current = requestAnimationFrame(animate);
-      }
+      if (running) animationRef.current = requestAnimationFrame(animate);
     };
 
     animationRef.current = requestAnimationFrame(animate);
-
     return () => {
-      isSpinning = false;
+      running = false;
       cancelAnimationFrame(animationRef.current);
     };
   }, []);
@@ -522,9 +368,11 @@ export function Globe() {
       <div className="globe-display">
         <canvas
           ref={canvasRef}
-          width={80}
-          height={80}
+          width={DISPLAY * SCALE}
+          height={DISPLAY * SCALE}
           className="globe-canvas"
+          role="img"
+          aria-label={`Globe turned to ${locationLabel.toLowerCase()}`}
         />
         <div className="globe-scanlines" />
       </div>
