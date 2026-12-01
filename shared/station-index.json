@@ -1,1 +1,1303 @@
-{"generated": null, "stations": {}}
+{
+ "generated": "2026-11-30T21:05:40.715Z",
+ "stations": {
+  "oldtimeradio": {
+   "all": {
+    "1930": 6341,
+    "1940": 21073,
+    "1950": 10119,
+    "total": 57502
+   },
+   "country-blues": {
+    "1930": 9,
+    "1940": 33,
+    "1950": 31,
+    "total": 78
+   },
+   "classical": {
+    "1930": 3,
+    "1940": 56,
+    "1950": 5,
+    "total": 83
+   },
+   "jazz-soul": {
+    "1930": 9,
+    "1940": 294,
+    "1950": 14,
+    "total": 401
+   }
+  },
+  "suspenseradio": {
+   "all": {
+    "1940": 34,
+    "1950": 18,
+    "1960": 4,
+    "total": 85
+   }
+  },
+  "fibbermcgee": {
+   "all": {
+    "1930": 27,
+    "1940": 75,
+    "1950": 13,
+    "total": 132
+   }
+  },
+  "abbottandcostelloradio": {
+   "all": {
+    "1940": 46,
+    "total": 66
+   }
+  },
+  "armedforcesradioservice": {
+   "all": {
+    "1940": 43,
+    "1950": 9,
+    "1960": 8,
+    "total": 225
+   }
+  },
+  "bobandraytoaster": {
+   "all": {
+    "1940": 15,
+    "1950": 21,
+    "1960": 2,
+    "1970": 101,
+    "1980": 12,
+    "total": 195
+   }
+  },
+  "joy-boys": {
+   "all": {
+    "1950": 9,
+    "1960": 74,
+    "1970": 11,
+    "total": 114
+   }
+  },
+  "OrsonWelles_MercuryTheatre": {
+   "all": {
+    "1930": 1,
+    "total": 1
+   }
+  },
+  "OrsonWelles_CampbellPlayhouse": {
+   "all": {
+    "1930": 1,
+    "total": 1
+   }
+  },
+  "pacifica_radio_archives_grammy_2013": {
+   "all": {
+    "1960": 19,
+    "1970": 51,
+    "total": 106
+   }
+  },
+  "the-fox-pirates-cove": {
+   "all": {
+    "1960": 4,
+    "1970": 11,
+    "1980": 1,
+    "1990": 46,
+    "2000": 7,
+    "2010": 8,
+    "2020": 13,
+    "total": 90
+   }
+  },
+  "radiobooks": {
+   "all": {
+    "total": 817
+   }
+  },
+  "uprisingradio": {
+   "all": {
+    "2010": 2311,
+    "total": 2311
+   }
+  },
+  "imus-in-the-morning": {
+   "all": {
+    "2010": 1984,
+    "total": 1984
+   }
+  },
+  "2600-off-the-hook": {
+   "all": {
+    "1980": 9,
+    "1990": 391,
+    "2000": 137,
+    "total": 537
+   }
+  },
+  "alanwattarchive": {
+   "all": {
+    "2000": 879,
+    "2010": 1361,
+    "total": 2313
+   }
+  },
+  "FM99_WNOR_Tommy_and_Rumble": {
+   "all": {
+    "2000": 375,
+    "total": 375
+   }
+  },
+  "wyceradio": {
+   "all": {
+    "2000": 2,
+    "2010": 74,
+    "total": 1007
+   }
+  },
+  "lavoladoraradioarchive": {
+   "all": {
+    "total": 1840
+   }
+  },
+  "ShortwavePirateRadio": {
+   "all": {
+    "total": 1
+   }
+  },
+  "shortwave-pirate-radio-studio-recordings": {
+   "all": {
+    "total": 1
+   }
+  },
+  "eastvillageradio": {
+   "all": {
+    "2000": 418,
+    "2010": 4894,
+    "total": 5315
+   },
+   "hiphop": {
+    "2000": 59,
+    "2010": 576,
+    "total": 635
+   },
+   "jazz-soul": {
+    "2000": 71,
+    "2010": 710,
+    "total": 782
+   },
+   "rock": {
+    "2000": 115,
+    "2010": 1305,
+    "total": 1421
+   },
+   "drama-comedy": {
+    "2000": 12,
+    "2010": 157,
+    "total": 169
+   },
+   "electronic": {
+    "2000": 60,
+    "2010": 735,
+    "total": 796
+   },
+   "reggae": {
+    "2000": 24,
+    "2010": 352,
+    "total": 376
+   },
+   "country-blues": {
+    "2000": 12,
+    "2010": 113,
+    "total": 126
+   }
+  },
+  "wjms-radio": {
+   "all": {
+    "2010": 1,
+    "2020": 2278,
+    "total": 2281
+   }
+  },
+  "radiofreecrockett": {
+   "all": {
+    "2010": 330,
+    "2020": 1210,
+    "total": 1622
+   },
+   "jazz-soul": {
+    "2010": 108,
+    "2020": 356,
+    "total": 474
+   },
+   "country-blues": {
+    "2010": 71,
+    "2020": 223,
+    "total": 297
+   },
+   "rock": {
+    "2010": 24,
+    "2020": 70,
+    "total": 95
+   }
+  },
+  "crapfromthepast": {
+   "all": {
+    "1990": 283,
+    "2000": 719,
+    "2010": 604,
+    "total": 2030
+   }
+  },
+  "outofthewoods": {
+   "all": {
+    "2010": 624,
+    "total": 624
+   }
+  },
+  "radio-eclectica": {
+   "all": {
+    "2010": 182,
+    "2020": 167,
+    "total": 351
+   }
+  },
+  "wjzmarchive": {
+   "all": {
+    "total": 2167
+   }
+  },
+  "quality-radio-productions": {
+   "all": {
+    "2020": 58,
+    "total": 58
+   }
+  },
+  "SchickeleMix": {
+   "all": {
+    "1990": 1,
+    "total": 1
+   }
+  },
+  "hiphop-wprb": {
+   "all": {
+    "1980": 3,
+    "1990": 57,
+    "total": 61
+   }
+  },
+  "hiphop-hot97": {
+   "all": {
+    "1990": 22,
+    "total": 22
+   }
+  },
+  "hiphop-wbls": {
+   "all": {
+    "1980": 15,
+    "1990": 4,
+    "total": 19
+   }
+  },
+  "hiphop-wrks": {
+   "all": {
+    "1980": 18,
+    "1990": 2,
+    "total": 20
+   }
+  },
+  "hiphop-wmwc": {
+   "all": {
+    "1990": 15,
+    "2000": 1,
+    "total": 16
+   }
+  },
+  "hiphop-q102": {
+   "all": {
+    "1990": 6,
+    "total": 6
+   }
+  },
+  "hiphop-wnwk": {
+   "all": {
+    "1980": 4,
+    "1990": 1,
+    "total": 5
+   }
+  },
+  "hiphop-radio1": {
+   "all": {
+    "1990": 107,
+    "total": 107
+   }
+  },
+  "hiphop-capital": {
+   "all": {
+    "1980": 48,
+    "1990": 55,
+    "total": 103
+   }
+  },
+  "hiphop-kisslondon": {
+   "all": {
+    "1980": 2,
+    "1990": 7,
+    "total": 9
+   }
+  },
+  "hiphop-choice": {
+   "all": {
+    "1990": 6,
+    "total": 6
+   }
+  },
+  "hiphop-dutchmasters": {
+   "all": {
+    "1990": 35,
+    "total": 35
+   }
+  },
+  "hiphop-2ser": {
+   "all": {
+    "1980": 6,
+    "1990": 58,
+    "total": 64
+   }
+  },
+  "hiphop-2mbs": {
+   "all": {
+    "1990": 26,
+    "total": 26
+   }
+  },
+  "hiphop-2nsb": {
+   "all": {
+    "1990": 10,
+    "total": 10
+   }
+  },
+  "hiphop-2rdj": {
+   "all": {
+    "1990": 9,
+    "total": 9
+   }
+  },
+  "hiphop-2rsr": {
+   "all": {
+    "1990": 8,
+    "total": 8
+   }
+  },
+  "Radio-BBC-Radio-5-Live": {
+   "all": {
+    "2010": 24796,
+    "total": 24796
+   }
+  },
+  "uk-rave-mixtapes-1988-1993-complete": {
+   "all": {
+    "1980": 1,
+    "total": 1
+   }
+  },
+  "PirateYearsRadioShowWithPaulPeters": {
+   "all": {
+    "2010": 1,
+    "total": 1
+   }
+  },
+  "johnsinclair-rfa": {
+   "all": {
+    "2010": 2685,
+    "total": 2685
+   },
+   "jazz-soul": {
+    "2010": 506,
+    "total": 506
+   },
+   "country-blues": {
+    "2010": 374,
+    "total": 374
+   }
+  },
+  "concertzender": {
+   "all": {
+    "2010": 8900,
+    "total": 8900
+   }
+  },
+  "npo-radio-1": {
+   "all": {
+    "2010": 26,
+    "total": 26
+   }
+  },
+  "radiotrinitatvella": {
+   "all": {
+    "2010": 205,
+    "total": 939
+   },
+   "folk": {
+    "2010": 5,
+    "total": 48
+   }
+  },
+  "radiafm": {
+   "all": {
+    "2000": 232,
+    "2010": 505,
+    "total": 1047
+   }
+  },
+  "radiovkarchive": {
+   "all": {
+    "2010": 924,
+    "total": 924
+   }
+  },
+  "radiowombat": {
+   "all": {
+    "2010": 389,
+    "2020": 955,
+    "total": 3182
+   }
+  },
+  "utmafolkshow": {
+   "all": {
+    "2010": 88,
+    "total": 88
+   }
+  },
+  "osornoradio": {
+   "all": {
+    "2010": 1520,
+    "total": 1520
+   }
+  },
+  "lamosquitera": {
+   "all": {
+    "2010": 78,
+    "2020": 173,
+    "total": 8634
+   }
+  },
+  "radiocaracasradio": {
+   "all": {
+    "2010": 87,
+    "total": 1095
+   }
+  },
+  "radioislaminternational": {
+   "all": {
+    "2010": 5665,
+    "total": 6066
+   }
+  },
+  "radiozaman": {
+   "all": {
+    "2010": 1354,
+    "2020": 2555,
+    "total": 4018
+   }
+  },
+  "cairopublicradio": {
+   "all": {
+    "total": 516
+   }
+  },
+  "GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM": {
+   "all": {
+    "2010": 1,
+    "total": 1
+   }
+  },
+  "G.A.DABLEKUMAOPAMFORADIO": {
+   "all": {
+    "total": 1
+   }
+  },
+  "artsakhtv_audio": {
+   "all": {
+    "2010": 5776,
+    "2020": 1267,
+    "total": 8749
+   }
+  },
+  "ujyaaloradio": {
+   "all": {
+    "2010": 1483,
+    "2020": 872,
+    "total": 2564
+   }
+  },
+  "hams-radio-japan": {
+   "all": {
+    "2010": 366,
+    "2020": 333,
+    "total": 699
+   }
+  },
+  "stalking-the-nightmare-radio": {
+   "all": {
+    "1990": 78,
+    "2000": 20,
+    "total": 157
+   }
+  },
+  "sraa-radio-australia": {
+   "all": {
+    "1960": 3,
+    "1970": 5,
+    "1980": 3,
+    "1990": 2,
+    "2010": 9,
+    "total": 29
+   }
+  },
+  "sraa-all-india-radio": {
+   "all": {
+    "1990": 1,
+    "2000": 2,
+    "2010": 23,
+    "total": 30
+   }
+  },
+  "sraa-china-radio": {
+   "all": {
+    "2010": 13,
+    "2020": 2,
+    "total": 16
+   }
+  },
+  "sraa-radio-thailand": {
+   "all": {
+    "2010": 25,
+    "2020": 3,
+    "total": 29
+   }
+  },
+  "sraa-voice-of-korea": {
+   "all": {
+    "2000": 2,
+    "2010": 33,
+    "2020": 6,
+    "total": 42
+   }
+  },
+  "sraa-radio-moscow": {
+   "all": {
+    "1960": 2,
+    "1970": 36,
+    "1980": 6,
+    "1990": 3,
+    "total": 47
+   }
+  },
+  "sraa-voice-of-greece": {
+   "all": {
+    "2010": 23,
+    "2020": 2,
+    "total": 42
+   }
+  },
+  "sraa-radio-havana": {
+   "all": {
+    "1970": 1,
+    "2010": 7,
+    "total": 9
+   }
+  },
+  "sraa-hcjb": {
+   "all": {
+    "1970": 4,
+    "1990": 1,
+    "2000": 1,
+    "total": 6
+   }
+  },
+  "sraa-radio-cairo": {
+   "all": {
+    "1970": 1,
+    "2010": 3,
+    "2020": 1,
+    "total": 5
+   }
+  },
+  "sraa-nigeria": {
+   "all": {
+    "1980": 1,
+    "1990": 1,
+    "2010": 5,
+    "total": 7
+   }
+  },
+  "sraa-israel": {
+   "all": {
+    "1960": 1,
+    "1970": 2,
+    "1990": 2,
+    "2000": 1,
+    "total": 6
+   }
+  },
+  "sraa-iran": {
+   "all": {
+    "1970": 2,
+    "2010": 14,
+    "total": 17
+   }
+  },
+  "Radio-BBC-Radio-3": {
+   "all": {
+    "2010": 11220,
+    "total": 11220
+   },
+   "classical": {
+    "2010": 948,
+    "total": 948
+   },
+   "jazz-soul": {
+    "2010": 67,
+    "total": 67
+   },
+   "folk": {
+    "2010": 52,
+    "total": 52
+   },
+   "drama-comedy": {
+    "2010": 18,
+    "total": 18
+   },
+   "news-talk": {
+    "2010": 295,
+    "total": 295
+   }
+  },
+  "Radio-BBC-Radio-6-Music": {
+   "all": {
+    "2010": 14240,
+    "total": 14240
+   },
+   "rock": {
+    "2010": 1067,
+    "total": 1067
+   },
+   "jazz-soul": {
+    "2010": 99,
+    "total": 99
+   },
+   "electronic": {
+    "2010": 188,
+    "total": 188
+   },
+   "reggae": {
+    "2010": 4,
+    "total": 4
+   }
+  },
+  "Radio-BBC-Radio-1Xtra": {
+   "all": {
+    "2010": 11017,
+    "total": 11017
+   },
+   "hiphop": {
+    "2010": 478,
+    "total": 478
+   },
+   "jazz-soul": {
+    "2010": 46,
+    "total": 46
+   },
+   "electronic": {
+    "2010": 325,
+    "total": 325
+   },
+   "reggae": {
+    "2010": 72,
+    "total": 72
+   },
+   "news-talk": {
+    "2010": 425,
+    "total": 425
+   }
+  },
+  "Radio-BBC-Radio-2": {
+   "all": {
+    "2010": 11271,
+    "total": 11271
+   },
+   "folk": {
+    "2010": 21,
+    "total": 21
+   },
+   "country-blues": {
+    "2010": 38,
+    "total": 38
+   },
+   "jazz-soul": {
+    "2010": 75,
+    "total": 75
+   },
+   "rock": {
+    "2010": 229,
+    "total": 229
+   },
+   "reggae": {
+    "2010": 7,
+    "total": 7
+   },
+   "news-talk": {
+    "2010": 178,
+    "total": 178
+   }
+  },
+  "rodigan-kiss": {
+   "all": {
+    "2000": 20,
+    "2010": 1,
+    "total": 22
+   }
+  },
+  "rave-kiss": {
+   "all": {
+    "1990": 7,
+    "total": 7
+   }
+  },
+  "rave-kool": {
+   "all": {
+    "1990": 8,
+    "total": 8
+   }
+  },
+  "rave-radio1": {
+   "all": {
+    "1990": 28,
+    "2000": 3,
+    "2010": 2,
+    "2020": 3,
+    "total": 36
+   }
+  },
+  "rave-hr3": {
+   "all": {
+    "1990": 5,
+    "total": 5
+   }
+  },
+  "rave-clubs": {
+   "all": {
+    "1980": 4,
+    "1990": 396,
+    "2000": 128,
+    "2010": 59,
+    "2020": 4,
+    "total": 668
+   }
+  },
+  "mr-ghost-goes-to-town": {
+   "all": {
+    "2010": 259,
+    "2020": 187,
+    "total": 446
+   }
+  },
+  "springbok-radio": {
+   "all": {
+    "total": 6
+   }
+  },
+  "radio-peking": {
+   "all": {
+    "1970": 2,
+    "1980": 1,
+    "total": 3
+   }
+  },
+  "radioceylon": {
+   "all": {
+    "2010": 12,
+    "2020": 1831,
+    "total": 1843
+   }
+  },
+  "fractura-expuesta": {
+   "all": {
+    "total": 239
+   }
+  },
+  "golha": {
+   "all": {
+    "total": 113
+   }
+  },
+  "icacaarchive": {
+   "all": {
+    "2010": 34,
+    "total": 178
+   },
+   "highlife": {
+    "2010": 7,
+    "total": 50
+   },
+   "hiphop": {
+    "total": 3
+   },
+   "reggae": {
+    "total": 1
+   }
+  },
+  "triple-j": {
+   "all": {
+    "1990": 14,
+    "2000": 10,
+    "2010": 11,
+    "2020": 17,
+    "total": 79
+   },
+   "electronic": {
+    "1990": 3,
+    "2010": 2,
+    "2020": 2,
+    "total": 9
+   },
+   "rock": {
+    "1990": 11,
+    "2000": 10,
+    "2010": 9,
+    "2020": 15,
+    "total": 70
+   }
+  },
+  "j-wave": {
+   "all": {
+    "1990": 7,
+    "2000": 2,
+    "2010": 1,
+    "2020": 5,
+    "total": 17
+   }
+  },
+  "kbs-kyoto": {
+   "all": {
+    "2000": 685,
+    "total": 685
+   }
+  },
+  "serambifm": {
+   "all": {
+    "total": 17
+   }
+  },
+  "nhk-1985": {
+   "all": {
+    "1980": 8,
+    "total": 8
+   }
+  },
+  "fm-ksan": {
+   "all": {
+    "1960": 11,
+    "1970": 101,
+    "1980": 2,
+    "total": 119
+   },
+   "jazz-soul": {
+    "total": 0
+   },
+   "country-blues": {
+    "1960": 2,
+    "1970": 1,
+    "total": 3
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-wnew": {
+   "all": {
+    "1960": 4,
+    "1970": 23,
+    "1980": 15,
+    "1990": 5,
+    "total": 50
+   },
+   "jazz-soul": {
+    "total": 0
+   },
+   "country-blues": {
+    "total": 0
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-kfog": {
+   "all": {
+    "1960": 1,
+    "1970": 2,
+    "1980": 8,
+    "1990": 39,
+    "2000": 15,
+    "2010": 4,
+    "total": 72
+   },
+   "jazz-soul": {
+    "total": 0
+   },
+   "country-blues": {
+    "1980": 1,
+    "1990": 1,
+    "total": 2
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-wbcn": {
+   "all": {
+    "1960": 2,
+    "1970": 22,
+    "1980": 5,
+    "1990": 5,
+    "2000": 1,
+    "total": 38
+   },
+   "jazz-soul": {
+    "1970": 1,
+    "total": 3
+   },
+   "country-blues": {
+    "1990": 1,
+    "total": 1
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-wlir": {
+   "all": {
+    "1970": 44,
+    "1980": 6,
+    "total": 50
+   },
+   "jazz-soul": {
+    "total": 0
+   },
+   "country-blues": {
+    "total": 0
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-kexp": {
+   "all": {
+    "2000": 2,
+    "2010": 12,
+    "2020": 14,
+    "total": 30
+   },
+   "jazz-soul": {
+    "2020": 1,
+    "total": 1
+   },
+   "country-blues": {
+    "total": 0
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-kbfh": {
+   "all": {
+    "1970": 23,
+    "1980": 13,
+    "1990": 1,
+    "total": 39
+   },
+   "jazz-soul": {
+    "total": 0
+   },
+   "country-blues": {
+    "total": 0
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-kqed": {
+   "all": {
+    "1970": 1,
+    "1980": 7,
+    "total": 10
+   },
+   "jazz-soul": {
+    "total": 0
+   },
+   "country-blues": {
+    "total": 0
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-wbez": {
+   "all": {
+    "1980": 21,
+    "total": 21
+   },
+   "jazz-soul": {
+    "1980": 17,
+    "total": 17
+   },
+   "country-blues": {
+    "total": 0
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "fm-freeform-portland": {
+   "all": {
+    "1970": 1,
+    "2020": 69,
+    "total": 111
+   },
+   "jazz-soul": {
+    "2020": 5,
+    "total": 8
+   },
+   "country-blues": {
+    "2020": 1,
+    "total": 1
+   },
+   "reggae": {
+    "2020": 1,
+    "total": 2
+   }
+  },
+  "fm-bbc": {
+   "all": {
+    "1960": 6,
+    "1970": 31,
+    "1980": 9,
+    "1990": 3,
+    "2000": 11,
+    "2010": 4,
+    "2020": 3,
+    "total": 69
+   },
+   "jazz-soul": {
+    "1960": 3,
+    "total": 4
+   },
+   "country-blues": {
+    "1970": 1,
+    "2010": 1,
+    "total": 2
+   },
+   "reggae": {
+    "total": 0
+   }
+  },
+  "met-opera": {
+   "all": {
+    "1940": 7,
+    "1950": 20,
+    "1970": 1,
+    "total": 31
+   }
+  },
+  "nbc-symphony": {
+   "all": {
+    "1930": 3,
+    "1940": 14,
+    "total": 19
+   }
+  },
+  "wqxr": {
+   "all": {
+    "1970": 1,
+    "1990": 4,
+    "2010": 1,
+    "2020": 1,
+    "total": 9
+   }
+  },
+  "mikey-dread-slr": {
+   "all": {
+    "2010": 48,
+    "total": 427
+   }
+  },
+  "king-shiloh": {
+   "all": {
+    "2010": 27,
+    "total": 28
+   }
+  },
+  "voz-do-brasil": {
+   "all": {
+    "1990": 8,
+    "2000": 18,
+    "total": 64
+   }
+  },
+  "radio-tupi-rj": {
+   "all": {
+    "1940": 3,
+    "1950": 1,
+    "total": 4
+   },
+   "samba": {
+    "1950": 1,
+    "total": 1
+   }
+  },
+  "radio-nacional-rj": {
+   "all": {
+    "1950": 1,
+    "total": 1
+   }
+  },
+  "radio-record-sp": {
+   "all": {
+    "1940": 1,
+    "total": 1
+   }
+  },
+  "radio-bandeirantes": {
+   "all": {
+    "1970": 2,
+    "1980": 7,
+    "1990": 5,
+    "2000": 2,
+    "2010": 5,
+    "2020": 9,
+    "total": 43
+   }
+  },
+  "radio-gaucha": {
+   "all": {
+    "1980": 4,
+    "1990": 24,
+    "2000": 2,
+    "2010": 5,
+    "2020": 5,
+    "total": 50
+   }
+  },
+  "bbc-cambs-folk": {
+   "all": {
+    "2010": 11,
+    "2020": 10,
+    "total": 21
+   }
+  },
+  "mutante-radio": {
+   "all": {
+    "total": 2
+   }
+  },
+  "kdvs-folk": {
+   "all": {
+    "2020": 10,
+    "total": 10
+   }
+  },
+  "wbai-folk": {
+   "all": {
+    "2020": 5,
+    "total": 14
+   }
+  },
+  "radio-rurale-kayes": {
+   "all": {
+    "1980": 24,
+    "1990": 64,
+    "2000": 1,
+    "total": 129
+   }
+  },
+  "mtia": {
+   "all": {
+    "1960": 42,
+    "1970": 261,
+    "1980": 382,
+    "1990": 42,
+    "2000": 5,
+    "total": 732
+   }
+  },
+  "rfi-couleurs-tropicales": {
+   "all": {
+    "2020": 24,
+    "total": 24
+   }
+  },
+  "kofifi-k-jazz": {
+   "all": {
+    "2020": 109,
+    "total": 109
+   }
+  },
+  "kan-88-studio": {
+   "all": {
+    "2020": 36,
+    "total": 36
+   }
+  },
+  "kol-israel-archives": {
+   "all": {
+    "total": 314
+   }
+  },
+  "am1130-tanguito": {
+   "all": {
+    "2010": 116,
+    "2020": 261,
+    "total": 377
+   }
+  },
+  "irresistible-tango": {
+   "all": {
+    "2020": 62,
+    "total": 62
+   }
+  },
+  "uni-radio-musincronia": {
+   "all": {
+    "2020": 84,
+    "total": 84
+   }
+  },
+  "radio-tupac-yo-bailo": {
+   "all": {
+    "2010": 55,
+    "total": 55
+   }
+  },
+  "rne3-sateli-3": {
+   "all": {
+    "2020": 20,
+    "total": 20
+   }
+  },
+  "rne3-a-todo-jazz": {
+   "all": {
+    "2010": 20,
+    "total": 20
+   }
+  },
+  "rne3-atmosfera": {
+   "all": {
+    "2020": 20,
+    "total": 20
+   }
+  },
+  "rne3-disco-grande": {
+   "all": {
+    "2020": 20,
+    "total": 20
+   }
+  }
+ }
+}

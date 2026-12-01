@@ -6,6 +6,7 @@ interface Env {
   LISTENERS?: KVNamespace; // Optional KV namespace for listener tracking
 }
 
+import {externalRecordings, longEnough, externalYear, externalIdentifier, allowedExternal} from '../../shared/external';
 import {MIN_RECORDING_SECONDS, matchingStations, parseEra, lengthSeconds, stationQuery, broadcastYear, indexedCount, type Station, type Region, type Genre} from '../../shared/stations';
 
 export default {
@@ -49,6 +50,8 @@ export default {
       } else if (url.pathname.startsWith('/api/metadata/')) {
         const id = decodeURIComponent(url.pathname.replace('/api/metadata/', ''));
         return await handleMetadata(id, corsHeaders, url.searchParams.get('short') === '1');
+      } else if (url.pathname === '/api/external') {
+        return await handleExternalStream(url.searchParams.get('u') || '', request, corsHeaders);
       } else if (url.pathname.startsWith('/api/stream/')) {
         const path = url.pathname.replace('/api/stream/', '');
         return await handleStream(path, request, corsHeaders);
@@ -75,6 +78,23 @@ export default {
   },
 };
 
+/**
+ * fetch with a time limit on the response starting, not on the whole body:
+ * a broadcast can take an hour to stream, and aborting would cut it off mid-play.
+ */
+export async function fetchStarting(url: string, init: RequestInit, ms: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, {...init, signal: controller.signal});
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Only audio files may be streamed through the proxy. */
+export const STREAMABLE = /\.(mp3|ogg|oga|m4a|flac|wav)$/i;
+
 function textValue(value: unknown): string | undefined {
   if (Array.isArray(value)) return value.filter(v => typeof v === 'string').join(', ') || undefined;
   return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : undefined;
@@ -84,7 +104,7 @@ const REGION_ALIASES: Record<string, Region> = {
   'north america': 'north-america', 'south america': 'south-america', europe: 'europe', asia: 'asia',
   'middle east': 'middle-east', africa: 'africa', australia: 'australia',
 };
-const GENRE_IDS = new Set<Genre>(['folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae', 'drama-comedy', 'news-talk']);
+const GENRE_IDS = new Set<Genre>(['folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae', 'world', 'drama-comedy', 'news-talk', 'tango', 'folklore', 'samba', 'highlife', 'filmi', 'persian']);
 
 function toRegion(value: string | null): Region | null | undefined {
   if (!value) return null;
@@ -110,6 +130,13 @@ interface SearchItem {
   date?: string;
   station: string;
   shortEpisodes?: boolean;
+  /** Where and what this recording is, so a favourite can be found again with the dials. */
+  regions: Region[];
+  genres: Genre[];
+  /** Outside archive.org: play this address directly (through /api/external), no metadata lookup. */
+  audioUrl?: string;
+  /** Length in seconds, when the source gives it */
+  seconds?: number;
 }
 
 const ROWS = 50;
@@ -117,29 +144,137 @@ const ROWS = 50;
 // rather than waiting for archive.org's slowest reply.
 const ENOUGH_STATIONS = 3;
 const SOFT_DEADLINE_MS = 2500;
+const HARD_DEADLINE_MS = 7000;
 
-async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null): Promise<SearchItem[]> {
-  const fetchPage = async (page: number) => {
-    const params = new URLSearchParams({q: query, rows: String(ROWS), page: String(page), output: 'json'});
-    for (const field of ['identifier', 'title', 'date', 'year', 'creator']) params.append('fl[]', field);
-    params.set('sort[]', 'downloads desc');
-    const response = await fetch(`https://archive.org/advancedsearch.php?${params}`, {
-      headers: {'User-Agent': 'anamnesis.fm/1.0'},
-      signal: AbortSignal.timeout(12000),
+// Archive search pages are remembered for a while, so turning back to a dial position
+// asks archive.org nothing and keeps the radio working through its slow spells.
+const SEARCH_CACHE_MS = 30 * 60 * 1000;
+const SEARCH_CACHE_SIZE = 500;
+const searchCache = new Map<string, {at: number; value: unknown}>();
+
+/** Forget remembered searches (for tests). */
+export function clearSearchCache() { searchCache.clear(); lastAnswer.clear(); }
+
+/**
+ * Answers remembered for a while, so repeated searches don't ask archive.org again.
+ * Only finished answers are shared: a Worker can't wait on another visitor's request still in flight
+ * (it may never resolve for this one), so two identical searches at once each fetch for themselves.
+ */
+export async function cachedJson<T>(url: string, load: () => Promise<T>, ttl = SEARCH_CACHE_MS): Promise<T> {
+  const hit = searchCache.get(url);
+  if (hit && Date.now() - hit.at < ttl) return hit.value as T;
+  let value: T;
+  try {
+    value = await load();
+  } catch (error) {
+    // archive.org is having a slow or bad moment: an older answer beats none.
+    if (hit) return hit.value as T;
+    throw error;
+  }
+  searchCache.set(url, {at: Date.now(), value});
+  if (searchCache.size > SEARCH_CACHE_SIZE) searchCache.delete(searchCache.keys().next().value!);
+  return value;
+}
+
+/** The genres a single recording belongs to: the station's own, its show's, and the one searched for. */
+export function recordingGenres(station: Station, doc: Record<string, unknown>, searched: Genre | null): Genre[] {
+  const genres = new Set<Genre>(station.genres);
+  const collections = Array.isArray(doc.collection) ? doc.collection : [doc.collection];
+  for (const c of collections) if (typeof c === 'string') station.shows?.[c]?.forEach(g => genres.add(g));
+  if (searched) genres.add(searched);
+  return [...genres];
+}
+
+const FEED_CACHE_MS = 60 * 60 * 1000;
+
+/** A podcast feed's text, remembered for an hour (feeds are large and change slowly). */
+function feedText(feed: string): Promise<string> {
+  return cachedJson(`feed:${feed}`, async () => {
+    const response = await fetch(feed, {
+      headers: {'User-Agent': 'anamnesis.fm/1.0 (+https://anamnesis.fm)'},
+      // Big feeds (hundreds of episodes) can take a while; searches don't wait for them, and they're cached after.
+      signal: AbortSignal.timeout(30000),
       cf: {cacheTtl: 3600, cacheEverything: true},
     });
-    if (!response.ok) throw new Error(`Archive search returned ${response.status}`);
-    const data = await response.json() as {error?: string; response?: {docs?: Record<string, unknown>[]; numFound?: number}};
-    if (data.error || !data.response) throw new Error('Invalid Archive search response');
-    return data.response;
+    if (!response.ok) throw new Error(`Feed returned ${response.status}`);
+    return await response.text();
+  }, FEED_CACHE_MS);
+}
+
+/** Recordings from a station outside archive.org, matched to the era by their dates. */
+export async function searchExternal(station: Station, genre: Genre | null, era: [number, number] | null, region: Region | null): Promise<SearchItem[]> {
+  const recordings = await externalRecordings(station, feedText);
+  const items: SearchItem[] = [];
+  for (const recording of recordings) {
+    if (!longEnough(station, recording)) continue;
+    const year = externalYear(station, recording);
+    if (era && (year === null || year < era[0] || year > era[1])) continue;
+    // A station whose recordings differ (songs, talk, plays) says which each one is.
+    if (genre && recording.genres && !recording.genres.includes(genre)) continue;
+    items.push({
+      identifier: externalIdentifier(station, recording), title: recording.title, creator: station.name,
+      date: year ? String(year) : undefined, station: station.name,
+      regions: [...new Set<Region>([...station.regions, ...(region ? [region] : [])])],
+      genres: [...new Set<Genre>([...(recording.genres ?? station.genres), ...(genre ? [genre] : [])])],
+      audioUrl: recording.url,
+      ...(recording.seconds ? {seconds: recording.seconds} : {}),
+    });
+  }
+  // A random handful, so big lists still play everything over time.
+  return shuffleArray(items).slice(0, ROWS);
+}
+
+/** archive.org answers up to 10,000 results deep: big stations play from all of them, not just their most downloaded. */
+const MAX_PAGES = 10000 / ROWS;
+
+/**
+ * How many result pages to pick from at random. Stations dated by their titles can't be searched by year,
+ * so they're filtered after fetching: they still use every page when enough of each page is in the era
+ * (otherwise the same top 50 would play every time), and only the first page when the era is a sliver of them.
+ */
+export function searchPages(station: Station, genre: Genre | null, era: [number, number] | null): number {
+  const pagesFor = (n: number) => Math.max(1, Math.min(MAX_PAGES, Math.ceil(n / ROWS)));
+  if (!era || station.yearField) return pagesFor(indexedCount(station, genre, era) ?? indexedCount(station, genre, null) ?? 0);
+  const total = indexedCount(station, genre, null) ?? 0;
+  const inEra = indexedCount(station, genre, era) ?? 0;
+  return total && inEra / total >= 0.2 ? pagesFor(total) : 1;
+}
+
+/** The last search answer from each station (any page), for when archive.org doesn't answer. */
+const lastAnswer = new Map<string, unknown>();
+
+async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null, region: Region | null = null): Promise<SearchItem[]> {
+  const fetchPage = async (page: number) => {
+    const params = new URLSearchParams({q: query, rows: String(ROWS), page: String(page), output: 'json'});
+    for (const field of ['identifier', 'title', 'date', 'year', 'creator', 'collection']) params.append('fl[]', field);
+    params.set('sort[]', 'downloads desc');
+    const searchUrl = `https://archive.org/advancedsearch.php?${params}`;
+    return cachedJson(searchUrl, async () => {
+      const response = await fetch(searchUrl, {
+        headers: {'User-Agent': 'anamnesis.fm/1.0'},
+        signal: AbortSignal.timeout(9000),
+        cf: {cacheTtl: 3600, cacheEverything: true},
+      });
+      if (!response.ok) throw new Error(`Archive search returned ${response.status}`);
+      const data = await response.json() as {error?: string; response?: {docs?: Record<string, unknown>[]; numFound?: number}};
+      if (data.error || !data.response) throw new Error('Invalid Archive search response');
+      return data.response;
+    });
   };
   // A random page spreads plays across the whole archive, not just its most-downloaded items.
   // The index says how many recordings there are, so the page always exists: one request.
-  // Stations whose year must be read from titles are filtered after fetching, so stay near the top.
-  const known = indexedCount(station, genre, era) ?? indexedCount(station, genre, null) ?? 0;
-  const filteredLater = !!era && !station.yearField;
-  const pages = filteredLater ? 1 : Math.max(1, Math.min(20, Math.ceil(known / ROWS)));
-  const result = await fetchPage(1 + Math.floor(Math.random() * pages));
+  // Stations whose year must be read from titles are filtered after fetching (see searchPages).
+  const pages = searchPages(station, genre, era);
+  let result: Awaited<ReturnType<typeof fetchPage>>;
+  try {
+    result = await fetchPage(1 + Math.floor(Math.random() * pages));
+    lastAnswer.set(query, result);
+  } catch (error) {
+    // That page didn't come back: use the last page this station did answer with, if there is one.
+    const earlier = lastAnswer.get(query);
+    if (!earlier) throw error;
+    result = earlier as typeof result;
+  }
   const items: SearchItem[] = [];
   for (const doc of result.docs || []) {
     if (typeof doc.identifier !== 'string') continue;
@@ -152,6 +287,8 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
       identifier: doc.identifier, title: textValue(doc.title) || doc.identifier, creator: textValue(doc.creator),
       date: year ? String(year) : undefined, station: station.name,
       ...(station.shortEpisodes ? {shortEpisodes: true} : {}),
+      regions: [...new Set<Region>([...station.regions, ...(region ? [region] : [])])],
+      genres: recordingGenres(station, doc, genre),
     });
   }
   return items;
@@ -169,24 +306,43 @@ async function handleSearch(url: URL, corsHeaders: Record<string, string>): Prom
   if (region === undefined || genre === undefined) return empty();
 
   const candidates = matchingStations(region, genre, era)
-    .map(station => ({station, query: stationQuery(station, region, genre, era)}))
+    .map(station => ({station, query: station.source ? '' : stationQuery(station, region, genre, era)}))
     .filter((c): c is {station: Station; query: string} => c.query !== null);
   if (!candidates.length) return empty();
 
-  const chosen = shuffleArray(candidates).slice(0, STATIONS_PER_SEARCH);
-  const {results, failed} = await gatherFast(chosen.map(c => searchStation(c.station, c.query, genre, era)));
-  if (!results.length && failed === chosen.length) throw new Error('Archive search unavailable');
+  // Stations heard lately (sent by the player, most recent first) wait at the back of the line.
+  const heard = (url.searchParams.get('heard') || '').split('|').filter(Boolean);
+  const shuffled = stationOrder(candidates, heard);
+  const search = (batch: typeof candidates) => gatherFast(batch.map(c => c.station.source
+    ? searchExternal(c.station, genre, era, region)
+    : searchStation(c.station, c.query, genre, era, region)));
+  let chosen = shuffled.slice(0, STATIONS_PER_SEARCH);
+  let {results, failed} = await search(chosen);
+  // If every station failed (archive.org stalling on those queries), try the next stations once.
+  // Nothing back and some stations failed: they may well have had recordings, so look further.
+  if (!results.length && failed && shuffled.length > chosen.length) {
+    // Most likely archive.org isn't answering: stations outside it go first this time.
+    const rest = shuffled.slice(STATIONS_PER_SEARCH);
+    chosen = [...rest.filter(c => c.station.source), ...rest.filter(c => !c.station.source)].slice(0, STATIONS_PER_SEARCH);
+    ({results, failed} = await search(chosen));
+  }
+  // Never say "nothing here" when the truth is "couldn't ask": the player keeps tuning and asks again.
+  if (!results.length && failed) throw new Error('Archive search unavailable');
 
   const excluded = new Set((url.searchParams.get('exclude') || '').split(','));
-  const perStation = results.map(r => {
+  const lists = results.map(r => {
     const all = shuffleArray(r);
-    const unseen = all.filter(item => !excluded.has(item.identifier));
-    // Small stations can loop once all their recordings have been heard.
-    return (unseen.length ? unseen : all).slice(0, ITEMS_PER_STATION);
+    return {all, unseen: all.filter(item => !excluded.has(item.identifier))};
   });
-  // Interleave so consecutive recordings come from different stations.
+  // A station that's played everything it has steps aside while others still have something new;
+  // once they've all been heard, they go round again.
+  const anyUnseen = lists.some(l => l.unseen.length);
+  const perStation = lists.map(l => (anyUnseen ? l.unseen : l.all).slice(0, ITEMS_PER_STATION)).filter(l => l.length);
+  // One recording from each station, so one station can't fill the queue. Only when it's the only
+  // station under these dials (not just the only one that answered in time) does it give several.
+  const rounds = candidates.length > 1 ? 1 : ITEMS_PER_STATION;
   const items: SearchItem[] = [];
-  for (let i = 0; i < ITEMS_PER_STATION; i++) for (const list of perStation) if (list[i]) items.push(list[i]);
+  for (let i = 0; i < rounds; i++) for (const list of perStation) if (list[i]) items.push(list[i]);
   return Response.json({items, count: items.length, stations: candidates.length}, {
     headers: {...corsHeaders, 'Cache-Control': 'no-store'},
   });
@@ -199,25 +355,47 @@ async function handleSearch(url: URL, corsHeaders: Record<string, string>): Prom
 function gatherFast(searches: Promise<SearchItem[]>[]): Promise<{results: SearchItem[][]; failed: number}> {
   return new Promise(resolve => {
     const results: SearchItem[][] = [];
+    const order = new Map<SearchItem[], number>();
     let settled = 0;
     let failed = 0;
+    let empty = 0;
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      resolve({results, failed});
+      clearTimeout(hard);
+      // In the order the stations were chosen, not the order they answered.
+      resolve({results: [...results].sort((a, b) => order.get(a)! - order.get(b)!), failed});
     };
     const timer = setTimeout(() => { if (results.length) finish(); }, SOFT_DEADLINE_MS);
+    // However slow archive.org is, answer by the hard deadline: stations still out count as failed.
+    const hard = setTimeout(() => { failed = searches.length - results.length - empty; finish(); }, HARD_DEADLINE_MS);
     const started = Date.now();
-    for (const search of searches) {
-      search.then(items => { if (items.length) results.push(items); }, () => { failed++; }).finally(() => {
+    searches.forEach((search, index) => {
+      search.then(items => { if (finished) return; if (items.length) { order.set(items, index); results.push(items); } else empty++; }, () => { if (!finished) failed++; }).finally(() => {
         settled++;
         if (results.length >= ENOUGH_STATIONS || settled === searches.length) finish();
         else if (results.length && Date.now() - started >= SOFT_DEADLINE_MS) finish();
       });
-    }
+    });
   });
+}
+
+/**
+ * The order to try stations in. Every station has an equal chance, except those among the last
+ * half (by count) heard: they go to the back, least recently heard first, so the dial keeps moving round.
+ */
+export function stationOrder<T extends {station: Station}>(candidates: T[], heard: string[]): T[] {
+  const recent = new Map<string, number>();
+  for (const name of heard) {
+    if (recent.size >= Math.max(1, Math.floor(candidates.length / 2))) break;
+    if (!recent.has(name)) recent.set(name, recent.size);
+  }
+  const fresh = shuffleArray(candidates.filter(c => !recent.has(c.station.name)));
+  const stale = candidates.filter(c => recent.has(c.station.name))
+    .sort((a, b) => recent.get(b.station.name)! - recent.get(a.station.name)!);
+  return [...fresh, ...stale];
 }
 
 // Fisher-Yates shuffle
@@ -350,12 +528,52 @@ async function handleMetadata(
   }
 }
 
+/** Stream an outside recording. Only approved audio hosts; ranges pass through for seeking. */
+/** An HLS playlist with every address made absolute and sent through /api/external. */
+export function rewritePlaylist(text: string, base: string): string {
+  const proxied = (address: string) => `external?u=${encodeURIComponent(new URL(address, base).toString())}`;
+  return text.split('\n').map(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return line;
+    if (!trimmed.startsWith('#')) return proxied(trimmed);
+    return line.replace(/URI="([^"]+)"/g, (_, address) => `URI="${proxied(address)}"`);
+  }).join('\n');
+}
+
+async function handleExternalStream(target: string, request: Request, corsHeaders: Record<string, string>): Promise<Response> {
+  if (!allowedExternal(target)) return new Response('Not an approved audio source', {status: 400, headers: corsHeaders});
+  const headers: Record<string, string> = {'User-Agent': 'anamnesis.fm/1.0 (+https://anamnesis.fm)'};
+  const range = request.headers.get('Range');
+  if (range) headers.Range = range;
+  const response = await fetchStarting(target, {headers, method: request.method === 'HEAD' ? 'HEAD' : 'GET', redirect: 'follow'}, 15000);
+  if (!response.ok) return new Response(null, {status: response.status, headers: corsHeaders});
+  // HLS (a playlist of short audio chunks): point every chunk and sub-playlist back through this proxy,
+  // so the player only ever talks to this site.
+  if (/\.m3u8($|\?)/i.test(new URL(target).pathname) || /mpegurl/i.test(response.headers.get('Content-Type') || '')) {
+    return new Response(rewritePlaylist(await response.text(), response.url || target), {
+      headers: {...corsHeaders, 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'public, max-age=3600'},
+    });
+  }
+  const out: Record<string, string> = {
+    ...corsHeaders,
+    'Content-Type': response.headers.get('Content-Type') || 'audio/mpeg',
+    'Cache-Control': 'public, max-age=86400',
+    'Accept-Ranges': response.headers.get('Accept-Ranges') || 'bytes',
+    'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges',
+  };
+  for (const name of ['Content-Length', 'Content-Range']) {
+    const value = response.headers.get(name);
+    if (value) out[name] = value;
+  }
+  return new Response(response.body, {status: response.status, headers: out});
+}
+
 async function handleStream(
   path: string,
   request: Request,
   corsHeaders: Record<string, string>
 ): Promise<Response> {
-  if (!path || !/^[a-zA-Z0-9_.-]+\//.test(path) || path.split('/').some(part => decodeURIComponent(part) === '..')) {
+  if (!path || !/^[a-zA-Z0-9_.-]+\//.test(path) || path.split('/').some(part => decodeURIComponent(part) === '..') || !STREAMABLE.test(decodeURIComponent(path))) {
     return new Response('Missing path', {
       status: 400,
       headers: corsHeaders,
@@ -373,7 +591,7 @@ async function handleStream(
     headers['Range'] = rangeHeader;
   }
 
-  const response = await fetch(archiveUrl, { headers, method: request.method === 'HEAD' ? 'HEAD' : 'GET', signal: AbortSignal.timeout(15000) });
+  const response = await fetchStarting(archiveUrl, { headers, method: request.method === 'HEAD' ? 'HEAD' : 'GET' }, 15000);
 
   if (!response.ok) return new Response(null, {status: response.status, headers: {...corsHeaders, ...(response.headers.has('Content-Range') ? {'Content-Range': response.headers.get('Content-Range')!} : {})}});
 
@@ -423,7 +641,9 @@ async function handleHeartbeat(
     const clientIp = request.headers.get('CF-Connecting-IP') ||
                      request.headers.get('X-Forwarded-For')?.split(',')[0] ||
                      'unknown';
-    const clientId = `listener_${clientIp}`;
+    // Keep a one-way hash, not the address itself.
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`anamnesis:${clientIp}`));
+    const clientId = `listener_${[...new Uint8Array(digest)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('')}`;
 
     // Store heartbeat with 3 minute TTL (clients should ping every 90s)
     // This reduces KV writes while still tracking active listeners
@@ -680,11 +900,10 @@ async function handleSoundCloudStream(
 
     // Proxy the stream
     const rangeHeader = request.headers.get('Range');
-    const streamResponse = await fetch(streamUrl, {
+    const streamResponse = await fetchStarting(streamUrl, {
       headers: rangeHeader ? { Range: rangeHeader } : {},
       method: request.method === 'HEAD' ? 'HEAD' : 'GET',
-      signal: AbortSignal.timeout(15000),
-    });
+    }, 15000);
 
     if (!streamResponse.ok && streamResponse.status !== 206) {
       throw new Error(`Stream error: ${streamResponse.status}`);

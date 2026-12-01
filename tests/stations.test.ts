@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { STATIONS, yearFromText, lengthSeconds, matchingStations, stationGenres, stationKey, stationCount, MIN_STATIONS } from '../shared/stations';
+import { STATIONS, stationQuery, yearFromText, lengthSeconds, matchingStations, stationGenres, stationKey, stationCount, MIN_STATIONS } from '../shared/stations';
 import { GENRES, LOCATIONS } from '../src/lib/constants';
 
 it('lists each station once', () => {
@@ -21,9 +21,13 @@ it('keeps the dropped stations out (docs/station-audit.md)', () => {
   const dropped = ['radioprograms', 'radiostationarchives', 'radioshowarchive', 'psicotropicodelia', 'vanzemlja-sounds',
     'radio-pakistan-general-overseas-svc-han', 'OTRR_Certified_Lux_Radio_Theatre', 'sraa-voice-of-kenya-circa-1975',
     'sraa-syrian-radio-amp-television-1970s-recording', 'EdMorenosTributeToTomPepperChairmanRadioInvictaAutum1964',
-    'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1',
-    'sraa-radio-thailand-june-13-2016', 'modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive'];
+    'death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1'];
   for (const id of dropped) expect(STATIONS.map(s => s.id)).not.toContain(id);
+});
+
+it('brings back small stations once the minimum is one recording', () => {
+  const keys = STATIONS.map(s => s.key ?? s.id);
+  for (const key of ['mutante-radio', 'sraa-radio-thailand']) expect(keys).toContain(key);
 });
 
 it('uses only genres and regions the dials know about', () => {
@@ -66,4 +70,34 @@ it('parses archive lengths', () => {
 
 it('has enough stations for the whole-world, all-genre dial', () => {
   expect(matchingStations(null, null, null).length).toBeGreaterThanOrEqual(MIN_STATIONS);
+});
+
+it('files each recording under the genre it actually is', () => {
+  const tripleJ = STATIONS.find(s => s.id === 'triple-j')!;
+  // Flavor Flav on Triple J is hip-hop, not rock.
+  expect(stationQuery(tripleJ, 'australia', 'rock', null)).not.toContain('-title');
+  expect(stationQuery(tripleJ, 'australia', 'hiphop', null)).toContain('flavor flav');
+  // A rock station's reggae and jazz broadcasts stay out of rock.
+  const ksan = STATIONS.find(s => s.key === 'fm-ksan')!;
+  const rock = stationQuery(ksan, null, 'rock', null)!;
+  expect(rock).toContain('NOT (title:(reggae OR marley');
+  expect(rock).toContain('NOT ((title:(jazz OR soul OR funk)');
+});
+
+it("keeps each region's own genre in its region", () => {
+  const home: Record<string, string> = {tango: 'south-america', folklore: 'south-america', samba: 'south-america', highlife: 'africa', filmi: 'asia', persian: 'middle-east'};
+  for (const option of GENRES.filter(g => g.regional)) {
+    const stations = STATIONS.filter(s => stationGenres(s).has(option.query as never));
+    expect(stations.length).toBeGreaterThan(0);
+    for (const s of stations) expect(s.regions).toEqual([home[option.query!]]);
+  }
+});
+
+it('reads a broadcast year as the dial frequency', async () => {
+  const {yearFrequency} = await import('../src/lib/constants');
+  expect(yearFrequency('1946')).toBe('46');
+  expect(yearFrequency('1946-05-22')).toBe('46');
+  expect(yearFrequency('2005')).toBe('05');
+  expect(yearFrequency(undefined)).toBe(null);
+  expect(yearFrequency('undated')).toBe(null);
 });

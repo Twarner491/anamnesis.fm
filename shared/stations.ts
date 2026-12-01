@@ -8,7 +8,16 @@ export type Region =
 
 export type Genre =
   | 'folk' | 'jazz-soul' | 'hiphop' | 'classical' | 'country-blues'
-  | 'electronic' | 'rock' | 'reggae' | 'drama-comedy' | 'news-talk';
+  | 'electronic' | 'rock' | 'reggae' | 'world' | 'drama-comedy' | 'news-talk'
+  // A region's own music (docs/station-rules.md: regional genres)
+  | 'tango' | 'folklore' | 'samba' | 'highlife' | 'filmi' | 'persian';
+
+/** Where a station's recordings come from, when it isn't archive.org. */
+export type ExternalSource =
+  /** A ready-made list in shared/external/<list>.json (see scripts/build-external-lists.ts) */
+  | { kind: 'list'; list: string }
+  /** A podcast (RSS) feed with one whole broadcast per episode */
+  | { kind: 'rss'; feed: string };
 
 export interface Station {
   /** archive.org collection or item identifier */
@@ -37,6 +46,8 @@ export interface Station {
   yearField: boolean;
   /** Complete episodes shorter than 20 minutes are allowed (e.g. 15-minute shows). */
   shortEpisodes?: boolean;
+  /** archive.org media type of its recordings (default 'audio'; some uploads are filed as 'data'). */
+  mediatype?: string;
   /** Extra archive query that every search of this station must match. */
   only?: string;
   /**
@@ -50,15 +61,25 @@ export interface Station {
   genreQueries?: Partial<Record<Genre, string>>;
   /** Per-recording region, matched by an archive query on that recording. */
   regionQueries?: Partial<Record<Region, string>>;
+  /** Recordings come from here instead of archive.org (id is then just a label). */
+  source?: ExternalSource;
 }
 
 export const MIN_RECORDING_SECONDS = 20 * 60;
 /** A dial combination needs this many real stations with recordings behind it to be shown. */
 export const MIN_STATIONS = 1;
 /** A station needs at least this many full recordings to be on the list at all. */
-export const MIN_RECORDINGS = 5;
+export const MIN_RECORDINGS = 1;
 
 const EVR = 'eastvillageradio-';
+
+/** Genres matched on the title of FM concert/programme broadcasts. */
+const FM_GENRES: Partial<Record<Genre, string>> = {
+  // Band names that only look like a genre are kept out (Soul Asylum, the Moody Blues).
+  'jazz-soul': '(title:(jazz OR soul OR funk) AND NOT title:"soul asylum")',
+  'country-blues': '(title:(blues OR bluegrass OR country) AND NOT title:"moody blues")',
+  reggae: 'title:(reggae OR marley OR wailers OR "peter tosh" OR toots OR "burning spear" OR "steel pulse" OR "jimmy cliff" OR "black uhuru" OR "third world")',
+};
 
 export const STATIONS: Station[] = [
   // ── North America: old-time radio ─────────────────────────────────
@@ -86,7 +107,7 @@ export const STATIONS: Station[] = [
   // ── North America: talk ───────────────────────────────────────────
   {id: 'uprisingradio', name: 'Uprising (Pacifica)', regions: ['north-america'], genres: ['news-talk'], years: [2013, 2016], yearField: true},
   {id: 'imus-in-the-morning', name: 'Imus in the Morning', regions: ['north-america'], genres: ['news-talk'], years: [2010, 2011], yearField: true},
-  {id: '2600-off-the-hook', name: 'Off the Hook (WBAI)', regions: ['north-america'], genres: ['news-talk'], years: [1988, 2002], yearField: true},
+  {id: '2600-off-the-hook', broadcaster: 'wbai', name: 'Off the Hook (WBAI)', regions: ['north-america'], genres: ['news-talk'], years: [1988, 2002], yearField: true},
   {id: 'alanwattarchive', name: 'Alan Watt', regions: ['north-america'], genres: ['news-talk'], years: [2004, 2019], yearField: true},
   {id: 'FM99_WNOR_Tommy_and_Rumble', name: 'Tommy and Rumble (WNOR)', regions: ['north-america'], genres: ['news-talk'], years: [2003, 2004], yearField: true},
   {id: 'wyceradio', name: 'WYCE Grand Rapids', regions: ['north-america'], genres: ['news-talk'], years: [2007, 2018], yearField: true},
@@ -143,7 +164,10 @@ export const STATIONS: Station[] = [
   {id: 'outofthewoods', name: 'Out of the Woods (WSCS)', regions: ['north-america'], genres: ['folk', 'country-blues'], years: [2012, 2019], yearField: true},
   {id: 'radio-eclectica', name: 'Radio Eclectica (WVKR)', regions: ['north-america'], genres: ['folk', 'country-blues'], years: [2014, 2023], yearField: true},
   {id: 'wjzmarchive', name: 'WJZM Clarksville', regions: ['north-america'], genres: ['news-talk', 'rock'], years: [1956, 2022], yearField: true},
-  {id: 'quality-radio-productions', name: 'Quality Radio Productions', regions: ['north-america'], genres: ['jazz-soul', 'classical', 'drama-comedy'], years: [2021, 2021], yearField: false},
+  {
+    id: 'quality-radio-productions', name: 'Quality Radio Productions', regions: ['north-america'], genres: [], years: [2021, 2021], yearField: false,
+    genreQueries: {'jazz-soul': 'title:jazz', classical: 'title:"classics and beyond"', 'drama-comedy': 'title:"radio theatre"', world: 'title:"global village"'},
+  },
   {id: 'SchickeleMix', name: 'Schickele Mix', regions: ['north-america'], genres: ['classical'], years: [1992, 1992], yearField: true},
   // The Hip Hop Radio Archive holds shows from many real stations. Each is its own entry,
   // matched by the station tag or title on each recording (counts from archive.org, Nov 2026).
@@ -176,14 +200,10 @@ export const STATIONS: Station[] = [
       'country-blues': 'title:(blues OR "highway 61")',
     },
   },
-  {
-    id: 'concertzender', name: 'Concertzender', regions: ['europe'], genres: [], years: [2000, 2019], yearField: false,
-    only: 'identifier:concertzender_*',
-    genreQueries: {
-      classical: 'subject:(classical OR klassiek OR "early music" OR "oude muziek" OR opera OR baroque OR barok)',
-      'jazz-soul': 'subject:jazz',
-    },
-  },
+  // Hourly recordings of the Dutch classical/jazz/world station, filed on archive.org as 'data'.
+  // They carry no programme details, so they play under ALL only.
+  {id: 'concertzender', name: 'Concertzender', regions: ['europe'], genres: [], years: [2013, 2013], yearField: false, mediatype: 'data', only: 'identifier:concertzender_*'},
+  {id: 'concertzender', key: 'npo-radio-1', name: 'NPO Radio 1', regions: ['europe'], genres: ['news-talk'], years: [2018, 2018], yearField: false, only: 'identifier:NPO_Radio_1*'},
   {
     id: 'radiotrinitatvella', name: 'Ràdio Trinitat Vella', regions: ['europe'], genres: ['news-talk'], years: [2010, 2015], yearField: false,
     genreQueries: {folk: '(subject:sardana OR title:sardana)'},
@@ -200,9 +220,12 @@ export const STATIONS: Station[] = [
 
   // ── Africa and the Middle East ────────────────────────────────────
   {id: 'radioislaminternational', name: 'Radio Islam (Johannesburg)', regions: ['africa'], genres: ['news-talk'], years: [2013, 2017], yearField: false},
+  // Radio Zaman's off-air recordings of Egypt's national General Programme (البرنامج العام), dated in their titles.
+  {id: 'radiozaman', name: 'Egyptian Radio – General Programme', regions: ['africa', 'middle-east'], genres: ['news-talk'], years: [2016, 2024], yearField: false, only: 'subject:"البرنامج العام"'},
   {id: 'cairopublicradio', name: 'Egyptian Radio', regions: ['africa', 'middle-east'], genres: ['drama-comedy', 'news-talk'], years: null, yearField: false},
   {id: 'GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM', name: 'NKWA FM (Ghana)', regions: ['africa'], genres: ['news-talk'], years: [2017, 2017], yearField: false},
-  {id: 'G.A.DABLEKUMAOPAMFORADIO', name: 'Ghana Radio Mixes', regions: ['africa'], genres: [], years: null, yearField: false},
+  {id: 'G.A.DABLEKUMAOPAMFORADIO', broadcaster: 'ghana-icaca', name: 'Ghana Radio Mixes', regions: ['africa'], genres: ['world'], years: null, yearField: false},
+  // Modern Ghana Radio Center: multi-hour highlife radio shows. Only the "REWIND-2010" upload is surely dated.
   {id: 'artsakhtv_audio', name: 'Artsakh Public Radio', regions: ['middle-east', 'asia'], genres: ['news-talk'], years: [2015, 2023], yearField: false},
 
   // ── Asia and Australia ────────────────────────────────────────────
@@ -215,13 +238,14 @@ export const STATIONS: Station[] = [
   {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-australia', name: 'Radio Australia', regions: ['australia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Australia"'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-all-india-radio', name: 'All India Radio', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"All India Radio"'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-china-radio', name: 'China Radio International', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"China Radio"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-thailand', name: 'Radio Thailand', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Thailand"'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-voice-of-korea', name: 'Voice of Korea', regions: ['asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Voice of Korea"'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-moscow', name: 'Radio Moscow', regions: ['europe', 'asia'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Moscow"'},
-  {id: 'shortwave-radio-audio-archive', key: 'sraa-voice-of-greece', name: 'Voice of Greece', regions: ['europe'], genres: [], years: [1950, 2026], yearField: false, only: 'title:"Voice of Greece"'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-voice-of-greece', name: 'Voice of Greece', regions: ['europe'], genres: ['world'], years: [1950, 2026], yearField: false, only: 'title:"Voice of Greece"'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-havana', name: 'Radio Havana Cuba', regions: ['north-america'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Havana"'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-hcjb', name: 'HCJB (Ecuador)', regions: ['south-america'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:HCJB'},
-  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-cairo', name: 'Radio Cairo', regions: ['africa', 'middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Cairo"'},
-  {id: 'shortwave-radio-audio-archive', key: 'sraa-nigeria', name: 'Voice of Nigeria', regions: ['africa'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:Nigeria'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-radio-cairo', name: 'Radio Cairo', regions: ['africa', 'middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:"Radio Cairo" AND NOT title:Israel'},
+  {id: 'shortwave-radio-audio-archive', key: 'sraa-nigeria', name: 'Voice of Nigeria', regions: ['africa'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:Nigeria AND NOT title:Kudirat'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-israel', name: 'Kol Israel', regions: ['middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:(Israel OR "Kol Israel")'},
   {id: 'shortwave-radio-audio-archive', key: 'sraa-iran', name: 'IRIB (Iran)', regions: ['middle-east'], genres: ['news-talk'], years: [1950, 2026], yearField: false, only: 'title:(Iran OR IRIB)'},
 
@@ -278,7 +302,87 @@ export const STATIONS: Station[] = [
   {id: 'ravetapes', key: 'rave-clubs', name: 'UK Club Night Tapes', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: '-title:(kiss OR "kool fm" OR "radio 1" OR "essential mix" OR hr3)'},
 
   // ── More music
-  {id: 'mr-ghost-goes-to-town', name: 'Mr. Ghost Goes to Town (XRAY FM)', regions: ['north-america'], genres: ['rock'], years: [2014, 2024], yearField: true},
+  {id: 'mr-ghost-goes-to-town', name: 'Mr. Ghost Goes to Town (XRAY FM)', regions: ['north-america'], genres: ['country-blues'], years: [2014, 2024], yearField: true},
+
+  // ── World music radio, 29 Nov 2026 search
+  // Springbok Radio (Johannesburg, 1950-85): its drama strands. Undated, so ALL only.
+  {id: 'springbok-radio', base: 'title:springbok AND title:("theater of the air" OR "theatre of the air" OR "library of the air" OR "silver jubilee") AND NOT title:"every square"', name: 'Springbok Radio (Johannesburg)', regions: ['africa'], genres: ['drama-comedy'], years: null, yearField: false},
+  // Radio Peking's English service: the three off-air tapes long enough to be whole broadcasts (1970, 1976, 1985).
+  {id: 'radio-peking', base: 'identifier:("RadioPeking-ChinasFirstSatellite" OR "RadioPekingDeathOfMao9Sept1976" OR "1985-October-Beijing-Oldest_City_in_China")', name: 'Radio Peking (Beijing)', regions: ['asia'], genres: ['news-talk'], years: [1956, 1992], yearField: false},
+  {id: 'radioceylon', name: 'Radio Ceylon (Sri Lanka)', regions: ['asia'], genres: ['filmi'], years: [2011, 2025], yearField: false},
+  {id: 'fractura-expuesta', base: 'title:"fractura expuesta"', name: 'Fractura Expuesta Radio Tango (Radio Madre AM 530, Buenos Aires)', regions: ['south-america'], genres: ['tango'], years: null, yearField: false},
+  {id: 'golha', base: 'title:("golhaye rangarang" OR "golhaye javidan" OR "golhaye tazeh" OR "barge sabz" OR "golhaye sahrayi")', name: 'Golha (Radio Iran)', regions: ['middle-east'], genres: ['persian'], years: [1956, 1979], yearField: false},
+  {id: 'icacaarchive', broadcaster: 'ghana-icaca', name: 'Ghanaian FM Radio (ICACA archive)', regions: ['africa'], genres: ['news-talk'], years: [2009, 2018], yearField: false,
+    genreQueries: {highlife: 'title:highlife', hiphop: 'title:(hiplife OR rap)', reggae: 'title:reggae'}, only: 'title:(fm OR radio OR highlife) AND NOT title:(diaspora OR akwaaba OR america)'},
+  {
+    id: 'triple-j', base: 'title:("triple j" OR triplej)', name: 'Triple J (Sydney)', regions: ['australia'], genres: [], years: [1990, 2023], yearField: false,
+    // A mixed archive: only recordings that clearly belong to a genre play under it (the rest play under ALL).
+    genreQueries: {
+      electronic: 'title:("mix up" OR "aphex twin" OR "carl cox" OR goldie OR "luke vibert" OR "daft punk" OR nasenbluten OR "delta heavy" OR huntemann OR "ken jensen" OR hsb)',
+      rock: 'title:(wireless OR "live @" OR "live in the" OR "studios" OR fugazi OR "faith no more" OR spiderbait OR whitlams OR custard OR "like a version" OR "bright eyes" OR ween OR "mike patton")',
+      hiphop: 'title:("public enemy" OR "flavor flav" OR "cypress hill")',
+      'news-talk': 'title:("dr karl" OR hack OR breakfast OR mornings OR lunch OR drive OR arvos OR "good nights" OR interview OR interviews OR review OR "ross and terri")',
+    },
+  },
+  {id: 'j-wave', base: 'title:("j-wave" OR "j wave")', name: 'J-Wave 81.3 FM (Tokyo)', regions: ['asia'], genres: [], years: [1990, 2026], yearField: false},
+  {id: 'kbs-kyoto', base: 'title:"kbs kyoto"', name: 'KBS Kyoto', regions: ['asia'], genres: ['news-talk'], years: [2008, 2008], yearField: false},
+  {id: 'serambifm', name: 'KBS (Korea) airchecks', regions: ['asia'], genres: ['news-talk'], years: [2017, 2019], yearField: false, only: 'title:kbs'},
+  {id: 'nhk-1985', base: 'title:"nhk radio aircheck"', name: 'NHK Radio (Japan, 1985)', regions: ['asia'], genres: ['news-talk'], years: [1985, 1985], yearField: false},
+
+  // ── FM concert and programme broadcasts (fmradioarchive), one entry per station
+  {id: 'fmradioarchive', key: 'fm-ksan', name: 'KSAN San Francisco', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:ksan', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-wnew', name: 'WNEW New York', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:wnew', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-kfog', name: 'KFOG San Francisco', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:kfog', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-wbcn', name: 'WBCN Boston', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:wbcn', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-wlir', name: 'WLIR Long Island', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:wlir', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-kexp', name: 'KEXP Seattle', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:kexp', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-kbfh', name: 'King Biscuit Flower Hour', regions: ['north-america'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:(kbfh OR "king biscuit")', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-kqed', name: 'KQED San Francisco', regions: ['north-america'], genres: [], years: [1960, 2026], yearField: false, only: 'title:kqed', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-wbez', name: 'WBEZ Chicago', regions: ['north-america'], genres: [], years: [1960, 2026], yearField: false, only: 'title:wbez', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-freeform-portland', name: 'Freeform Portland', regions: ['north-america'], genres: [], years: [1960, 2026], yearField: false, only: 'title:("freeform portland" OR ffp)', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-bbc', name: 'BBC (concert broadcasts)', regions: ['europe'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:bbc', genreQueries: FM_GENRES},
+
+  // ── Gap-filling, 29 Nov 2026: classical, folk, reggae, South America
+  {id: 'oldtimeradio', key: 'met-opera', name: 'Metropolitan Opera broadcasts', regions: ['north-america'], genres: ['classical'], years: [1941, 1970], yearField: false, only: 'title:"metropolitan opera"'},
+  {id: 'oldtimeradio', key: 'nbc-symphony', name: 'NBC Symphony Orchestra', regions: ['north-america'], genres: ['classical'], years: [1937, 1954], yearField: false, only: 'title:("nbc symphony" OR "symphony of the air" OR toscanini)'},
+  {id: 'wqxr', base: 'title:wqxr', name: 'WQXR New York', regions: ['north-america'], genres: ['classical'], years: [1960, 2024], yearField: false, only: '-title:(shortwave OR satellite)'},
+  {id: 'mikey-dread-slr', base: 'title:"mikey dread" AND title:slr', name: 'Mikey Dread (Channel One) on SLR Radio', regions: ['europe'], genres: ['reggae'], years: [2018, 2019], yearField: false},
+  {id: 'king-shiloh', base: 'title:"king shiloh"', name: 'King Shiloh Sound System Radio Show', regions: ['europe'], genres: ['reggae'], years: [2012, 2013], yearField: false},
+  {id: 'voz-do-brasil', base: 'title:"voz do brasil"', name: 'A Voz do Brasil (Radiobrás)', regions: ['south-america'], genres: ['news-talk'], years: [1993, 2006], yearField: false},
+  // Brazil's golden age of radio, dated in the titles (1947-51).
+  {id: 'radio-tupi-rj', base: 'title:("Rádio Tupi" OR "Radio Tupi") AND title:(RJ OR "Incrível, Fantástico")', name: 'Rádio Tupi (Rio de Janeiro)', regions: ['south-america'], genres: ['drama-comedy'], years: [1940, 1959], yearField: false,
+    genreQueries: {samba: 'title:"trio de ouro"'}},
+  {id: 'radio-nacional-rj', base: 'title:"No Mundo do Baião"', name: 'Rádio Nacional (Rio de Janeiro)', regions: ['south-america'], genres: ['folklore'], years: [1940, 1959], yearField: false},
+  {id: 'radio-record-sp', base: 'title:"Rádio Record" AND title:SP AND NOT title:trecho', name: 'Rádio Record (São Paulo)', regions: ['south-america'], genres: ['news-talk'], years: [1940, 1959], yearField: false},
+  {id: 'radio-bandeirantes', base: 'title:bandeirantes', name: 'Rádio Bandeirantes (São Paulo)', regions: ['south-america'], genres: ['news-talk'], years: [1973, 2024], yearField: false},
+  {id: 'radio-gaucha', base: 'title:("rádio gaúcha" OR "radio gaucha")', name: 'Rádio Gaúcha (Porto Alegre)', regions: ['south-america'], genres: ['news-talk'], years: [1989, 2021], yearField: false},
+  {id: 'bbc-cambs-folk', base: 'title:"folk show" AND title:cambridgeshire', name: 'BBC Radio Cambridgeshire Folk Show', regions: ['europe'], genres: ['folk'], years: [2019, 2020], yearField: false},
+  {id: 'mutante-radio', base: 'title:"mutante radio"', name: 'Mutante Radio (Brazil)', regions: ['south-america'], genres: ['rock'], years: [2021, 2022], yearField: false},
+  {id: 'kdvs-folk', base: 'title:kdvs AND title:folk', name: 'KDVS Saturday Morning Folk Show (Davis, CA)', regions: ['north-america'], genres: ['folk'], years: [2020, 2023], yearField: false},
+  {id: 'wbai-folk', base: 'title:"folk radio" AND title:cornyetz', broadcaster: 'wbai', name: 'Folk Radio (WBAI New York)', regions: ['north-america'], genres: ['folk'], years: [2022, 2026], yearField: false},
+
+  // ── Outside archive.org (docs: "Music radio archives beyond archive.org") ──
+  // Voice of America's African-music show, broadcast across Africa; digitised by the University of Michigan.
+  // Radio Rurale de Kayes (Mali's first non-state station, from 1988): oral histories, tales, griots and
+  // women's songs, debates. Digitised by UCLA's Modern Endangered Archives Program; HLS streams.
+  {id: 'radio-rurale-kayes', name: 'Radio Rurale de Kayes (Mali)', regions: ['africa'], genres: ['news-talk', 'folk', 'drama-comedy'], years: [1988, 2012], yearField: false, source: {kind: 'list', list: 'kayes'}},
+  {id: 'mtia', name: 'Music Time in Africa (Voice of America)', regions: ['africa'], genres: ['world'], years: [1966, 2004], yearField: false, source: {kind: 'list', list: 'mtia'}},
+  // RFI's African and Caribbean music show, on FM across Africa and from Paris.
+  {id: 'rfi-couleurs-tropicales', broadcaster: 'rfi', name: 'Couleurs tropicales (RFI)', regions: ['europe'], genres: ['world'], years: [2000, 2026], yearField: false, source: {kind: 'rss', feed: 'https://feeds.ivoox.com/feed_fg_f1227490_filtro_1.xml'}},
+  {id: 'kofifi-k-jazz', name: 'The K Jazz Show (Kofifi FM 97.2, Johannesburg)', regions: ['africa'], genres: ['jazz-soul'], years: [2020, 2026], yearField: false, source: {kind: 'rss', feed: 'https://rss.iono.fm/rss/chan/7258'}},
+  {id: 'kan-88-studio', broadcaster: 'kan-88', name: 'Studio 88 (Kan 88, Israel)', regions: ['middle-east'], genres: ['rock'], years: [2020, 2026], yearField: false, source: {kind: 'rss', feed: 'https://www.omnycontent.com/d/playlist/23f697a0-7e6a-4e96-a223-a82c00962b12/d3278345-7528-4cfd-8641-af3f00d657bf/611d5ba8-1b81-4987-b648-af3f00d73de6/podcast.rss'}},
+  // Programmes from the Kol Israel archive; publication dates aren't broadcast dates, so ALL only.
+  {id: 'kol-israel-archives', broadcaster: 'kan', name: 'Kol Israel Archives (Kan)', regions: ['middle-east'], genres: ['news-talk'], years: null, yearField: false, source: {kind: 'rss', feed: 'https://www.omnycontent.com/d/playlist/23f697a0-7e6a-4e96-a223-a82c00962b12/4222a8e4-ca1d-4fe3-88f5-a919008d5a53/34de46c9-e299-44d2-9386-a919008d5a58/podcast.rss'}},
+  {id: 'am1130-tanguito', name: 'Te regalo un tanguito (AM 1130 RadioShow, Buenos Aires)', regions: ['south-america'], genres: ['tango'], years: [2015, 2026], yearField: false, source: {kind: 'rss', feed: 'https://feeds.ivoox.com/feed_fg_f1488654_filtro_1.xml'}},
+  // Radio Nacional's tango show (AM 870, Buenos Aires); a few early episodes aired on FM Imagen, San Antonio de Areco.
+  {id: 'irresistible-tango', broadcaster: 'radio-nacional-ar', name: 'Irresistible Tango (Radio Nacional AM 870, Buenos Aires)', regions: ['south-america'], genres: ['tango'], years: [2021, 2026], yearField: false, source: {kind: 'rss', feed: 'https://anchor.fm/s/68f5d170/podcast/rss'}},
+  {id: 'uni-radio-musincronia', name: 'Musincronía (UNI Radio, Universidad de la República, Uruguay)', regions: ['south-america'], genres: ['rock'], years: [2022, 2026], yearField: false, source: {kind: 'rss', feed: 'https://feeds.ivoox.com/feed_fg_f11569906_filtro_1.xml'}},
+  {id: 'radio-tupac-yo-bailo', name: 'Yo Bailo (Radio Túpac, Argentina)', regions: ['south-america'], genres: ['folklore'], years: [2016, 2018], yearField: false, source: {kind: 'rss', feed: 'https://feeds.ivoox.com/feed_fg_f1305529_filtro_1.xml'}},
+  // RNE Radio 3 (Madrid): one station, several shows. Feeds keep only the latest 20 episodes; dated by broadcast.
+  {id: 'rne3-sateli-3', broadcaster: 'rne-radio-3', name: 'Sateli 3 (RNE Radio 3)', regions: ['europe'], genres: ['world'], years: [2000, 2026], yearField: false, source: {kind: 'rss', feed: 'https://www.rtve.es/api/programas/2077/audios.rss'}},
+  {id: 'rne3-a-todo-jazz', broadcaster: 'rne-radio-3', name: 'A todo jazz (RNE Radio 3)', regions: ['europe'], genres: ['jazz-soul'], years: [2000, 2026], yearField: false, source: {kind: 'rss', feed: 'https://www.rtve.es/api/programas/1875/audios.rss'}},
+  {id: 'rne3-atmosfera', broadcaster: 'rne-radio-3', name: 'Atmósfera (RNE Radio 3)', regions: ['europe'], genres: ['electronic'], years: [2000, 2026], yearField: false, source: {kind: 'rss', feed: 'https://www.rtve.es/api/programas/1891/audios.rss'}},
+  {id: 'rne3-disco-grande', broadcaster: 'rne-radio-3', name: 'Disco grande (RNE Radio 3)', regions: ['europe'], genres: ['rock'], years: [2000, 2026], yearField: false, source: {kind: 'rss', feed: 'https://www.rtve.es/api/programas/1935/audios.rss'}},
 ];
 
 // ── Helpers used by both the worker and the dials ──────────────────
@@ -383,12 +487,17 @@ function textOf(value: unknown): string | undefined {
 
 /** The archive query for one station under the current dials, or null if it can't match. */
 export function stationQuery(station: Station, region: Region | null, genre: Genre | null, era: [number, number] | null): string | null {
-  const parts = [station.base ? `(${station.base})` : `(collection:"${station.id}" OR identifier:"${station.id}")`, 'mediatype:audio'];
+  const parts = [station.base ? `(${station.base})` : `(collection:"${station.id}" OR identifier:"${station.id}")`, `mediatype:${station.mediatype ?? 'audio'}`];
   if (station.only) parts.push(`(${station.only})`);
   if (region && !station.regions.includes(region)) {
     const regionQuery = station.regionQueries?.[region];
     if (!regionQuery) return null;
     parts.push(regionQuery);
+  }
+  // A station's own genre covers its recordings except those its genreQueries file under another genre
+  // (a rock station's jazz show is jazz, not rock).
+  if (genre && station.genres.includes(genre) && station.genreQueries) {
+    for (const [other, query] of Object.entries(station.genreQueries)) if (other !== genre && query) parts.push(`NOT (${query})`);
   }
   if (genre && !station.genres.includes(genre)) {
     const showIds = Object.entries(station.shows || {}).filter(([, genres]) => genres.includes(genre)).map(([id]) => `"${id}"`);

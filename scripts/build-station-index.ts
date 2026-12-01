@@ -8,6 +8,7 @@
 // Safe to re-run any time; it takes a few minutes.
 
 import { writeFile } from 'node:fs/promises';
+import { buildExternalLists } from './build-external-lists.ts';
 import {
   STATIONS, DECADES, stationKey, stationGenres, stationQuery, broadcastYear,
   type Station, type Genre, type StationIndex,
@@ -53,6 +54,29 @@ async function allItems(query: string): Promise<Record<string, unknown>[]> {
 
 const decadeOf = (year: number) => Math.floor(year / 10) * 10;
 
+// Stations outside archive.org: make sure their lists exist, then load them (after writing).
+await buildExternalLists();
+const external = await import('../shared/external.ts');
+
+/** Count an outside station's whole broadcasts, per decade where dated. */
+async function measureExternal(station: Station): Promise<Record<string, number>> {
+  const recordings = await external.externalRecordings(station, async url => {
+    const response = await fetch(url, { headers: UA, signal: AbortSignal.timeout(60000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+    return response.text();
+  });
+  const bucket: Record<string, number> = { total: 0 };
+  for (const recording of recordings) {
+    if (!external.longEnough(station, recording)) continue;
+    bucket.total++;
+    const year = external.externalYear(station, recording);
+    if (year === null) continue;
+    const key = String(decadeOf(year));
+    bucket[key] = (bucket[key] ?? 0) + 1;
+  }
+  return bucket;
+}
+
 async function measure(station: Station, genre: Genre | null): Promise<Record<string, number>> {
   const bucket: Record<string, number> = {};
   const base = stationQuery(station, null, genre, null);
@@ -89,6 +113,7 @@ async function measure(station: Station, genre: Genre | null): Promise<Record<st
 }
 
 async function indexStation(station: Station): Promise<Record<string, Record<string, number>>> {
+  if (station.source) return { all: await measureExternal(station) };
   const entry: Record<string, Record<string, number>> = { all: await measure(station, null) };
   for (const genre of stationGenres(station)) {
     if (station.genres.includes(genre)) continue; // same as 'all'
@@ -98,7 +123,16 @@ async function indexStation(station: Station): Promise<Record<string, Record<str
 }
 
 const index: StationIndex = { generated: new Date().toISOString(), stations: {} };
-const queue = [...STATIONS];
+// --only-missing: keep existing counts and measure only stations not in the index yet (quick, after adding stations).
+const onlyMissing = process.argv.includes('--only-missing');
+if (onlyMissing) {
+  const current = (await import('../shared/station-index.json', { with: { type: 'json' } })).default as StationIndex;
+  for (const station of STATIONS) {
+    const key = stationKey(station);
+    if (current.stations[key]) index.stations[key] = current.stations[key];
+  }
+}
+const queue = STATIONS.filter(s => !index.stations[stationKey(s)]);
 let done = 0;
 const failed: string[] = [];
 
@@ -108,10 +142,10 @@ await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     try {
       index.stations[stationKey(station)] = await indexStation(station);
       const all = index.stations[stationKey(station)].all;
-      console.log(`[${++done}/${STATIONS.length}] ${station.name}: ${all.total} recordings`);
+      console.log(`[${++done}/${queue.length + done}] ${station.name}: ${all.total} recordings`);
     } catch (error) {
       failed.push(station.name);
-      console.warn(`[${++done}/${STATIONS.length}] ${station.name}: FAILED (${(error as Error).message})`);
+      console.warn(`[${++done}] ${station.name}: FAILED (${(error as Error).message})`);
     }
   }
 }));

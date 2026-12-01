@@ -1,12 +1,16 @@
-import {afterEach, beforeEach, expect, it, vi} from 'vitest';
-import worker from '../worker/src/index';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import worker, {clearSearchCache, stationOrder, searchPages} from '../worker/src/index';
+import {STATIONS} from '../shared/stations';
 const env = {CORS_ORIGIN:'https://anamnesis.fm'};
 const request = (path: string, init?: RequestInit) => worker.fetch(new Request(`https://api.example${path}`,init),env);
 beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
 afterEach(() => vi.unstubAllGlobals());
 
 const archive = (docs: Record<string, unknown>[]) => async () => Response.json({response: {docs, numFound: docs.length}});
-const queries = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).searchParams.get('q')!);
+// Archive searches only (feeds for stations outside archive.org are fetched too).
+const queries = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter(url => url.includes('archive.org/advancedsearch')).map(url => new URL(url).searchParams.get('q')!);
+
+beforeEach(() => clearSearchCache());
 
 it('draws from a bounded number of stations, one query each', async () => {
   vi.mocked(fetch).mockImplementation(archive([{identifier: 'one', creator: ['A', 'B']}]));
@@ -29,7 +33,8 @@ it('finds Australian hip-hop by real station inside the mixed hip-hop archive', 
   const data = await (await request('/api/search?location=Australia&genre=hiphop')).json();
   expect(data.items[0]).toMatchObject({identifier: 'sydney-show'});
   expect(data.items[0].station).toMatch(/Sydney/);
-  for (const q of queries()) expect(q).toMatch(/subject:2(ser|mbs|nsb|rdj|rsr)/);
+  // Each query is a real station: one of the Sydney community stations, or Triple J's own hip-hop.
+  for (const q of queries()) expect(q).toMatch(/subject:2(ser|mbs|nsb|rdj|rsr)|"public enemy"/);
 });
 
 it('reads the broadcast year from old-time radio titles instead of the upload year', async () => {
@@ -57,7 +62,11 @@ it('accepts the new genre ids and ignores old ones', async () => {
   expect((await (await request('/api/search?genre=talk')).json()).items).toEqual([]);
   expect(fetch).not.toHaveBeenCalled();
   await request('/api/search?genre=reggae');
-  expect(queries().some(q => q.includes('federation-invasion') || q.includes('mystic-sound'))).toBe(true);
+  // Every search went to a station that has reggae.
+  const {matchingStations, stationQuery} = await import('../shared/stations');
+  const reggae = new Set(matchingStations(null, 'reggae', null).map(s => stationQuery(s, null, 'reggae', null)));
+  expect(queries().length).toBeGreaterThan(0);
+  for (const q of queries()) expect(reggae.has(q)).toBe(true);
 });
 
 it('drops files too short to be whole broadcasts', async () => {
@@ -78,7 +87,8 @@ it('never widens an empty region/genre intersection to worldwide results', async
 
 it('returns an error with CORS when an awaited upstream request rejects', async () => {
   vi.mocked(fetch).mockRejectedValue(new Error('upstream unavailable'));
-  const result = await request('/api/search');
+  // Asia: only archive.org stations (on WORLD, the bundled Music Time in Africa list would still answer).
+  const result = await request('/api/search?location=Asia');
   expect(result.status).toBe(500);
   expect(result.headers.get('Access-Control-Allow-Origin')).toBe(env.CORS_ORIGIN);
 });
@@ -142,7 +152,8 @@ it('lets a small station repeat after every item has been played', async () => {
 it('answers once a few stations reply instead of waiting for the slowest', async () => {
   vi.useFakeTimers();
   let call = 0;
-  vi.mocked(fetch).mockImplementation(async () => {
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (!String(url).includes('archive.org')) return new Response('<rss></rss>'); // outside feeds: nothing
     const n = call++;
     // Three stations answer at once; the rest take 10 seconds.
     if (n >= 3) await new Promise(r => setTimeout(r, 10000));
@@ -157,7 +168,213 @@ it('answers once a few stations reply instead of waiting for the slowest', async
 
 it('reports no recordings, rather than an outage, when stations answer empty', async () => {
   vi.mocked(fetch).mockImplementation(async () => Response.json({response: {docs: [], numFound: 0}}));
-  const result = await request('/api/search?genre=news-talk');
+  const result = await request('/api/search?location=Asia&genre=news-talk');
   expect(result.status).toBe(200);
   expect((await result.json()).items).toEqual([]);
+});
+
+it('tags each recording with the genres of its station, its show and the search', async () => {
+  const {recordingGenres} = await import('../worker/src/index');
+  const station = {id: 'x', name: 'X', regions: ['europe'], genres: ['news-talk'], years: null, yearField: false,
+    shows: {'show-rock': ['rock']}} as never;
+  expect(recordingGenres(station, {collection: ['show-rock', 'other']}, null).sort()).toEqual(['news-talk', 'rock']);
+  expect(recordingGenres(station, {collection: 'other'}, 'folk').sort()).toEqual(['folk', 'news-talk']);
+});
+
+it('asks archive.org once for a repeated search page, but retries a failed one', async () => {
+  const {cachedJson} = await import('../worker/src/index');
+  let loads = 0;
+  const ok = () => cachedJson('https://archive.org/test-ok', async () => ++loads);
+  expect(await ok()).toBe(1);
+  expect(await ok()).toBe(1);
+  let fails = 0;
+  const bad = () => cachedJson('https://archive.org/test-bad', async () => { fails++; throw new Error('slow'); });
+  await expect(bad()).rejects.toThrow();
+  await Promise.resolve();
+  await expect(bad()).rejects.toThrow();
+  expect(fails).toBe(2);
+});
+
+it('only proxies audio files', async () => {
+  vi.mocked(fetch).mockResolvedValue(new Response('x', {status: 200}));
+  const get = (path: string) => worker.fetch(new Request(`https://api.test/api/stream/${path}`), {CORS_ORIGIN: 'https://anamnesis.fm'});
+  expect((await get('item/show.mp3')).status).toBe(200);
+  expect((await get('item/film.mp4')).status).toBe(400);
+  expect((await get('item/archive.zip')).status).toBe(400);
+});
+
+it('keeps streaming past the start-up time limit', async () => {
+  const {fetchStarting} = await import('../worker/src/index');
+  vi.useFakeTimers();
+  let signal: AbortSignal | undefined;
+  vi.mocked(fetch).mockImplementation(async (_url, init) => { signal = init?.signal ?? undefined; return new Response('x'); });
+  await fetchStarting('https://archive.org/download/a/b.mp3', {}, 15000);
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(signal?.aborted).toBe(false);
+  vi.useRealTimers();
+});
+
+describe('stations outside archive.org', () => {
+  const feed = `<rss><channel>
+    <item><title>Long show</title><pubDate>Sun, 01 Mar 2026 10:00:00 GMT</pubDate><enclosure url="https://traffic.omny.fm/long.mp3"/><itunes:duration>3600</itunes:duration></item>
+    <item><title>Short clip</title><pubDate>Sun, 01 Mar 2026 10:00:00 GMT</pubDate><enclosure url="https://traffic.omny.fm/clip.mp3"/><itunes:duration>120</itunes:duration></item>
+    <item><title>Old show</title><pubDate>Sun, 01 Mar 2015 10:00:00 GMT</pubDate><enclosure url="https://traffic.omny.fm/old.mp3"/></item>
+  </channel></rss>`;
+  const station = {id: 'test-feed', name: 'Test FM', regions: ['middle-east'], genres: ['rock'], years: [2020, 2026], yearField: false,
+    source: {kind: 'rss', feed: 'https://example.omnycontent.com/feed.rss'}} as never;
+
+  it('plays whole broadcasts from a podcast feed, dated by episode', async () => {
+    const {searchExternal} = await import('../worker/src/index');
+    vi.mocked(fetch).mockResolvedValue(new Response(feed));
+    const all = await searchExternal(station, null, null, null);
+    expect(all.map(i => i.title).sort()).toEqual(['Long show', 'Old show']);
+    expect(all.find(i => i.title === 'Long show')).toMatchObject({audioUrl: 'https://traffic.omny.fm/long.mp3', date: '2026', station: 'Test FM'});
+    const twenties = await searchExternal(station, null, [2020, 2029], null);
+    expect(twenties.map(i => i.title)).toEqual(['Long show']);
+  });
+
+  it('proxies audio only from approved hosts', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('x', {status: 200}));
+    const get = (u: string) => worker.fetch(new Request(`https://api.test/api/external?u=${encodeURIComponent(u)}`), {CORS_ORIGIN: 'https://anamnesis.fm'});
+    expect((await get('https://traffic.omny.fm/a.mp3')).status).toBe(200);
+    expect((await get('https://fly.storage.tigris.dev/sark/audio/1.mp3')).status).toBe(200);
+    expect((await get('https://example.com/a.mp3')).status).toBe(400);
+    expect((await get('file:///etc/passwd')).status).toBe(400);
+  });
+});
+
+it('puts stations heard lately at the back of the line, least recent first', () => {
+  const c = (name: string) => ({station: {name} as never});
+  const all = ['A', 'B', 'C', 'D', 'E', 'F'].map(c);
+  for (let i = 0; i < 20; i++) {
+    const order = stationOrder(all, ['B', 'E', 'A', 'C']).map(x => (x.station as {name: string}).name);
+    // Half the stations (three) count as heard lately: B, E, then A. C was long enough ago to be fresh.
+    expect(order.slice(-3)).toEqual(['A', 'E', 'B']);
+    expect(order.slice(0, 3).sort()).toEqual(['C', 'D', 'F']);
+  }
+});
+
+it("takes one recording from each station, so one station can't fill the queue", async () => {
+  vi.mocked(fetch).mockImplementation(async url => {
+    const q = new URL(String(url)).searchParams.get('q') || '';
+    return Response.json({response: {docs: [1, 2, 3, 4].map(n => ({identifier: `${q.length}-${n}`, title: 't'})), numFound: 4}});
+  });
+  const data = await (await request('/api/search')).json();
+  const stations = data.items.map((i: {station: string}) => i.station);
+  expect(new Set(stations).size).toBe(stations.length);
+});
+
+it('answers by the hard deadline even when archive.org never replies', async () => {
+  vi.useFakeTimers();
+  try {
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => {}));
+    let answered: Response | undefined;
+    void request('/api/search?location=Asia').then(r => { answered = r; });
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(answered).toBeDefined();
+    expect(answered!.status).toBe(500); // the player keeps tuning and asks again
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("doesn't make one visitor's search wait on another's still in flight", async () => {
+  const {cachedJson} = await import('../worker/src/index');
+  let loads = 0;
+  const load = () => cachedJson('https://archive.org/test-concurrent', async () => { loads++; await new Promise(r => setTimeout(r, 5)); return loads; });
+  await Promise.all([load(), load()]);
+  expect(loads).toBe(2);
+  expect(await load()).toBe(2); // the finished answer is shared afterwards
+});
+
+
+it("says the archive couldn't be reached, not that nothing matches, when searches fail", async () => {
+  vi.mocked(fetch).mockRejectedValue(new Error('archive.org unavailable'));
+  // (Africa answers even then: Radio Rurale de Kayes and Music Time in Africa are ready-made lists.)
+  for (const location of ['Asia', 'Europe', 'Australia']) {
+    expect((await request(`/api/search?location=${location}`)).status).toBe(500);
+  }
+});
+
+it('lets a station that has played everything step aside while others have something new', async () => {
+  vi.mocked(fetch).mockImplementation(async url => {
+    const q = new URL(String(url)).searchParams.get('q') || '';
+    // 2SER has one recording, already heard; every other station has a new one.
+    const docs = q.includes('subject:2ser') ? [{identifier: 'heard', title: 'Heard'}] : [{identifier: `new-${q.length}`, title: 'New'}];
+    return Response.json({response: {docs, numFound: docs.length}});
+  });
+  for (let i = 0; i < 10; i++) {
+    const data = await (await request('/api/search?location=Australia&genre=hiphop&exclude=heard')).json();
+    expect(data.items.length).toBeGreaterThan(0);
+    expect(data.items.some((x: {identifier: string}) => x.identifier === 'heard')).toBe(false);
+  }
+});
+
+it('falls back to an earlier answer when archive.org fails', async () => {
+  const {cachedJson} = await import('../worker/src/index');
+  vi.useFakeTimers();
+  try {
+    expect(await cachedJson('https://archive.org/test-stale', async () => 'fresh')).toBe('fresh');
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000); // long past its time
+    expect(await cachedJson('https://archive.org/test-stale', async () => { throw new Error('archive.org down'); })).toBe('fresh');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("sends one broadcast when only one of several stations answers in time, not a run of that station", async () => {
+  vi.useFakeTimers();
+  try {
+    let call = 0;
+    vi.mocked(fetch).mockImplementation(async url => {
+      if (!String(url).includes('archive.org')) return new Response('<rss></rss>');
+      // The first station answers at once with plenty; the rest are slow.
+      if (call++ > 0) await new Promise(r => setTimeout(r, 60000));
+      return Response.json({response: {docs: [1, 2, 3, 4, 5].map(n => ({identifier: `quick-${n}`, title: 'Show'})), numFound: 5}});
+    });
+    let data: {items: unknown[]} | undefined;
+    void request('/api/search?location=Asia').then(async r => { data = await r.json(); });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(data!.items).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('sends HLS playlists back through the proxy, chunk by chunk', async () => {
+  const {rewritePlaylist} = await import('../worker/src/index');
+  const out = rewritePlaylist('#EXTM3U\n#EXT-X-KEY:METHOD=NONE,URI="key.bin"\n#EXTINF:10.0,\nmedia_0.aac\nchunklist_w1.m3u8\n', 'https://wowza.library.ucla.edu/a/b/playlist.m3u8');
+  expect(out).toContain(`external?u=${encodeURIComponent('https://wowza.library.ucla.edu/a/b/media_0.aac')}`);
+  expect(out).toContain(`external?u=${encodeURIComponent('https://wowza.library.ucla.edu/a/b/chunklist_w1.m3u8')}`);
+  expect(out).toContain(`URI="external?u=${encodeURIComponent('https://wowza.library.ucla.edu/a/b/key.bin')}"`);
+  expect(out.startsWith('#EXTM3U')).toBe(true);
+});
+
+it('plays Radio Rurale de Kayes under Africa, filed under what each programme is', async () => {
+  const {LISTS} = await import('../shared/external');
+  expect(LISTS.kayes.length).toBeGreaterThan(100);
+  expect(LISTS.kayes.every(r => r.url.startsWith('https://wowza.library.ucla.edu/') && r.url.endsWith('playlist.m3u8') && (r.seconds ?? 0) >= 1200)).toBe(true);
+  const songs = await (await request('/api/search?location=Africa&genre=folk&exclude=x')).json();
+  const kayesSongs = songs.items.filter((i: {station: string}) => /Kayes/.test(i.station));
+  for (const item of kayesSongs) expect(item.genres).toContain('folk');
+});
+
+describe('big stations play from all their recordings', () => {
+  const zaman = STATIONS.find(s => s.id === 'radiozaman')!;
+  const otr = STATIONS.find(s => s.id === 'oldtimeradio')!;
+
+  it('looks past the 1,000 most downloaded', () => {
+    expect(searchPages(otr, null, null)).toBe(200);
+    expect(searchPages(zaman, null, null)).toBe(Math.ceil(4018 / 50));
+  });
+
+  it('title-dated stations still use every page when the era is a good share of them', () => {
+    expect(searchPages(zaman, null, [2020, 2029])).toBe(Math.ceil(4018 / 50));
+    expect(searchPages(zaman, null, [2010, 2019])).toBe(Math.ceil(4018 / 50));
+  });
+
+  it('and stay on the first page when the era is only a sliver', () => {
+    const sliver = {...zaman, id: 'sliver'};
+    expect(searchPages(sliver, null, [2020, 2029])).toBe(1); // not indexed: nothing known
+  });
 });
