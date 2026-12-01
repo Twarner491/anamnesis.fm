@@ -1,11 +1,11 @@
-import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@nanostores/persistent', async () => {
   const {atom} = await import('nanostores');
   return {persistentAtom: (_key: string, value: unknown) => atom(value)};
 });
 vi.mock('../src/lib/config', () => ({apiUrl: (path: string) => `/${path}`}));
-vi.mock('../src/lib/tuning-sound', () => ({getTuningSound: () => ({start() {}, stop() {}})}));
+vi.mock('../src/lib/tuning-sound', () => ({getTuningSound: () => ({start() {}, stop() {}, tuneIn() {}})}));
 
 class FakeAudio extends EventTarget {
   static instance: FakeAudio;
@@ -161,14 +161,17 @@ it('leaves era matching to the API and shows the broadcast year, not the upload 
   expect(player.$currentTrack.get()).toMatchObject({identifier: 'show', date: '1938'});
 });
 
-it('stops after bounded failures instead of skipping forever', async () => {
+it('keeps tuning after repeated failures, pausing between tries instead of skipping forever', async () => {
   queue.addToQueue(['a','b','c','d','e'].map(track));
   FakeAudio.instance.play.mockImplementation(async () => {throw new DOMException('failed','NotSupportedError');});
   await manager.toggle();
   await vi.advanceTimersByTimeAsync(0);
-  expect(player.$playbackError.get()).toMatch(/unavailable/);
-  expect(player.$isLoading.get()).toBe(false);
-  expect(FakeAudio.instance.play.mock.calls.length).toBeLessThanOrEqual(5);
+  expect(player.$playbackError.get()).toBeNull();     // no error, just static
+  expect(player.$isLoading.get()).toBe(true);
+  const tries = FakeAudio.instance.play.mock.calls.length;
+  expect(tries).toBeLessThanOrEqual(6);                  // bounded burst...
+  await vi.advanceTimersByTimeAsync(2100);
+  expect(FakeAudio.instance.play.mock.calls.length).toBeGreaterThan(tries); // ...then it tries again
 });
 
 it('deduplicates the error event and rejection from the same play attempt', async () => {
@@ -224,4 +227,257 @@ it('reuses the layout audio element so page navigation can preserve playback', a
   new AudioManager();
   expect(FakeAudio.instance).toBe(audio);
   expect(document.body.append).not.toHaveBeenCalled();
+});
+
+describe('favourites', () => {
+  let favs: typeof import('../src/stores/favourites');
+  const fav = (id: string, extra: Record<string, unknown> = {}) => ({
+    identifier: id, filename: `${id}.mp3`, title: `Show ${id}`, regions: ['europe'], genres: ['hiphop'], date: '1994', ...extra,
+  });
+  beforeEach(async () => { favs = await import('../src/stores/favourites'); });
+
+  it('hearts the playing broadcast with its station, region and genre, and unhearts it', async () => {
+    vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+      ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+      : response({items: [{identifier: 'a', title: 'A', date: '1994', station: 'Kiss FM', regions: ['europe'], genres: ['hiphop']}]}));
+    await manager.toggle();
+    favs.toggleFavourite(player.$currentTrack.get());
+    expect(favs.$favourites.get()[0]).toMatchObject({identifier: 'a', filename: 'a.mp3', station: 'Kiss FM', regions: ['europe'], genres: ['hiphop'], date: '1994'});
+    expect(favs.isFavourite(player.$currentTrack.get())).toBe(true);
+    favs.toggleFavourite(player.$currentTrack.get());
+    expect(favs.$favourites.get()).toEqual([]);
+  });
+
+  it('finds favourites by dials and by search text', () => {
+    favs.$favourites.set([fav('a', {station: 'Kiss FM'}), fav('b', {regions: ['north-america'], genres: ['rock'], date: '1977'}), fav('c', {date: undefined})] as never);
+    expect(favs.matchFavourites('1990-1999', 'Europe', 'hiphop').map(f => f.identifier)).toEqual(['a']);
+    expect(favs.matchFavourites(null, 'North America', null).map(f => f.identifier)).toEqual(['b']);
+    // A favourite with no known year only plays under ALL eras.
+    expect(favs.matchFavourites(null, null, 'hiphop').map(f => f.identifier)).toEqual(['a', 'c']);
+    expect(favs.matchFavourites(null, null, null, 'kiss').map(f => f.identifier)).toEqual(['a']);
+  });
+
+  it('plays only favourites under the dials on the favourites tab, without searching the archive', async () => {
+    favs.$favourites.set([fav('a'), fav('b', {genres: ['rock']})] as never);
+    favs.setMode('favourites');
+    filters.setGenre('hiphop');
+    await vi.advanceTimersByTimeAsync(300);
+    vi.mocked(fetch).mockClear();
+    await manager.toggle();
+    expect(player.$currentTrack.get()?.identifier).toBe('a');
+    expect(FakeAudio.instance.src).toBe('/api/stream/a/a.mp3');
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('api/search'))).toBe(false);
+  });
+
+  it('says so when no favourites sit under the dials', async () => {
+    favs.setMode('favourites');
+    await vi.advanceTimersByTimeAsync(300);
+    await manager.toggle();
+    expect(player.$playbackError.get()).toMatch(/No favourites yet/);
+  });
+});
+
+it('stops tuning when the only recordings under the dials have no whole broadcast to play', async () => {
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (String(url).includes('metadata')) return response({audioFiles: []}); // only short pieces
+    return response({items: [track('songs-only')]});
+  });
+  await manager.toggle();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(player.$isLoading.get()).toBe(false);
+  expect(player.$playbackError.get()).toMatch(/No recordings match/);
+});
+
+it('keeps tuning through a failed archive search and plays once it answers', async () => {
+  let calls = 0;
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (String(url).includes('metadata')) return response({audioFiles: [{name: 'a.mp3'}]});
+    if (++calls === 1) return new Response('busy', {status: 500});
+    return response({items: [track('a')]});
+  });
+  const starting = manager.toggle();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(player.$playbackError.get()).toBeNull();
+  expect(player.$isLoading.get()).toBe(true);
+  await vi.advanceTimersByTimeAsync(1600);
+  await starting;
+  expect(player.$currentTrack.get()?.identifier).toBe('a');
+  expect(player.$playbackError.get()).toBeNull();
+});
+
+it('never says the archive is unreachable: it keeps tuning until archive.org answers', async () => {
+  let up = false;
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (!up) return new Response('busy', {status: 500});
+    if (String(url).includes('metadata')) return response({audioFiles: [{name: 'a.mp3'}]});
+    return response({items: [track('a')]});
+  });
+  void manager.toggle();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(player.$playbackError.get()).toBeNull();
+  expect(player.$isLoading.get()).toBe(true);
+  up = true;
+  await vi.advanceTimersByTimeAsync(21000);
+  expect(player.$currentTrack.get()?.identifier).toBe('a');
+  expect(player.$playbackError.get()).toBeNull();
+});
+
+it("keeps tuning, not 'no recordings match', when recordings are offered but none will load", async () => {
+  let metadataUp = false;
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (String(url).includes('metadata')) return metadataUp ? response({audioFiles: [{name: 'b.mp3'}]}) : new Response('busy', {status: 503});
+    return response({items: [track(metadataUp ? 'b' : 'a')]});
+  });
+  void manager.toggle();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(player.$playbackError.get()).toBeNull();
+  metadataUp = true;
+  await vi.advanceTimersByTimeAsync(20000);
+  expect(player.$currentTrack.get()?.identifier).toBe('b');
+});
+
+it('plays a recording from outside archive.org straight through the proxy, with no metadata lookup', async () => {
+  vi.mocked(fetch).mockImplementation(async () => response({items: [{
+    identifier: 'x-mtia-1966-05-22', title: 'Music Time in Africa, 22 May 1966', station: 'Music Time in Africa (Voice of America)',
+    date: '1966', regions: ['africa'], genres: ['world'], audioUrl: 'https://fly.storage.tigris.dev/sark/audio/1.mp3', seconds: 1850,
+  }]}));
+  await manager.toggle();
+  expect(player.$currentTrack.get()).toMatchObject({identifier: 'x-mtia-1966-05-22', audioUrl: 'https://fly.storage.tigris.dev/sark/audio/1.mp3'});
+  expect(FakeAudio.instance.src).toBe(`/api/external?u=${encodeURIComponent('https://fly.storage.tigris.dev/sark/audio/1.mp3')}`);
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('api/metadata'))).toBe(false);
+});
+
+it('keeps the audio session open between broadcasts so a locked phone carries on', async () => {
+  const next = deferred<Response>();
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({audioFiles: [{name: 'b.mp3'}]})
+    : next.promise);
+  queue.addToQueue([track('a')]);
+  await manager.toggle();
+  expect(player.$currentTrack.get()?.identifier).toBe('a');
+  // The broadcast ends and nothing is queued yet: hold the session with silence, never pause.
+  FakeAudio.instance.pause.mockClear();
+  FakeAudio.instance.ended = true;
+  FakeAudio.instance.dispatchEvent(new Event('ended'));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(FakeAudio.instance.pause).not.toHaveBeenCalled();
+  expect(FakeAudio.instance.loop).toBe(true);
+  expect(FakeAudio.instance.paused).toBe(false);
+  // The next broadcast then starts on the same element.
+  next.resolve(response({items: [{identifier: 'b', title: 'B'}]}));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(player.$currentTrack.get()?.identifier).toBe('b');
+  expect(FakeAudio.instance.loop).toBe(false);
+});
+
+it('starts each broadcast somewhere in its first ten minutes', async () => {
+  const {startOffset} = await import('../src/lib/audio-manager');
+  expect(startOffset(3600, () => 0)).toBe(0);
+  expect(startOffset(3600, () => 0.999)).toBeLessThan(600);
+  expect(startOffset(3600, () => 0.5)).toBe(300);
+  expect(startOffset(1200, () => 0.999)).toBeLessThan(480); // short ones keep most of their length
+  expect(startOffset(Number.NaN, () => 0.5)).toBe(0);
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+    : response({items: [{identifier: 'a', title: 'A'}]}));
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  await manager.toggle();
+  FakeAudio.instance.duration = 3600;
+  FakeAudio.instance.dispatchEvent(new Event('loadedmetadata'));
+  expect(FakeAudio.instance.currentTime).toBe(300);
+  // Only once per broadcast: a later metadata event (e.g. after a stall) doesn't jump again.
+  FakeAudio.instance.currentTime = 1000;
+  FakeAudio.instance.dispatchEvent(new Event('loadedmetadata'));
+  expect(FakeAudio.instance.currentTime).toBe(1000);
+  vi.mocked(Math.random).mockRestore();
+});
+
+it('tunes in differently each time, always ending at full, clear sound', async () => {
+  const {tuneInCurves} = await import('../src/lib/audio-manager');
+  let seed = 1;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const a = tuneInCurves(1.5, 24000, random);
+  const b = tuneInCurves(1.5, 24000, random);
+  for (const c of [a, b]) {
+    expect(c.gain.at(-1)).toBe(1);
+    expect(c.frequency.at(-1)).toBe(24000);
+    expect(c.gain[0]).toBeLessThan(0.2);
+    expect(c.frequency[0]).toBeLessThan(1500);
+    expect([...c.gain].every(v => v >= 0 && v <= 1)).toBe(true);
+  }
+  expect([...a.gain]).not.toEqual([...b.gain]);
+});
+
+it('fades the station out into static before skipping to the next one', async () => {
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+    : response({items: [{identifier: 'a', title: 'A', station: 'One'}, {identifier: 'b', title: 'B', station: 'Two'}]}));
+  await manager.toggle();
+  await vi.waitFor(() => expect(queue.$queue.get().length).toBeGreaterThan(0));
+  const first = player.$currentTrack.get()?.identifier;
+  const skipping = manager.skip();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(player.$currentTrack.get()?.identifier).toBe(first); // still fading
+  await vi.advanceTimersByTimeAsync(2500);
+  await skipping;
+  expect(player.$currentTrack.get()?.identifier).not.toBe(first);
+});
+
+it('remembers what was played between visits and steers the next search away from it', async () => {
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+    : response({items: [{identifier: 'a', title: 'A', station: 'Radio One'}]}));
+  await manager.toggle();
+  expect(queue.$recentPlays.get()[0]).toEqual({id: 'a', station: 'Radio One'});
+  vi.mocked(fetch).mockClear();
+  await manager.fetchMoreTracks();
+  const search = vi.mocked(fetch).mock.calls.map(([u]) => String(u)).find(u => u.includes('api/search'))!;
+  const params = new URL(search, 'https://x').searchParams;
+  expect(params.get('exclude')?.split(',')).toContain('a');
+  expect(params.get('heard')?.split('|')).toContain('Radio One');
+});
+
+it("doesn't queue a station straight after itself when there's another choice", async () => {
+  const {queueApart, $queue} = await import('../src/stores/queue');
+  const t = (id: string, station: string) => ({identifier: id, title: id, filename: 'f.mp3', station});
+  $queue.set([]);
+  queueApart(t('1', 'B'), 'A');
+  queueApart(t('2', 'B'), 'A');   // only B is queued: nowhere better, so after it
+  queueApart(t('3', 'C'), 'A');
+  queueApart(t('4', 'C'), 'A');   // goes between the two Bs
+  queueApart(t('5', 'A'), 'A');   // not straight after A, which is playing now
+  const order = $queue.get().map(x => x.station);
+  for (let i = 1; i < order.length; i++) if (order[i] === order[i - 1]) expect(order.slice(i - 1, i + 1)).toEqual(['B', 'B']);
+  expect(order[0]).not.toBe('A');
+  expect($queue.get().map(x => x.identifier).sort()).toEqual(['1', '2', '3', '4', '5']);
+});
+
+it('fades out as a crossfade: the station falls away from where it is, never cutting to silence', async () => {
+  const {tuneOutCurves, trackSeconds} = await import('../src/lib/audio-manager');
+  const c = tuneOutCurves(1.5, 24000, 0.9, () => 0.5);
+  expect(c.gain[0]).toBeCloseTo(0.9, 2);                     // starts where the sound is now
+  expect(c.gain.at(-1)!).toBeGreaterThan(0);                  // a trace stays until the switch
+  expect(c.gain.at(-1)!).toBeLessThan(0.1);
+  expect(c.frequency[0]).toBeCloseTo(24000, -2);
+  expect(c.frequency.at(-1)!).toBeLessThan(1500);             // muffled by the end
+  for (let i = 1; i < c.frequency.length; i++) expect(c.frequency[i]).toBeLessThanOrEqual(c.frequency[i - 1]);
+  expect(trackSeconds('3600.5')).toBe(3600.5);
+  expect(trackSeconds('61:05')).toBe(3665);
+  expect(trackSeconds('1:01:05')).toBe(3665);
+  expect(trackSeconds(undefined)).toBe(null);
+});
+
+it('fades out a few seconds before the end and moves straight on', async () => {
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3', duration: '1800'}]})
+    : response({items: [{identifier: 'a', title: 'A', station: 'One'}, {identifier: 'b', title: 'B', station: 'Two'}]}));
+  await manager.toggle();
+  await vi.waitFor(() => expect(queue.$queue.get().length).toBeGreaterThan(0));
+  // The browser thinks the file is longer than it is; the file's own length wins.
+  FakeAudio.instance.duration = 1830;
+  FakeAudio.instance.currentTime = 1797; // within (fade + 3) seconds of the file's real end
+  const first = player.$currentTrack.get()?.identifier;
+  FakeAudio.instance.dispatchEvent(new Event('timeupdate'));
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(player.$currentTrack.get()?.identifier).not.toBe(first);
 });

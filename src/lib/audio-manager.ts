@@ -3,15 +3,105 @@ import {
   setPlaybackState, setLoading, setProgress, setCurrentTrack,
   setPlaybackError, clearPlaybackError,
 } from '../stores/player';
-import { $queue, skipToNext, addToHistory, addToQueue, clearQueue } from '../stores/queue';
-import { $era, $location, $genre } from '../stores/filters';
+import { $queue, $recentPlays, skipToNext, addToHistory, addToQueue, clearQueue, notePlayed, queueApart } from '../stores/queue';
+import { $era, $location, $genre, loosenFilters } from '../stores/filters';
+import { $mode, $favourites, matchFavourites, favouriteToTrack, type Favourite } from '../stores/favourites';
 import { apiUrl } from './config';
-import { isAntarctica } from './constants';
+import { isAntarctica, LOCATIONS } from './constants';
 import { getTuningSound } from './tuning-sound';
 import type { Track, ArchiveItem, ArchiveMetadata } from '../types';
 
-const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+/** One second of silent 8 kHz audio, looped to keep the audio session open between broadcasts. */
+const SILENCE = (() => {
+  const rate = 8000;
+  const bytes = new Uint8Array(44 + rate);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); view.setUint32(4, 36 + rate, true); text(8, 'WAVE'); text(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
+  text(36, 'data'); view.setUint32(40, rate, true);
+  bytes.fill(128, 44); // 8-bit audio: 128 is silence
+  let binary = '';
+  bytes.forEach(b => { binary += String.fromCharCode(b); });
+  return `data:audio/wav;base64,${btoa(binary)}`;
+})();
 const MAX_ERRORS = 4;
+
+/**
+ * Where to start a broadcast, in seconds: somewhere in its first ten minutes, as if tuning in
+ * part-way through. Short recordings start within their first 40%, so there's always plenty left.
+ */
+export function startOffset(duration: number, random: () => number = Math.random): number {
+  if (!Number.isFinite(duration) || duration <= 0) return 0;
+  return Math.floor(random() * Math.min(600, duration * 0.4));
+}
+
+/**
+ * How a station slips away: over `seconds` it fades from `from` (its level now) and closes down to a
+ * muffled, drifting signal, while the static rises over it. Returns gain and lowpass curves.
+ */
+export function tuneOutCurves(seconds: number, nyquist: number, from = 1, random: () => number = Math.random) {
+  const steps = Math.max(16, Math.round(seconds * 60));
+  const gain = new Float32Array(steps);
+  const frequency = new Float32Array(steps);
+  const to = 350 + random() * 900;                // how muffled it ends
+  const phase = random() * Math.PI * 2;
+  const flutterRate = 2 + random() * 4;
+  const flutterDepth = 0.15 + random() * 0.3;
+  const shape = 0.7 + random() * 0.5;
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    const flutter = 1 - flutterDepth * t * (0.5 + 0.5 * Math.sin(phase + t * flutterRate * Math.PI * 2));
+    gain[i] = from * Math.max(0.03, Math.cos(t * Math.PI / 2) ** 0.8) * flutter;
+    frequency[i] = nyquist * (to / nyquist) ** (t ** shape);
+  }
+  return {gain, frequency};
+}
+
+/** A broadcast's length in seconds from its file details ("3600.5", "61:05", "1:01:05"). */
+export function trackSeconds(duration: string | undefined): number | null {
+  if (!duration) return null;
+  if (/^\d+(\.\d+)?$/.test(duration)) return Number(duration);
+  const parts = duration.split(':').map(Number);
+  return parts.some(n => Number.isNaN(n)) ? null : parts.reduce((total, n) => total * 60 + n, 0);
+}
+
+/** Start fading this long before the end: a streamed file's length is only an estimate. */
+const END_MARGIN = 3;
+
+/**
+ * How a station comes in: over `seconds`, the recording rises out of a muffled, fluttering
+ * signal to full sound. Every tune-in is a little different. Returns gain and lowpass curves.
+ */
+export function tuneInCurves(seconds: number, nyquist: number, random: () => number = Math.random) {
+  const steps = Math.max(16, Math.round(seconds * 60));
+  const gain = new Float32Array(steps);
+  const frequency = new Float32Array(steps);
+  const from = 350 + random() * 900;            // how muffled it starts
+  const phase = random() * Math.PI * 2;
+  const flutterRate = 2 + random() * 4;          // drifting in and out, 2-6 times
+  const flutterDepth = 0.15 + random() * 0.3;
+  const overshoot = random() < 0.4 ? 0.25 + random() * 0.35 : 0; // tuned just past it, then back
+  const shape = 1.2 + random() * 1.3;            // how late the sound opens up
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    const ease = t * t * (3 - 2 * t);
+    const flutter = 1 - flutterDepth * (1 - t) * (0.5 + 0.5 * Math.sin(phase + t * flutterRate * Math.PI * 2));
+    const dip = 1 - overshoot * Math.exp(-(((t - 0.55) / 0.12) ** 2));
+    gain[i] = Math.max(0, (0.08 + 0.92 * ease) * flutter * dip);
+    frequency[i] = Math.min(nyquist, from * (nyquist / from) ** (t ** shape) * dip);
+  }
+  gain[steps - 1] = 1;
+  frequency[steps - 1] = nyquist;
+  return {gain, frequency};
+}
+// Wait this long (ms) before each retry of a failed archive search, while still tuning.
+// archive.org has slow spells: the radio keeps tuning (static on) and asks again, a little later each time.
+const SEARCH_RETRIES = [1500, 4000, 8000, 15000, 20000];
+const retryDelay = (attempt: number) => SEARCH_RETRIES[Math.min(attempt, SEARCH_RETRIES.length - 1)];
+// Penguin Radio is one outside playlist: if it's down, say so rather than tune forever.
+const PENGUIN_RETRIES = 2;
 
 export class AudioManager {
   private audio: HTMLAudioElement;
@@ -28,7 +118,17 @@ export class AudioManager {
   private retuneTimer: ReturnType<typeof setTimeout> | undefined;
   private loadTimer: ReturnType<typeof setTimeout> | undefined;
   private consecutiveErrors = 0;
+  /** Recordings that wouldn't play this session (no whole-broadcast file, or the stream failed): not offered again. */
+  private unplayable = new Set<string>();
   private recent: string[] = [];
+  /** The tuner the recording passes through (Web Audio only; not on iOS). */
+  private tuner: {filter: BiquadFilterNode; gain: GainNode} | null = null;
+  /** A new broadcast is loading: pick where it starts, and tune in when it plays. */
+  private pickStart = false;
+  private tuneInPending = false;
+  /** This broadcast has started fading back into static (it's ending, or being skipped). */
+  private tunedOut = false;
+  private fadeSeconds = 1.5;
 
   constructor() {
     this.audio = document.querySelector<HTMLAudioElement>('audio[data-radio-audio]') || new Audio();
@@ -42,11 +142,17 @@ export class AudioManager {
     for (const store of [$era, $location, $genre]) {
       store.listen(() => this.filtersChanged());
     }
+    $mode.listen(() => {
+      // Switching tabs retunes: the dials may point at nothing on the other side.
+      loosenFilters();
+      this.filtersChanged();
+    });
     $volume.subscribe(v => {
       this.audio.volume = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
     });
     $isPoweredOn.listen(on => {
       if (!on) {
+        getTuningSound().stop();
         this.wanted = false;
         this.invalidate();
         setLoading(false);
@@ -62,8 +168,18 @@ export class AudioManager {
   }
 
   private setupEvents() {
+    this.audio.addEventListener('loadedmetadata', () => {
+      if (!this.pickStart || this.audio.src === SILENCE || !$currentTrack.get()) return;
+      this.pickStart = false;
+      const offset = startOffset(this.audio.duration);
+      if (offset > 0) this.audio.currentTime = offset;
+    });
     this.audio.addEventListener('playing', () => {
       if (!$currentTrack.get() || !this.wanted) return;
+      if (this.tuneInPending && this.audio.src !== SILENCE) {
+        this.tuneInPending = false;
+        this.tuneIn();
+      }
       clearTimeout(this.loadTimer);
       this.consecutiveErrors = 0;
       setLoading(false);
@@ -84,6 +200,17 @@ export class AudioManager {
     this.audio.addEventListener('timeupdate', () => {
       if (!$currentTrack.get()) return;
       const { currentTime, duration } = this.audio;
+      // Near the end, the station drifts back into static, the way it came in, then the next one tunes in.
+      // The file's own length (when known) is surer than the browser's estimate from a stream.
+      const known = trackSeconds($currentTrack.get()?.duration);
+      const end = known && Number.isFinite(duration) ? Math.min(known, duration) : known ?? duration;
+      if (this.wanted && !this.tunedOut && $isPlaying.get() && this.audio.src !== SILENCE &&
+          Number.isFinite(end) && end > 30 && end - currentTime <= this.fadeSeconds + END_MARGIN) {
+        const playback = this.playback;
+        void this.tuneOut().then(() => {
+          if (playback === this.playback && this.wanted && $isPoweredOn.get()) void this.playNext();
+        });
+      }
       if (Number.isFinite(duration) && duration > 0) {
         setProgress(currentTime / duration, currentTime, duration);
       }
@@ -100,7 +227,7 @@ export class AudioManager {
     if (!('mediaSession' in navigator)) return;
     navigator.mediaSession.setActionHandler('play', () => void this.resume());
     navigator.mediaSession.setActionHandler('pause', () => this.pause());
-    navigator.mediaSession.setActionHandler('nexttrack', () => void this.playNext());
+    navigator.mediaSession.setActionHandler('nexttrack', () => void this.skip());
     navigator.mediaSession.setActionHandler('stop', () => this.pause());
     $isPlaying.subscribe(playing => {
       navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
@@ -118,8 +245,25 @@ export class AudioManager {
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
       this.analyser.smoothingTimeConstant = 0.8;
-      this.audioContext.createMediaElementSource(this.audio).connect(this.analyser);
+      // Recording -> tuner (lowpass + gain, wide open except while tuning in) -> analyser -> speakers.
+      const filter = this.audioContext.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = this.audioContext.sampleRate / 2;
+      filter.Q.value = 0.707;
+      const gain = this.audioContext.createGain();
+      this.audioContext.createMediaElementSource(this.audio).connect(filter);
+      filter.connect(gain);
+      gain.connect(this.analyser);
+      this.tuner = {filter, gain};
       this.analyser.connect(this.audioContext.destination);
+      // The radio's sound runs through this context, so it must never stay suspended while playing
+      // (some systems suspend it when the screen turns off or another app takes the audio).
+      const keepRunning = () => {
+        if (this.wanted && this.audioContext && this.audioContext.state !== 'running') void this.audioContext.resume().catch(() => {});
+      };
+      this.audioContext.addEventListener('statechange', keepRunning);
+      document.addEventListener('visibilitychange', keepRunning);
+      this.audio.addEventListener('play', keepRunning);
     } catch (error) {
       console.warn('Audio visualization unavailable:', error);
     }
@@ -127,6 +271,86 @@ export class AudioManager {
   }
 
   getAnalyser() { return this.analyser; }
+
+  /** The station slips away into the static: tuning in, in reverse. Resolves once it's gone. */
+  private tuneOut(): Promise<void> {
+    if (this.tunedOut) return Promise.resolve();
+    this.tunedOut = true;
+    const seconds = this.fadeSeconds;
+    getTuningSound().start(seconds);
+    const context = this.audioContext;
+    if (context && this.tuner) {
+      // Fade from wherever the sound is now (it may still be tuning in).
+      const level = Math.max(0, Math.min(1, this.tuner.gain.gain.value));
+      const curves = tuneOutCurves(seconds, context.sampleRate / 2, level);
+      this.shapeTuner(curves.gain, curves.frequency, seconds);
+    }
+    return new Promise(resolve => setTimeout(resolve, seconds * 1000));
+  }
+
+  /**
+   * Run gain and lowpass curves on the tuner, taking over from whatever it was doing.
+   * A new curve may not overlap one still running, so every scheduled change is dropped first.
+   */
+  private shapeTuner(gainCurve: Float32Array, frequencyCurve: Float32Array, seconds: number) {
+    const context = this.audioContext;
+    if (!context || !this.tuner) return;
+    const {gain, filter} = this.tuner;
+    const now = context.currentTime;
+    gain.gain.cancelScheduledValues(0);
+    filter.frequency.cancelScheduledValues(0);
+    try {
+      gain.gain.setValueCurveAtTime(gainCurve, now, seconds);
+      filter.frequency.setValueCurveAtTime(frequencyCurve, now, seconds);
+    } catch {
+      gain.gain.value = gainCurve[gainCurve.length - 1];
+      filter.frequency.value = frequencyCurve[frequencyCurve.length - 1];
+    }
+  }
+
+  /** Back to full, clear sound (resuming a broadcast that was fading away). */
+  private openTuner() {
+    this.tunedOut = false;
+    const context = this.audioContext;
+    if (!context || !this.tuner) return;
+    const steps = 8;
+    const gain = new Float32Array(steps);
+    const frequency = new Float32Array(steps);
+    const level = Math.max(0, Math.min(1, this.tuner.gain.gain.value));
+    const from = Math.max(20, Math.min(context.sampleRate / 2, this.tuner.filter.frequency.value));
+    for (let i = 0; i < steps; i++) {
+      const t = i / (steps - 1);
+      gain[i] = level + (1 - level) * t;
+      frequency[i] = from * (context.sampleRate / 2 / from) ** t;
+    }
+    this.shapeTuner(gain, frequency, 0.15);
+  }
+
+  /** The station comes in out of the static, over a second or two, never quite the same way twice. */
+  private tuneIn() {
+    const seconds = 1 + Math.random() * 1.2;
+    getTuningSound().tuneIn(seconds);
+    const context = this.audioContext;
+    if (!context || !this.tuner) return; // iOS keeps the recording outside Web Audio: only the static fades
+    const curves = tuneInCurves(seconds, context.sampleRate / 2);
+    this.shapeTuner(curves.gain, curves.frequency, seconds);
+  }
+
+  /**
+   * Between broadcasts, play silence rather than stopping: a phone with its screen off
+   * suspends a page whose audio has stopped, and the next broadcast would never start.
+   */
+  private holdSession() {
+    if (this.audio.src === SILENCE && !this.audio.paused) return;
+    this.audio.src = SILENCE;
+    this.audio.loop = true;
+    void this.audio.play().catch(() => {});
+  }
+
+  /** Give up holding the session (nothing more to play). */
+  private releaseSession() {
+    if (this.audio.src === SILENCE) this.audio.pause();
+  }
 
   private unlock() {
     this.initializeAnalyser();
@@ -199,6 +423,7 @@ export class AudioManager {
     this.playback++;
     clearTimeout(this.loadTimer);
     this.audio.pause();
+    getTuningSound().stop();
     setLoading(false);
     setPlaybackState(false, Boolean($currentTrack.get()));
   }
@@ -209,6 +434,7 @@ export class AudioManager {
     this.wanted = true;
     clearPlaybackError();
     if (!$currentTrack.get()) return this.playNext();
+    this.openTuner();
     const token = ++this.playback;
     setLoading(true);
     this.armLoadTimeout(token);
@@ -231,6 +457,11 @@ export class AudioManager {
     setLoading(true);
     clearPlaybackError();
     this.recent = [...this.recent.filter(id => id !== track.identifier), track.identifier].slice(-30);
+    this.pickStart = !track.isPenguinRadio;
+    this.tuneInPending = true;
+    this.tunedOut = false;
+    this.fadeSeconds = 1 + Math.random() * 1.2;
+    notePlayed(track);
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title, artist: track.creator || 'Internet Archive',
@@ -240,6 +471,8 @@ export class AudioManager {
     this.audio.loop = false;
     this.audio.src = track.soundcloudId
       ? apiUrl(`api/soundcloud-stream/${track.soundcloudId}`)
+      : track.audioUrl
+      ? apiUrl(`api/external?u=${encodeURIComponent(track.audioUrl)}`)
       : apiUrl(`api/stream/${encodeURIComponent(track.identifier)}/${encodeURIComponent(track.filename)}`);
     this.armLoadTimeout(token);
     try {
@@ -264,14 +497,39 @@ export class AudioManager {
       setPlaybackError('Your browser paused audio. Press play to continue.');
       return;
     }
+    const failed = $currentTrack.get();
+    if (failed) this.unplayable.add(failed.identifier);
     if (++this.consecutiveErrors >= MAX_ERRORS) {
-      this.pause();
+      // Several in a row won't play: archive.org is struggling. Keep tuning, and try again shortly
+      // (sooner at first, then every 20 seconds) rather than giving up with an error.
       setCurrentTrack(null);
+      this.holdSession();
       setPlaybackState(false, false);
-      setPlaybackError('The recordings are unavailable. Press play to retry.');
+      setLoading(true);
+      clearTimeout(this.retuneTimer);
+      const delay = Math.min(20000, 2000 * 2 ** (this.consecutiveErrors - MAX_ERRORS));
+      this.retuneTimer = setTimeout(() => {
+        if (this.wanted && $isPoweredOn.get()) void this.playNext();
+      }, delay);
       return;
     }
     void this.playNext();
+  }
+
+  /** Play one chosen favourite now, then carry on through the rest under the dials. */
+  async playFavourite(favourite: Favourite) {
+    if (!$isPoweredOn.get()) return;
+    this.unlock();
+    this.invalidate();
+    this.wanted = true;
+    this.consecutiveErrors = 0;
+    clearPlaybackError();
+    if ($mode.get() === 'favourites') {
+      const rest = this.shuffle(matchFavourites($era.get(), $location.get(), $genre.get()))
+        .filter(f => f.identifier !== favourite.identifier || f.filename !== favourite.filename);
+      addToQueue(rest.map(favouriteToTrack));
+    }
+    await this.play(favouriteToTrack(favourite));
   }
 
   async playNext() {
@@ -289,7 +547,7 @@ export class AudioManager {
     this.playback++;
     clearTimeout(this.loadTimer);
     setCurrentTrack(null);
-    if (this.audio.src !== SILENCE) this.audio.pause();
+    this.holdSession();
     setPlaybackState(false, false);
     setLoading(true);
     this.waitingForTrack = true;
@@ -304,7 +562,7 @@ export class AudioManager {
     return response.json();
   }
 
-  fetchMoreTracks(): Promise<void> {
+  fetchMoreTracks(attempt = 0): Promise<void> {
     if (this.fetching) return this.fetching;
     const generation = this.generation;
     const signal = this.requests.signal;
@@ -312,18 +570,38 @@ export class AudioManager {
     const location = $location.get();
     const genre = $genre.get();
     const active = () => generation === this.generation && !signal.aborted;
+    // Last check before anything is queued: a recording from another region never plays under this one.
+    const region = LOCATIONS.find(l => l.query === location)?.id;
     const enqueue = (track: Track) => {
       if (!active()) return;
+      if (region && region !== 'all' && !isAntarctica(location) && !track.regions?.includes(region)) return;
       if ($queue.get().some(t => t.identifier === track.identifier && t.filename === track.filename)) return;
-      addToQueue([track]);
+      // Not straight after another broadcast from the same station, if that can be helped.
+      queueApart(track, $currentTrack.get()?.station);
       if (this.waitingForTrack && this.wanted && $isPoweredOn.get()) {
         this.waitingForTrack = false;
         void this.playNext();
       }
     };
+    // How many recordings the search offered: if some were offered but none would play,
+    // archive.org is struggling (not "nothing matches"), so keep tuning and ask again.
+    let offered = 0;
+    // Offered recordings found to have no whole broadcast to play (only short pieces): that's a real
+    // "nothing here", not archive.org struggling, so it doesn't keep tuning for them.
+    let tried = 0;
+    let noBroadcast = 0;
     const fetchTracks = async () => {
+      // Yield first: the favourites path has no awaits, and must not finish before `fetching` is set.
+      await Promise.resolve();
       try {
-        if (isAntarctica(location)) {
+        if ($mode.get() === 'favourites') {
+          const matching = matchFavourites(era, location, genre);
+          // Avoid repeats until the whole matching list has played, then go round again.
+          const fresh = matching.filter(f => !this.recent.includes(f.identifier) &&
+            !$queue.get().some(t => t.identifier === f.identifier && t.filename === f.filename));
+          const pool = fresh.length ? fresh : matching.filter(f => f.identifier !== $currentTrack.get()?.identifier);
+          for (const f of this.shuffle(pool.length ? pool : matching)) enqueue(favouriteToTrack(f));
+        } else if (isAntarctica(location)) {
           const data = await this.json<{items: Track[]}>('api/penguin-radio', signal);
           for (const track of this.shuffle(data.items)) enqueue({...track, filename: track.filename || ''});
         } else {
@@ -331,15 +609,36 @@ export class AudioManager {
           if (era) params.set('era', era);
           if (location) params.set('location', location);
           if (genre) params.set('genre', genre);
-          const excluded = [...new Set([...this.recent, ...$queue.get().map(t => t.identifier)])];
+          // Steer away from repeats, remembered between visits: broadcasts heard lately aren't sent again
+          // while there's anything else, and stations heard lately (or already queued) go to the back.
+          const recentPlays = $recentPlays.get();
+          const excluded = [...new Set([...this.recent, ...$queue.get().map(t => t.identifier), ...this.unplayable, ...recentPlays.slice(0, 120).map(p => p.id)])];
           if (excluded.length) params.set('exclude', excluded.join(','));
+          const heard = [...new Set([...$queue.get().map(t => t.station), ...recentPlays.map(p => p.station)]
+            .filter((s): s is string => Boolean(s)))].slice(0, 40);
+          if (heard.length) params.set('heard', heard.join('|'));
           const data = await this.json<{items: ArchiveItem[]}>(`api/search?${params}`, signal);
+          offered = data.items.length;
           const items = this.shuffle(data.items).slice(0, 12);
+          tried = items.length;
           // Only four metadata requests at a time. Enqueue each as it arrives,
           // so the first recording doesn't wait for the slowest archive item.
           const consume = async () => {
             while (items.length && active()) {
               const item = items.shift()!;
+              if (item.audioUrl) {
+                // HLS streams (Radio Rurale de Kayes) play only where the browser has HLS built in
+                // (Safari, recent Chrome); elsewhere they're left out rather than failing.
+                if (/\.m3u8($|\?)/i.test(item.audioUrl) && !this.audio.canPlayType('application/vnd.apple.mpegurl')) continue;
+                // Outside archive.org: the search result already has everything needed to play.
+                enqueue({
+                  identifier: item.identifier, title: item.title, creator: item.station, date: item.date,
+                  filename: 'external', audioUrl: item.audioUrl,
+                  duration: item.seconds ? String(item.seconds) : undefined,
+                  station: item.station, regions: item.regions, genres: item.genres,
+                });
+                continue;
+              }
               try {
                 // The API has already matched the era using each station's real broadcast dates,
                 // and drops files too short to be whole broadcasts.
@@ -350,10 +649,15 @@ export class AudioManager {
                 const mp3 = files.filter(f => /\.mp3$/i.test(f.name));
                 const candidates = mp3.length ? mp3 : files;
                 const file = candidates[Math.floor(Math.random() * candidates.length)];
+                if (!file) {
+                  this.unplayable.add(item.identifier);
+                  noBroadcast++;
+                }
                 if (file) enqueue({
                   identifier: item.identifier, title: meta.title || item.title,
                   creator: meta.creator || item.creator, date: item.date,
                   filename: file.name, duration: file.duration,
+                  station: item.station, regions: item.regions, genres: item.genres,
                 });
               } catch (error) {
                 if (active()) console.warn(`Recording unavailable: ${item.identifier}`, error);
@@ -362,23 +666,35 @@ export class AudioManager {
           };
           await Promise.all(Array.from({length: Math.min(4, items.length)}, consume));
         }
+        const nothingWhole = tried > 0 && noBroadcast === tried;
+        if (active() && this.waitingForTrack && offered > 0 && !nothingWhole) throw new Error('None of the recordings offered would play');
         if (active() && this.waitingForTrack) {
           this.waitingForTrack = false;
           this.wanted = false;
+          this.releaseSession();
           setLoading(false);
-          setPlaybackError(isAntarctica(location)
+          setPlaybackError($mode.get() === 'favourites'
+            ? ($favourites.get().length ? 'No favourites under these dials.' : 'No favourites yet. Heart a broadcast on the radio tab.')
+            : isAntarctica(location)
             ? 'Penguin Radio is unavailable. Please try again later.'
             : 'No recordings match. Try another era, region, or genre.');
         }
       } catch (error) {
         if (!active()) return;
+        // archive.org has slow spells: keep tuning and try again, as long as the radio is on and playing.
+        if (this.waitingForTrack && (!isAntarctica(location) || attempt < PENGUIN_RETRIES)) {
+          await new Promise(r => setTimeout(r, retryDelay(attempt)));
+          if (!active() || !this.waitingForTrack) return;
+          this.fetching = null;
+          await this.fetchMoreTracks(attempt + 1);
+          return;
+        }
         if (this.waitingForTrack) {
           this.waitingForTrack = false;
           this.wanted = false;
+          this.releaseSession();
           setLoading(false);
-          setPlaybackError(isAntarctica(location)
-            ? 'Penguin Radio is unavailable. Please try again later.'
-            : 'Could not reach the archive. Press play to retry.');
+          setPlaybackError('Penguin Radio is unavailable. Please try again later.');
         }
       } finally {
         if (active()) this.fetching = null;
@@ -404,6 +720,13 @@ export class AudioManager {
   async skip() {
     this.unlock();
     this.consecutiveErrors = 0;
+    if ($isPlaying.get() && $currentTrack.get()) {
+      // Let the station fade into static first, unless something else happens meanwhile.
+      const playback = this.playback;
+      const generation = this.generation;
+      await this.tuneOut();
+      if (playback !== this.playback || generation !== this.generation || !$isPoweredOn.get()) return;
+    }
     await this.playNext();
   }
   async start() {
