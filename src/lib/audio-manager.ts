@@ -387,25 +387,6 @@ export class AudioManager {
     }
   }
 
-  /** Back to full, clear sound (resuming a broadcast that was fading away). */
-  private openTuner() {
-    this.tunedOut = false;
-    const context = this.audioContext;
-    if (!context || !this.tuner) return;
-    const steps = 8;
-    const gain = new Float32Array(steps);
-    const frequency = new Float32Array(steps);
-    const level = Math.max(0, Math.min(1, this.tuner.gain.gain.value));
-    const from = Math.max(20, Math.min(context.sampleRate / 2, this.tuner.filter.frequency.value));
-    for (let i = 0; i < steps; i++) {
-      const t = i / (steps - 1);
-      gain[i] = level + (1 - level) * t;
-      frequency[i] = from * (context.sampleRate / 2 / from) ** t;
-    }
-    this.shapeTuner(gain, frequency, 0.15);
-  }
-
-  /** The station comes in out of the static, over a second or two, never quite the same way twice. */
   /** Hold the recording silent until it tunes in. */
   private muteTuner() {
     const context = this.audioContext;
@@ -419,6 +400,7 @@ export class AudioManager {
     }
   }
 
+  /** The station comes in out of the static, over a second or two, never quite the same way twice. */
   private tuneIn() {
     const seconds = 1 + Math.random() * 1.2;
     getTuningSound().tuneIn(seconds);
@@ -528,7 +510,15 @@ export class AudioManager {
     this.wanted = true;
     clearPlaybackError();
     if (!$currentTrack.get()) return this.playNext();
-    this.openTuner();
+    // Carry on with the same broadcast, but tune in from static as every broadcast does: what was
+    // left in hand before the pause (often all that's left of a connection gone stale) plays
+    // silently under the static, and the broadcast is only heard once it's really flowing again.
+    this.tunedOut = false;
+    this.tuneInPending = true;
+    this.confirming = null;
+    this.tuneInUntil = 0;
+    this.muteTuner();
+    if ($volume.get() > 0) getTuningSound().start();
     const token = ++this.playback;
     setLoading(true);
     this.armLoadTimeout(token);

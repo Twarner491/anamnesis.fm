@@ -591,3 +591,22 @@ it('goes back under the static if it stalls just as it tunes in, and tunes in ag
   audio.currentTime += 0.6; audio.dispatchEvent(new Event('timeupdate'));
   expect(player.$isLoading.get()).toBe(false);
 });
+
+it('after a pause, carries on from static: the scrap left in hand is never heard on its own', async () => {
+  queue.addToQueue([track('a')]);
+  await manager.toggle();
+  manager.pause();
+  const audio = FakeAudio.instance;
+  const src = audio.src;
+  // A long pause: the connection has gone stale, with only a moment of sound left in hand.
+  audio.readyState = 2; audio.bufferedSeconds = 0.2;
+  await manager.toggle();
+  expect(audio.src).toBe(src);                  // the same broadcast, where it was
+  expect(player.$isLoading.get()).toBe(true);   // still under the static, not heard yet
+  audio.currentTime += 0.2; audio.dispatchEvent(new Event('timeupdate'));
+  expect(player.$isLoading.get()).toBe(true);
+  audio.readyState = 4; audio.bufferedSeconds = 6;
+  audio.currentTime += 0.4; audio.dispatchEvent(new Event('timeupdate'));
+  expect(player.$isLoading.get()).toBe(false);  // flowing again: now it tunes in
+  expect(player.$isPlaying.get()).toBe(true);
+});
