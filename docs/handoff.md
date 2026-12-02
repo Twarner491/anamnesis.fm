@@ -62,3 +62,12 @@ Not finished: the full dial sweep. My sweep got this connection rate-limited by 
 - Double-clicking a launcher while the app is keeping the radio running just switches the app to that radio (`defaults … url`) and opens it.
 - The page retries every 3 seconds until the radio answers, so it's never left blank after logging in.
 - Right-click the icon → "Keep the radio running" turns all of this off (setting `keepRunning`). The build script stores the project folder (`project`) and Node's PATH (`path`).
+
+## Only offering what will play (2 Dec 2026)
+
+- `shared/playable.ts` is the one test of "is this a whole, playable broadcast": a file of 20+ minutes, or a broadcast stored in numbered parts that add up to 20+ minutes (played back to back as one), not taken down. "Access-restricted" items still stream in full, so that flag is ignored.
+- The station index (`npm run stations:index`) now counts only playable recordings: every one where a dial position has 20 or fewer, otherwise a random sample of 8 (up to 32 when the first 8 find nothing, since some stations are mostly short clips). Checks are kept a month in `node_modules/.cache/anamnesis-playable.json`, so re-runs are quick. Stations that came out empty: The Joy Boys (now video only), KBS Kyoto and Mutante Radio (no audio files).
+- Stations whose recordings each carry their own genre (Radio Rurale de Kayes) are counted per genre, so a talk programme never lights up the folk dial.
+- The player never plays a broadcast that doesn't fit the dials as they are now, looks a few more times when a search turns up only clips, and only then says there's nothing here.
+- When archive.org is slow, a search that misses the 7-second answer keeps going in the background (`ctx.waitUntil`) and is saved; the player's next try asks for the same page and gets it at once.
+- Checking every dial position: `scripts/offered-combos.ts` lists all the positions the dials offer; each was searched on the running radio and its first playable broadcast stream-tested. Do this gently (one or two at a time): archive.org throttles heavy use.

@@ -282,10 +282,23 @@ it('stops tuning when the only recordings under the dials have no whole broadcas
     if (String(url).includes('metadata')) return response({audioFiles: []}); // only short pieces
     return response({items: [track('songs-only')]});
   });
-  await manager.toggle();
-  await vi.advanceTimersByTimeAsync(0);
+  void manager.toggle();
+  await vi.advanceTimersByTimeAsync(30000); // a few more searches first, in case the next finds one
   expect(player.$isLoading.get()).toBe(false);
   expect(player.$playbackError.get()).toMatch(/No recordings match/);
+});
+
+it('keeps looking when a search turns up only clips, and plays the whole broadcast the next one finds', async () => {
+  let searches = 0;
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (String(url).includes('metadata/clip')) return response({audioFiles: []});
+    if (String(url).includes('metadata')) return response({audioFiles: [{name: 'show.mp3', duration: '1800'}]});
+    return response({items: [track(++searches === 1 ? 'clip' : 'whole-show')]});
+  });
+  void manager.toggle();
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(player.$currentTrack.get()?.identifier).toBe('whole-show');
+  expect(player.$playbackError.get()).toBeNull();
 });
 
 it('plays a broadcast stored in parts one after another, as one broadcast', async () => {
@@ -306,6 +319,17 @@ it('plays a broadcast stored in parts one after another, as one broadcast', asyn
   expect(player.$currentTrack.get()?.identifier).toBe('jazz-fest');
   expect(FakeAudio.instance.src).toContain('02-Autumn%20Leaves.mp3');
   expect(player.$isLoading.get()).toBe(false);
+});
+
+it('never plays a broadcast that does not fit the dials, even one already queued', async () => {
+  filters.$location.set('South America');
+  filters.$era.set('1990-1999');
+  const nyc = {...track('forty-deuce'), date: '2009', regions: ['north-america'], station: 'East Village Radio'};
+  const brazil = {...track('voz-do-brasil'), date: '1995', regions: ['south-america']};
+  expect(manager.fitsDials(nyc)).toBe(false);
+  expect(manager.fitsDials(brazil)).toBe(true);
+  expect(manager.fitsDials({...brazil, date: '2009'})).toBe(false);
+  expect(manager.fitsDials({...brazil, date: undefined})).toBe(true);
 });
 
 it('keeps tuning through a failed archive search and plays once it answers', async () => {

@@ -9,6 +9,7 @@ import { $mode, $favourites, matchFavourites, favouriteToTrack, type Favourite }
 import { apiUrl } from './config';
 import { isAntarctica, LOCATIONS } from './constants';
 import { getTuningSound } from './tuning-sound';
+import { parseEra } from '../../shared/stations';
 import type { Track, ArchiveItem, ArchiveMetadata } from '../types';
 
 /** One second of silent 8 kHz audio, looped to keep the audio session open between broadcasts. */
@@ -98,6 +99,8 @@ export function tuneInCurves(seconds: number, nyquist: number, random: () => num
 }
 // Wait this long (ms) before each retry of a failed archive search, while still tuning.
 // archive.org has slow spells: the radio keeps tuning (static on) and asks again, a little later each time.
+/** Searches that find only clips before the radio says there's nothing to play here */
+const CLIPS_ONLY_TRIES = 3;
 const SEARCH_RETRIES = [1500, 4000, 8000, 15000, 20000];
 const retryDelay = (attempt: number) => SEARCH_RETRIES[Math.min(attempt, SEARCH_RETRIES.length - 1)];
 // Penguin Radio is one outside playlist: if it's down, say so rather than tune forever.
@@ -129,6 +132,8 @@ export class AudioManager {
   private part = 0;
   /** Moving on to the next part: no tuning sound, it's the same broadcast */
   private changingPart = false;
+  /** Searches under these dials that turned up only clips, no whole broadcast */
+  private clipsOnly = 0;
   private tuneInPending = false;
   /** This broadcast has started fading back into static (it's ending, or being skipped). */
   private tunedOut = false;
@@ -408,6 +413,7 @@ export class AudioManager {
 
   private filtersChanged() {
     this.invalidate();
+    this.clipsOnly = 0;
     this.consecutiveErrors = 0;
     this.recent = [];
     clearPlaybackError();
@@ -506,6 +512,19 @@ export class AudioManager {
     }
   }
 
+  /** Whether a broadcast belongs under the dials as they are now (unknown details aren't held against it). */
+  fitsDials(track: Track): boolean {
+    if (track.isPenguinRadio || track.soundcloudId) return true;
+    const range = parseEra($era.get());
+    const year = Number(String(track.date ?? '').slice(0, 4));
+    if (range && year && (year < range[0] || year > range[1])) return false;
+    const region = LOCATIONS.find(l => l.query === $location.get())?.id;
+    if (region && region !== 'all' && track.regions?.length && !track.regions.includes(region)) return false;
+    const genre = $genre.get();
+    if (genre && track.genres?.length && !track.genres.includes(genre)) return false;
+    return true;
+  }
+
   private source(track: Track, filename: string): string {
     return track.soundcloudId
       ? apiUrl(`api/soundcloud-stream/${track.soundcloudId}`)
@@ -568,7 +587,9 @@ export class AudioManager {
     clearTimeout(this.retuneTimer);
     this.wanted = true;
     this.waitingForTrack = false;
-    const next = skipToNext();
+    // Last check: never play something that doesn't fit the dials as they are now.
+    let next = skipToNext();
+    while (next && !this.fitsDials(next)) next = skipToNext();
     if (next) {
       const playing = this.play(next);
       if ($queue.get().length < 3) void this.fetchMoreTracks();
@@ -707,7 +728,9 @@ export class AudioManager {
           };
           await Promise.all(Array.from({length: Math.min(4, items.length)}, consume));
         }
-        const nothingWhole = tried > 0 && noBroadcast === tried;
+        // Some stations are mostly short clips: a few more searches usually find a whole broadcast,
+        // and only after that is it really "nothing here".
+        const nothingWhole = tried > 0 && noBroadcast === tried && ++this.clipsOnly >= CLIPS_ONLY_TRIES;
         if (active() && this.waitingForTrack && offered > 0 && !nothingWhole) throw new Error('None of the recordings offered would play');
         if (active() && this.waitingForTrack) {
           this.waitingForTrack = false;
@@ -783,3 +806,7 @@ export function getAudioManager(): AudioManager {
   if (typeof window === 'undefined') throw new Error('AudioManager requires a browser');
   return audioManagerInstance ??= new AudioManager();
 }
+
+// While developing: when this file changes, reload the page rather than swapping it in under a
+// playing radio (which could leave an old player running beside the new one).
+import.meta.hot?.decline();
