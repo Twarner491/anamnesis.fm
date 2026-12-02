@@ -74,6 +74,30 @@ export function removeFavourite(track: {identifier: string; filename: string}) {
   $favourites.set($favourites.get().filter(f => keyOf(f) !== key));
 }
 
+/** Favourites as text, to carry them to another browser or the menu bar radio (each keeps its own). */
+const CODE_LABEL = 'anamnesis.fm favourites: ';
+export function favouritesCode(list = $favourites.get()): string {
+  return CODE_LABEL + JSON.stringify(list);
+}
+
+/** Add favourites from a copied code. Returns how many were new; throws if the text isn't a favourites code. */
+export function addFavourites(text: string): number {
+  const json = text.trim().replace(/^anamnesis\.fm favourites:\s*/i, '');
+  let parsed: unknown;
+  try { parsed = JSON.parse(json); } catch { throw new Error('not a favourites code'); }
+  if (!Array.isArray(parsed)) throw new Error('not a favourites code');
+  const incoming = parsed.filter((f): f is Favourite =>
+    !!f && typeof f.identifier === 'string' && typeof f.filename === 'string' && typeof f.title === 'string');
+  if (parsed.length && !incoming.length) throw new Error('not a favourites code');
+  const have = new Set($favourites.get().map(keyOf));
+  const fresh = incoming.filter(f => !have.has(keyOf(f)) && have.add(keyOf(f)))
+    .map(f => ({...f, regions: f.regions ?? [], genres: f.genres ?? []}));
+  if (fresh.length) {
+    $favourites.set([...$favourites.get(), ...fresh].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0)));
+  }
+  return fresh.length;
+}
+
 export function setMode(mode: 'radio' | 'favourites') {
   $mode.set(mode);
 }

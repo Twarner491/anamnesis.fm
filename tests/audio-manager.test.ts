@@ -248,6 +248,17 @@ describe('favourites', () => {
     expect(favs.$favourites.get()).toEqual([]);
   });
 
+  it('carries favourites to another radio as a code, adding only the ones it lacks', () => {
+    favs.$favourites.set([fav('a', {savedAt: 2}), fav('b', {savedAt: 1})] as never);
+    const code = favs.favouritesCode();
+    favs.$favourites.set([fav('b', {savedAt: 1})] as never); // the other radio already has b
+    expect(favs.addFavourites(code)).toBe(1);
+    expect(favs.$favourites.get().map(f => f.identifier)).toEqual(['a', 'b']);
+    expect(favs.addFavourites(code)).toBe(0);
+    expect(() => favs.addFavourites('hello')).toThrow();
+    favs.$favourites.set([]);
+  });
+
   it('finds favourites by dials and by search text', () => {
     favs.$favourites.set([fav('a', {station: 'Kiss FM'}), fav('b', {regions: ['north-america'], genres: ['rock'], date: '1977'}), fav('c', {date: undefined})] as never);
     expect(favs.matchFavourites('1990-1999', 'Europe', 'hiphop').map(f => f.identifier)).toEqual(['a']);

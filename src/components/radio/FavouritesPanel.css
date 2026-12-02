@@ -163,3 +163,72 @@
   width: 13px;
   height: 13px;
 }
+
+/* Carrying favourites between browsers and the menu bar radio */
+.favourites-transfer {
+  border-top: 1px solid var(--color-display-text-dim);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.favourites-transfer-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.favourites-transfer button {
+  background: transparent;
+  border: 1px solid var(--color-display-text-dim);
+  border-radius: 2px;
+  color: var(--color-display-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.favourites-transfer button:hover:not(:disabled) {
+  border-color: var(--color-display-text);
+  text-shadow: 0 0 6px rgba(51, 255, 102, 0.5);
+}
+
+.favourites-transfer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.favourites-transfer-note {
+  font-size: 12px;
+  color: var(--color-display-text-dim);
+}
+
+.favourites-transfer textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 56px;
+  margin-top: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--color-display-text-dim);
+  color: var(--color-display-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  resize: vertical;
+}
+
+.favourites-transfer-paste {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.favourites-transfer-paste textarea {
+  flex: 1;
+}
+
+.favourites-transfer-paste button {
+  margin-top: 6px;
+}
