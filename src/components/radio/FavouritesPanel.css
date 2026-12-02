@@ -232,3 +232,9 @@
 .favourites-transfer-paste button {
   margin-top: 6px;
 }
+
+.favourites-filter-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-display-text-dim);
+}

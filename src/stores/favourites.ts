@@ -98,6 +98,36 @@ export function addFavourites(text: string): number {
   return fresh.length;
 }
 
+/**
+ * A favourites inbox: public/favourites-inbox.json (kept out of git), a list of favourites that someone
+ * working on the radio can drop in for you. Each is added once; one you later remove doesn't come back.
+ */
+const $inboxDone = persistentAtom<string[]>('radio:inbox-done', [], {
+  encode: JSON.stringify,
+  decode: (value) => {
+    try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+  },
+});
+
+export async function checkFavouritesInbox(): Promise<number> {
+  let list: unknown;
+  try {
+    const response = await fetch(`/favourites-inbox.json?t=${Date.now()}`, {cache: 'no-store'});
+    if (!response.ok) return 0;
+    list = await response.json();
+  } catch {
+    return 0;
+  }
+  if (!Array.isArray(list)) return 0;
+  const done = new Set($inboxDone.get());
+  const fresh = list.filter(f => f && typeof f.identifier === 'string' && typeof f.filename === 'string' && !done.has(keyOf(f)));
+  if (!fresh.length) return 0;
+  let added = 0;
+  try { added = addFavourites(JSON.stringify(fresh)); } catch { return 0; }
+  $inboxDone.set([...done, ...fresh.map(keyOf)]);
+  return added;
+}
+
 export function setMode(mode: 'radio' | 'favourites') {
   $mode.set(mode);
 }

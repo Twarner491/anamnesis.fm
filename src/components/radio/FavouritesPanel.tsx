@@ -101,10 +101,15 @@ export function FavouritesPanel() {
           aria-label="Search favourites by title, station or year"
           spellCheck={false}
         />
-        <span className="favourites-count">
-          {shown.length}/{filtered ? underDials.length : favourites.length}
+        <span className="favourites-count" title="Shown / all favourites">
+          {shown.length}/{favourites.length}
         </span>
       </div>
+      {filtered && underDials.length < favourites.length && underDials.length > 0 && (
+        <p className="favourites-filter-note">
+          Showing the {underDials.length} of {favourites.length} that fit the dials. Turn them to ALL to see every favourite.
+        </p>
+      )}
 
       {favourites.length === 0 ? (
         <p className="favourites-empty">

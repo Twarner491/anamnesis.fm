@@ -259,6 +259,18 @@ describe('favourites', () => {
     favs.$favourites.set([]);
   });
 
+  it('adds favourites dropped in the inbox once, and not again after they are removed', async () => {
+    favs.$favourites.set([]);
+    vi.mocked(fetch).mockImplementation(async () => response([fav('wake-up-1994')]));
+    expect(await favs.checkFavouritesInbox()).toBe(1);
+    expect(favs.$favourites.get().map(f => f.identifier)).toEqual(['wake-up-1994']);
+    favs.removeFavourite(fav('wake-up-1994'));
+    expect(await favs.checkFavouritesInbox()).toBe(0);
+    expect(favs.$favourites.get()).toEqual([]);
+    vi.mocked(fetch).mockImplementation(async () => new Response('', {status: 404}));
+    expect(await favs.checkFavouritesInbox()).toBe(0);
+  });
+
   it('finds favourites by dials and by search text', () => {
     favs.$favourites.set([fav('a', {station: 'Kiss FM'}), fav('b', {regions: ['north-america'], genres: ['rock'], date: '1977'}), fav('c', {date: undefined})] as never);
     expect(favs.matchFavourites('1990-1999', 'Europe', 'hiphop').map(f => f.identifier)).toEqual(['a']);
