@@ -280,12 +280,19 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
   let result: Awaited<ReturnType<typeof fetchPage>>;
   try {
     const slow = slowPage.get(query);
-    const page = slow && Date.now() - slow.at < SLOW_PAGE_MS && slow.page <= pages ? slow.page : 1 + Math.floor(Math.random() * pages);
-    slowPage.set(query, {page, at: Date.now()});
+    const retry = !!slow && Date.now() - slow.at < SLOW_PAGE_MS && slow.page <= pages;
+    const page = retry ? slow!.page : 1 + Math.floor(Math.random() * pages);
     const answer = fetchPage(page);
-    keepGoing(answer.then(() => slowPage.delete(query), () => {}));
-    result = await answer;
-    slowPage.delete(query);
+    // Finishes (and is saved) even after this answer has gone…
+    keepGoing(answer.catch(() => {}));
+    // …and if it misses the answer, the next try asks for this same page.
+    const missed = setTimeout(() => slowPage.set(query, {page, at: Date.now()}), HARD_DEADLINE_MS - 500);
+    try {
+      result = await answer;
+    } finally {
+      clearTimeout(missed);
+    }
+    if (retry) slowPage.delete(query);
     lastAnswer.set(query, result);
   } catch (error) {
     // That page didn't come back: use the last page this station did answer with, if there is one.
