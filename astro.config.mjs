@@ -15,7 +15,7 @@ export default defineConfig({
       proxy: {
         // Proxy API requests to local Cloudflare Worker during development
         '/api': {
-          target: 'http://localhost:8787',
+          target: `http://localhost:${process.env.API_PORT || 8787}`,
           changeOrigin: true,
         },
       },

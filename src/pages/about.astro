@@ -1,5 +1,30 @@
 ---
 import RadioLayout from '../layouts/RadioLayout.astro';
+import { STATIONS } from '../../shared/stations';
+
+// Stations from outside archive.org, and where their recordings come from.
+const LIST_SOURCES: Record<string, string> = {
+  kayes: 'UCLA Library (Modern Endangered Archives Program)',
+  mtia: 'Voice of America',
+};
+const FEED_HOSTS: Record<string, string> = {
+  'ivoox.com': 'iVoox',
+  'iono.fm': 'iono.fm',
+  'omnycontent.com': 'Kan, via Omny Studio',
+  'rtve.es': 'RTVE',
+  'anchor.fm': 'Spotify for Creators',
+};
+const otherSources = STATIONS.flatMap(station => {
+  const source = station.source;
+  if (!source) return [];
+  let from = '';
+  if (source.kind === 'list') from = LIST_SOURCES[source.list] ?? '';
+  else {
+    const host = new URL(source.feed).hostname.replace(/^(www|feeds|rss)\./, '');
+    from = Object.entries(FEED_HOSTS).find(([domain]) => host.endsWith(domain))?.[1] ?? host;
+  }
+  return [{ name: station.name, from }];
+});
 ---
 
 <RadioLayout title="about | anamnesis.fm">
@@ -15,11 +40,23 @@ import RadioLayout from '../layouts/RadioLayout.astro';
         </div>
 
         <p class="description">
-          Tune into any era. This radio aggregates true radio broadcasts from
+          Tune into any era. This radio plays whole broadcasts from real stations, mostly from
           <a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>
           collections — old time radio dramas, hip-hop mix shows, international stations,
-          and independent radio archives from around the world.
+          and independent radio archives from around the world — with some from other archives
+          and broadcasters.
         </p>
+
+        {otherSources.length > 0 && (
+          <details class="sources">
+            <summary>Other sources ({otherSources.length})</summary>
+            <ul>
+              {otherSources.map(s => (
+                <li><span class="source-name">{s.name}</span>{s.from && <span class="source-from"> · {s.from}</span>}</li>
+              ))}
+            </ul>
+          </details>
+        )}
 
         <a href="/" class="listen-button">
           <span class="button-text">Listen in</span>
@@ -157,6 +194,61 @@ import RadioLayout from '../layouts/RadioLayout.astro';
 
   .description a:hover {
     color: var(--color-metal-shine);
+  }
+
+  /* Other sources: a dropdown under the description */
+  .sources {
+    width: 100%;
+    font-family: var(--font-label);
+    font-size: 11px;
+    color: var(--color-metal-highlight);
+  }
+
+  .sources summary {
+    cursor: pointer;
+    text-align: center;
+    color: var(--color-text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 10px;
+    list-style: none;
+  }
+
+  .sources summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sources summary::after {
+    content: ' ▾';
+  }
+
+  .sources[open] summary::after {
+    content: ' ▴';
+  }
+
+  .sources summary:hover {
+    color: var(--color-metal-shine);
+  }
+
+  .sources ul {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    background: var(--color-display-bg);
+    border: 2px solid var(--color-metal-dark);
+    border-radius: 2px;
+    max-height: 220px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+
+  .source-name {
+    color: var(--color-display-text);
+  }
+
+  .source-from {
+    color: var(--color-display-text-dim);
+    filter: brightness(1.8);
   }
 
   /* Button styled like radio controls */

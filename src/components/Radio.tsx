@@ -9,11 +9,24 @@ import { TimelineDial } from './controls/TimelineDial';
 import { FilterDial } from './controls/FilterDial';
 import { ControlButtons } from './controls/ControlButtons';
 import { ListenerCount } from './ListenerCount';
+import { FavouritesPanel } from './radio/FavouritesPanel';
+import { checkFavouritesInbox } from '../stores/favourites';
 import './Radio.css';
 
 export function Radio() {
   useEffect(() => {
     if ($queue.get().length < 3) void getAudioManager().fetchMoreTracks();
+  }, []);
+  // Pick up favourites dropped into the inbox, now and whenever the radio is brought back into view.
+  useEffect(() => {
+    const check = () => { if (document.visibilityState === 'visible') void checkFavouritesInbox(); };
+    check();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, []);
   return (
     <div className="radio">
@@ -51,6 +64,9 @@ export function Radio() {
       <div className="radio-timeline">
         <TimelineDial />
       </div>
+
+      {/* Hearted broadcasts: a list that opens under the timeline */}
+      <FavouritesPanel />
     </div>
   );
 }

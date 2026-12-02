@@ -88,19 +88,21 @@ class AnamnesisAPI:
             print(f"Search error: {e}")
             return []
 
-    def get_metadata(self, identifier: str) -> Optional[dict]:
+    def get_metadata(self, identifier: str, short: bool = False) -> Optional[dict]:
         """
         Get full metadata for an archive.org item
 
         Args:
             identifier: Archive.org item identifier
+            short: the station allows complete episodes under 20 minutes
 
         Returns:
             Metadata dict with audioFiles, or None on error
         """
         try:
             url = f"{self.base_url}/api/metadata/{identifier}"
-            response = self.session.get(url, timeout=Timing.API_TIMEOUT_S)
+            params = {"short": "1"} if short else None
+            response = self.session.get(url, params=params, timeout=Timing.API_TIMEOUT_S)
             response.raise_for_status()
 
             data = response.json()
@@ -198,7 +200,7 @@ if __name__ == "__main__":
     api = AnamnesisAPI()
 
     print("Testing search...")
-    items = api.search(era="1940-1949", genre="jazz")
+    items = api.search(era="1940-1949", genre="jazz-soul")
     if items:
         print(f"Found {len(items)} items")
         item = items[0]

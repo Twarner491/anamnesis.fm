@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
-    "check": "astro check && tsc -p worker/tsconfig.json"
+    "check": "astro check && tsc -p worker/tsconfig.json",
+    "stations:index": "node --experimental-strip-types --no-warnings scripts/build-station-index.ts"
   },
   "dependencies": {
     "@astrojs/react": "^7.0.1",

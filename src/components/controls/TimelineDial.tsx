@@ -1,13 +1,21 @@
 import { useStore } from '@nanostores/react';
-import { $era, setEra } from '../../stores/filters';
-import { $isPoweredOn } from '../../stores/player';
-import { ERA_RANGES, FM_RANGE } from '../../lib/constants';
+import { $era, $location, $genre, setEra } from '../../stores/filters';
+import { isAvailable } from '../../lib/availability';
+import { $isPoweredOn, $currentTrack, $isPlaying, $isLoading } from '../../stores/player';
+import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import './TimelineDial.css';
 
 export function TimelineDial() {
   const currentEra = useStore($era);
+  const location = useStore($location);
+  const genre = useStore($genre);
+  // Eras with too few stations for the current region and genre are greyed out and skipped.
+  const availableEras = ERA_RANGES.filter((era) => isAvailable(era.query, location, genre));
   const isPoweredOn = useStore($isPoweredOn);
+  const currentTrack = useStore($currentTrack);
+  const isPlaying = useStore($isPlaying);
+  const isLoading = useStore($isLoading);
   const sliderRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -45,11 +53,11 @@ export function TimelineDial() {
     // Convert position (0-100) to rotation (0-180)
     const rotation = (pos / 100) * 180;
 
-    // Find closest era
-    let closest = ERA_RANGES[0];
+    // Find closest available era
+    let closest = availableEras[0] || ERA_RANGES[0];
     let minDiff = Infinity;
 
-    for (const era of ERA_RANGES) {
+    for (const era of availableEras) {
       const diff = Math.abs(era.position - rotation);
       if (diff < minDiff) {
         minDiff = diff;
@@ -58,7 +66,7 @@ export function TimelineDial() {
     }
 
     return closest;
-  }, []);
+  }, [availableEras]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!isPoweredOn) return; // Disable when powered off
@@ -103,6 +111,7 @@ export function TimelineDial() {
   // Click on era marker to jump to it
   const handleEraClick = (era: typeof ERA_RANGES[number]) => {
     if (!isPoweredOn) return; // Disable when powered off
+    if (!availableEras.includes(era)) return;
     const newPosition = (era.position / 180) * 100;
     setPosition(newPosition);
     latestPositionRef.current = newPosition;
@@ -111,7 +120,9 @@ export function TimelineDial() {
   };
 
   // Calculate displayed frequency
-  const frequency = (FM_RANGE.min + (position / 100) * (FM_RANGE.max - FM_RANGE.min)).toFixed(1);
+  // Once a broadcast is playing, the readout shows its year (1946 → 46 MHz), as on the display.
+  const frequency = (isMounted && isPoweredOn && isPlaying && !isLoading && yearFrequency(currentTrack?.date))
+    || (FM_RANGE.min + (position / 100) * (FM_RANGE.max - FM_RANGE.min)).toFixed(1);
   const currentEraLabel = getEraFromPosition(position);
 
   return (
@@ -127,7 +138,9 @@ export function TimelineDial() {
           {ERA_RANGES.map((era) => (
             <button
               key={era.id}
-              className={`era-marker ${isMounted && era.query === currentEra ? 'active' : ''}`}
+              className={`era-marker ${isMounted && era.query === currentEra ? 'active' : ''} ${isMounted && !availableEras.includes(era) ? 'unavailable' : ''}`}
+              disabled={isMounted && !availableEras.includes(era)}
+              title={isMounted && !availableEras.includes(era) ? 'Not enough stations for this decade yet' : undefined}
               style={{
                 '--marker-position': `${(era.position / 180) * 100}%`,
               } as React.CSSProperties}
@@ -160,7 +173,7 @@ export function TimelineDial() {
             {ERA_RANGES.map((era) => (
               <div
                 key={era.id}
-                className={`track-tick ${isMounted && era.query === currentEra ? 'active' : ''}`}
+                className={`track-tick ${isMounted && era.query === currentEra ? 'active' : ''} ${isMounted && !availableEras.includes(era) ? 'unavailable' : ''}`}
                 style={{
                   '--tick-position': `${(era.position / 180) * 100}%`,
                 } as React.CSSProperties}

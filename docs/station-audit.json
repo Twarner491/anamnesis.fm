@@ -1,0 +1,914 @@
+[
+ {
+  "id": "oldtimeradio",
+  "size": "huge",
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1930s-1950s",
+  "dates": "year field mixed",
+  "action": "keep",
+  "note": "Umbrella OTR; mostly drama/comedy/news, some music (Grand Ole Opry, Bell Telephone Hour). Overlaps the OTR stations below."
+ },
+ {
+  "id": "suspenseradio",
+  "size": 85,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1940s-1950s",
+  "dates": "upload years (23 items say 2020)",
+  "action": "fix-era",
+  "note": "Suspense drama 1942-62"
+ },
+ {
+  "id": "fibbermcgee",
+  "size": 132,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1930s-1950s",
+  "dates": "2/132 have a year, and those are upload years; broadcast date is in the title",
+  "action": "fix-era",
+  "note": "Comedy"
+ },
+ {
+  "id": "abbottandcostelloradio",
+  "size": 66,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1940s",
+  "dates": "7/66 have a year",
+  "action": "fix-era",
+  "note": "Comedy"
+ },
+ {
+  "id": "armedforcesradioservice",
+  "size": 225,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy",
+   "news-talk"
+  ],
+  "decades": "1940s-1960s",
+  "dates": "5/225 have a year",
+  "action": "fix-region,fix-era",
+  "note": "US military radio: WWII shows, big band, Vietnam era. Was in N. America AND World"
+ },
+ {
+  "id": "bobandraytoaster",
+  "size": 195,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1950s-1980s",
+  "dates": "about half have a year",
+  "action": "keep",
+  "note": "Bob & Ray comedy"
+ },
+ {
+  "id": "joy-boys",
+  "size": 114,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1950s-1960s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Joy Boys comedy, WRC Washington"
+ },
+ {
+  "id": "OTRR_Certified_Lux_Radio_Theatre",
+  "size": "1 item",
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1930s-1950s",
+  "dates": "dated 2015 (upload)",
+  "action": "fix-era",
+  "note": "Lux Radio Theatre; currently only plays under '10s"
+ },
+ {
+  "id": "OrsonWelles_MercuryTheatre",
+  "size": "1 item",
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1930s",
+  "dates": "good (1938)",
+  "action": "keep",
+  "note": "Mercury Theatre on the Air"
+ },
+ {
+  "id": "OrsonWelles_CampbellPlayhouse",
+  "size": "1 item",
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1930s-1940s",
+  "dates": "good (1938)",
+  "action": "keep",
+  "note": "Campbell Playhouse"
+ },
+ {
+  "id": "radiobooks",
+  "size": "several hundred",
+  "region": "world",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1930s-2010s",
+  "dates": "mostly missing",
+  "action": "fix-region",
+  "note": "Radio drama adaptations from BBC, NBC, CBS and CBC. Was Europe only"
+ },
+ {
+  "id": "hiphopradioarchive",
+  "size": "500+",
+  "region": "world",
+  "genres": [
+   "hiphop"
+  ],
+  "decades": "1980s-2000s",
+  "dates": "good",
+  "action": "fix-region",
+  "note": "Hip-hop shows from NYC, LA, Philly, DC, London, Sydney, Amsterdam, Paris, Zagreb. Was N. America only; item subjects name the city, so region can be set per recording"
+ },
+ {
+  "id": "uprisingradio",
+  "size": "400+",
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Pacifica's political talk show 'Uprising'. WAS FILED AS HIP-HOP"
+ },
+ {
+  "id": "eastvillageradio-the-bobbito-garcia-radio-show",
+  "size": 26,
+  "region": "north-america",
+  "genres": [
+   "hiphop",
+   "jazz-soul"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Bobbito Garcia, hip-hop/funk/soul"
+ },
+ {
+  "id": "eastvillageradio-forty-deuce",
+  "size": 251,
+  "region": "north-america",
+  "genres": [
+   "jazz-soul",
+   "hiphop"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Funk, soul, hip-hop classics"
+ },
+ {
+  "id": "eastvillageradio",
+  "size": 5365,
+  "region": "north-america",
+  "genres": [],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "tag-by-show",
+  "note": "Parent of every EVR show (46+). Untagged, but show titles identify genre (Invisible Oranges = metal, Death By Audio = indie...)"
+ },
+ {
+  "id": "eastvillageradio-minimal-wave",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "electronic"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Electronic/minimal synth"
+ },
+ {
+  "id": "eastvillageradio-mystic-sound",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "reggae"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Roots reggae and dub. No genre currently; needs a REGGAE slot"
+ },
+ {
+  "id": "eastvillageradio-peer-pressure",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "rock"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Rock, punk, garage, soul"
+ },
+ {
+  "id": "eastvillageradio-the-holy-sh-t-sound-system",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "rock",
+   "electronic",
+   "reggae"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Minimal synth, NZ guitar pop, reggae, lo-fi noise"
+ },
+ {
+  "id": "eastvillageradio-jamaica-rock",
+  "size": 47,
+  "region": "north-america",
+  "genres": [
+   "reggae"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Queen Majesty's Jamaican music show. WAS FILED AS ROCK"
+ },
+ {
+  "id": "eastvillageradio-pop-goes-the-future",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "rock"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "New pop and indie rock"
+ },
+ {
+  "id": "eastvillageradio-the-ragged-phonograph-program",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "jazz-soul",
+   "country-blues"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Cylinder and 78 records: ragtime, early jazz, blues, vaudeville. Was FOLK"
+ },
+ {
+  "id": "eastvillageradio-radioingrid",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "rock"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Swedish indie-pop collective. WAS FILED AS ELECTRONIC"
+ },
+ {
+  "id": "eastvillageradio-black-and-blue-take-over",
+  "size": "?",
+  "region": "north-america",
+  "genres": [
+   "rock"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Hardcore punk. WAS FILED AS JAZZ AND COUNTRY/BLUES"
+ },
+ {
+  "id": "imus-in-the-morning",
+  "size": 1985,
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Daily Imus talk, 2010-11; repetitive"
+ },
+ {
+  "id": "Radio-BBC-Radio-5-Live",
+  "size": "150+",
+  "region": "europe",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "BBC 5 Live, Aug-Sep 2016 only"
+ },
+ {
+  "id": "pacifica_radio_archives_grammy_2013",
+  "size": 107,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1960s-1970s",
+  "dates": "20 items dated 2067-68 (bad data)",
+  "action": "fix-era",
+  "note": "Pacifica radio plays and sci-fi serials"
+ },
+ {
+  "id": "2600-off-the-hook",
+  "size": 538,
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "1980s-2000s",
+  "dates": "good",
+  "action": "keep",
+  "note": "WBAI hacker talk show"
+ },
+ {
+  "id": "alanwattarchive",
+  "size": "130+",
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Conspiracy-theory talks (chemtrails, Freemasonry). Your call whether it belongs"
+ },
+ {
+  "id": "crapfromthepast",
+  "size": 2034,
+  "region": "north-america",
+  "genres": [
+   "rock"
+  ],
+  "decades": "1990s-2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Music show of old pop hits with jokey hosting. WAS FILED AS TALK/COMEDY"
+ },
+ {
+  "id": "FM99_WNOR_Tommy_and_Rumble",
+  "size": 376,
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2000s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Rock-station morning talk, Norfolk VA"
+ },
+ {
+  "id": "uk-rave-mixtapes-1988-1993-complete",
+  "size": "1 item",
+  "region": "europe",
+  "genres": [
+   "electronic"
+  ],
+  "decades": "1980s-1990s",
+  "dates": "dated 2022 (upload)",
+  "action": "fix-era",
+  "note": "UK rave tapes; currently only under '20s"
+ },
+ {
+  "id": "death-is-not-the-end-london-pirate-radio-adverts-1984-1993-vol.-1",
+  "size": "1 item",
+  "region": "europe",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "1980s-1990s",
+  "dates": "dated 2021 (upload)",
+  "action": "drop",
+  "note": "London pirate-radio ADVERTS. WAS FILED AS ELECTRONIC Dropped: adverts, not whole broadcasts."
+ },
+ {
+  "id": "PirateYearsRadioShowWithPaulPeters",
+  "size": "1 item",
+  "region": "europe",
+  "genres": [
+   "rock"
+  ],
+  "decades": "2010s",
+  "dates": "good (2014)",
+  "action": "fix-genre",
+  "note": "Weekly show of pirate-era pop/rock. WAS FILED AS TALK"
+ },
+ {
+  "id": "EdMorenosTributeToTomPepperChairmanRadioInvictaAutum1964",
+  "size": "1 item",
+  "region": "europe",
+  "genres": [
+   "rock"
+  ],
+  "decades": "1960s",
+  "dates": "dated 2014 (upload)",
+  "action": "check-length",
+  "note": "1960s UK offshore pirate off-air clips; currently plays under '10s Probably clips; keep only if recordings are long continuous airchecks."
+ },
+ {
+  "id": "ShortwavePirateRadio",
+  "size": "1 item",
+  "region": "north-america",
+  "genres": [],
+  "decades": "1990s-2010s",
+  "dates": "dated 2009",
+  "action": "fix-region",
+  "note": "US shortwave pirates recorded in Florida. Was World"
+ },
+ {
+  "id": "shortwave-pirate-radio-studio-recordings",
+  "size": "1 item",
+  "region": "north-america",
+  "genres": [],
+  "decades": "1990s-2010s",
+  "dates": "dated 2023 (upload)",
+  "action": "fix-region,fix-era",
+  "note": "Shortwave pirate studio recordings. Was World"
+ },
+ {
+  "id": "radiofreecrockett",
+  "size": 1622,
+  "region": "north-america",
+  "genres": [
+   "jazz-soul",
+   "country-blues"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "good (2019-23)",
+  "action": "fix-genre",
+  "note": "Freeform: mostly jazz, blues, soul, funk; some Americana/rock. Was ROCK + COUNTRY/BLUES with no JAZZ. Good item subjects"
+ },
+ {
+  "id": "concertzender",
+  "size": 8940,
+  "region": "europe",
+  "genres": [
+   "classical",
+   "jazz-soul"
+  ],
+  "decades": "2010s",
+  "dates": "missing (date in identifier)",
+  "action": "filter",
+  "note": "Dutch Concertzender: early music, contemporary classical, jazz, world. ALSO holds junk (YouTube rips, sitemaps, NPO news, podcasts) - restrict to concertzender_* items"
+ },
+ {
+  "id": "radiotrinitatvella",
+  "size": 941,
+  "region": "europe",
+  "genres": [
+   "folk",
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "in titles",
+  "action": "fix-genre",
+  "note": "Barcelona community radio: sardana (Catalan folk) + local talk"
+ },
+ {
+  "id": "radiafm",
+  "size": 1048,
+  "region": "europe",
+  "genres": [],
+  "decades": "2000s-2010s",
+  "dates": "unchecked",
+  "action": "fix-genre",
+  "note": "Radia radio-art network: experimental sound art. WAS FILED AS ROCK No genre position: plays under ALL only."
+ },
+ {
+  "id": "radiovkarchive",
+  "size": 924,
+  "region": "europe",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Russian Radio VK shows"
+ },
+ {
+  "id": "radiowombat",
+  "size": 3182,
+  "region": "europe",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Florence radical/antifascist talk and history + some music shows"
+ },
+ {
+  "id": "johnsinclair-rfa",
+  "size": 2686,
+  "region": "europe",
+  "genres": [
+   "jazz-soul",
+   "country-blues"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "John Sinclair's Radio Free Amsterdam: blues, jazz, soul. WAS FILED AS ROCK"
+ },
+ {
+  "id": "osornoradio",
+  "size": 1520,
+  "region": "south-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Osorno, Chile: news and interviews"
+ },
+ {
+  "id": "lamosquitera",
+  "size": 8657,
+  "region": "south-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "in identifiers",
+  "action": "fix-genre",
+  "note": "Mendoza, Argentina community talk"
+ },
+ {
+  "id": "radiocaracasradio",
+  "size": 1096,
+  "region": "south-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "NONE (never plays with an era set)",
+  "action": "fix-genre,fix-era",
+  "note": "Venezuelan political talk"
+ },
+ {
+  "id": "lavoladoraradioarchive",
+  "size": 1841,
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "good",
+  "action": "fix-region",
+  "note": "La Voladora, Amecameca, MEXICO. WAS FILED AS SOUTH AMERICA"
+ },
+ {
+  "id": "psicotropicodelia",
+  "size": 48,
+  "region": "south-america",
+  "genres": [
+   "electronic"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "drop",
+  "note": "Brazilian netlabel ALBUMS, not radio broadcasts Dropped: albums/track catalogue, not radio."
+ },
+ {
+  "id": "cairopublicradio",
+  "size": "100+",
+  "region": "africa+middle-east",
+  "genres": [
+   "drama-comedy",
+   "news-talk"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "partial",
+  "action": "fix-region",
+  "note": "Egyptian Radio: radio plays, poetry, Quran, some music. Was Middle East AND Africa"
+ },
+ {
+  "id": "sraa-voice-of-kenya-circa-1975",
+  "size": "1 recording",
+  "region": "africa",
+  "genres": [],
+  "decades": "1970s",
+  "dates": "dated 2020 (upload)",
+  "action": "fix-era",
+  "note": "One shortwave capture"
+ },
+ {
+  "id": "modernghanaradiocenterrewind-2010-daasebreonhighliferadiolive",
+  "size": "1 item",
+  "region": "africa",
+  "genres": [],
+  "decades": "2010s",
+  "dates": "upload year",
+  "action": "keep",
+  "note": "Ghana highlife radio"
+ },
+ {
+  "id": "2ModernGhanaRadioCenteronlineAudioConverter.comHIGHLIFERADIOARCHIVESDAASEBRETIME",
+  "size": "1 item",
+  "region": "africa",
+  "genres": [],
+  "decades": "2010s",
+  "dates": "upload year",
+  "action": "keep",
+  "note": "Ghana highlife radio"
+ },
+ {
+  "id": "GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM",
+  "size": "1 item",
+  "region": "africa",
+  "genres": [],
+  "decades": "2010s",
+  "dates": "upload year",
+  "action": "keep",
+  "note": "NKWA FM community radio"
+ },
+ {
+  "id": "G.A.DABLEKUMAOPAMFORADIO",
+  "size": "1 item",
+  "region": "africa",
+  "genres": [],
+  "decades": "2010s",
+  "dates": "upload year",
+  "action": "keep",
+  "note": "Ghana radio music mix"
+ },
+ {
+  "id": "ujyaaloradio",
+  "size": 2568,
+  "region": "asia",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Ujyaalo 90 Network, Nepal: interviews"
+ },
+ {
+  "id": "hams-radio-japan",
+  "size": 700,
+  "region": "asia",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Japanese 'Ham's Radio' episode series"
+ },
+ {
+  "id": "radio-pakistan-general-overseas-svc-han",
+  "size": "1 item",
+  "region": "asia",
+  "genres": [],
+  "decades": "unknown",
+  "dates": "dated 2021 (upload)",
+  "action": "drop",
+  "note": "Station identifications only Dropped: idents, not whole broadcasts."
+ },
+ {
+  "id": "sraa-radio-thailand-june-13-2016",
+  "size": "1 recording",
+  "region": "asia",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "One Radio Thailand shortwave capture"
+ },
+ {
+  "id": "radioislaminternational",
+  "size": 6072,
+  "region": "africa",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s",
+  "dates": "in titles",
+  "action": "fix-region",
+  "note": "Radio Islam, Johannesburg (1548 AM): lectures, Q&A, news"
+ },
+ {
+  "id": "artsakhtv_audio",
+  "size": 8791,
+  "region": "middle-east+asia",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "mostly in titles only",
+  "action": "fix-genre,fix-era",
+  "note": "Artsakh (Armenian) news and reports"
+ },
+ {
+  "id": "sraa-syrian-radio-amp-television-1970s-recording",
+  "size": "1 recording",
+  "region": "middle-east",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "1970s",
+  "dates": "dated 2022 (upload)",
+  "action": "fix-era",
+  "note": "1971 Damascus shortwave; currently plays under '20s"
+ },
+ {
+  "id": "stalking-the-nightmare-radio",
+  "size": 158,
+  "region": "australia",
+  "genres": [],
+  "decades": "1990s-2000s",
+  "dates": "partial",
+  "action": "fix-genre",
+  "note": "2MBS Sydney experimental/noise radio No genre position: plays under ALL only."
+ },
+ {
+  "id": "utmafolkshow",
+  "size": 89,
+  "region": "europe",
+  "genres": [
+   "folk"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "British/Celtic folk show"
+ },
+ {
+  "id": "outofthewoods",
+  "size": 625,
+  "region": "north-america",
+  "genres": [
+   "folk",
+   "country-blues"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "WSCS-FM folk, bluegrass, Americana"
+ },
+ {
+  "id": "vanzemlja-sounds",
+  "size": 75,
+  "region": "europe",
+  "genres": [
+   "classical"
+  ],
+  "decades": "2010s",
+  "dates": "good",
+  "action": "drop",
+  "note": "Classical works by RTV Slovenia SO. WAS FILED AS ELECTRONIC/WORLD Dropped: albums/track catalogue, not radio."
+ },
+ {
+  "id": "radiostationarchives",
+  "size": 934268,
+  "region": "world",
+  "genres": [],
+  "decades": "all",
+  "dates": "mixed",
+  "action": "drop",
+  "note": "Archive-wide umbrella; uncurated, swamps the ranking"
+ },
+ {
+  "id": "radioshowarchive",
+  "size": 220487,
+  "region": "world",
+  "genres": [],
+  "decades": "all",
+  "dates": "mixed",
+  "action": "drop",
+  "note": "Umbrella with spam, adverts and CD soundtracks"
+ },
+ {
+  "id": "radioprograms",
+  "size": 5153842,
+  "region": "world",
+  "genres": [],
+  "decades": "all",
+  "dates": "mixed",
+  "action": "drop",
+  "note": "All of archive.org's radio, incl. junk. Main source of random results"
+ },
+ {
+  "id": "wjms-radio",
+  "size": 2282,
+  "region": "north-america",
+  "genres": [
+   "jazz-soul",
+   "country-blues"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "good",
+  "action": "fix-genre",
+  "note": "Actually WWOZ New Orleans: jazz, blues, R&B, Jazzfest. No genre before - best jazz source we have"
+ },
+ {
+  "id": "wjzmarchive",
+  "size": 2174,
+  "region": "north-america",
+  "genres": [
+   "news-talk",
+   "rock"
+  ],
+  "decades": "2010s",
+  "dates": "mostly good",
+  "action": "fix-genre",
+  "note": "WJZM Clarksville TN: oldies countdowns + local talk"
+ },
+ {
+  "id": "wyceradio",
+  "size": 2493,
+  "region": "north-america",
+  "genres": [
+   "news-talk"
+  ],
+  "decades": "2000s-2010s",
+  "dates": "good",
+  "action": "keep",
+  "note": "Mostly Kent County council meetings, not radio"
+ },
+ {
+  "id": "radio-eclectica",
+  "size": "150+",
+  "region": "north-america",
+  "genres": [
+   "folk",
+   "country-blues"
+  ],
+  "decades": "2010s-2020s",
+  "dates": "good",
+  "action": "fix-region,fix-genre",
+  "note": "WVKR Poughkeepsie: folk, blues, Americana. Was World"
+ },
+ {
+  "id": "the-fox-pirates-cove",
+  "size": 92,
+  "region": "north-america",
+  "genres": [
+   "drama-comedy"
+  ],
+  "decades": "1960s-2020s",
+  "dates": "mostly good",
+  "action": "fix-region,fix-genre",
+  "note": "US pirate-radio parody comedy. Was World"
+ },
+ {
+  "id": "quality-radio-productions",
+  "size": 59,
+  "region": "north-america",
+  "genres": [
+   "jazz-soul",
+   "classical"
+  ],
+  "decades": "2020s",
+  "dates": "inferred 2021",
+  "action": "fix-genre",
+  "note": "Upstate NY: jazz, classical, new age, radio theatre. Was World"
+ },
+ {
+  "id": "SchickeleMix",
+  "size": "1 item",
+  "region": "north-america",
+  "genres": [
+   "classical"
+  ],
+  "decades": "1990s",
+  "dates": "good (1992)",
+  "action": "fix-region,fix-genre",
+  "note": "Peter Schickele's US public-radio show. Was World + JAZZ"
+ }
+]

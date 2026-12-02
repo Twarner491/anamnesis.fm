@@ -25,3 +25,12 @@ pnpm-debug.log*
 
 # Local Cloudflare state
 .wrangler/
+
+# Launcher logs
+.logs/
+
+# Copies of the radio for trying things out (each runs on its own ports)
+experiments/
+
+# Favourites dropped in for the local radio to pick up (see src/stores/favourites.ts)
+public/favourites-inbox.json

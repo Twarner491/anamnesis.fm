@@ -140,6 +140,29 @@
   height: calc(var(--button-size) * 0.95);
 }
 
+/* Heart button: red so it reads as a heart at a glance, still visible before anything plays */
+.heart-button {
+  width: calc(var(--button-size) * 0.95);
+  height: calc(var(--button-size) * 0.95);
+  color: #ff6b6b;
+}
+
+.heart-button:hover:not(.disabled) {
+  color: #ff8a8a;
+}
+
+.heart-button.disabled {
+  opacity: 0.5;
+}
+
+.heart-button.hearted {
+  color: var(--color-led-on);
+}
+
+.heart-button.hearted .button-icon {
+  filter: drop-shadow(0 0 3px var(--color-led-glow));
+}
+
 /* Loading spinner */
 .loading-spinner {
   width: 14px;

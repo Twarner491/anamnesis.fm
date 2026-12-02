@@ -146,3 +146,8 @@
     transform: translateX(-50%) translateY(-50%) rotate(var(--mark-angle)) translateY(-23px);
   }
 }
+
+/* Positions without enough stations behind them */
+.ring-mark.unavailable {
+  opacity: 0.2;
+}
