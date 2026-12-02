@@ -171,6 +171,7 @@ export const STATIONS: Station[] = [
   {id: 'SchickeleMix', name: 'Schickele Mix', regions: ['north-america'], genres: ['classical'], years: [1992, 1992], yearField: true},
   // The Hip Hop Radio Archive holds shows from many real stations. Each is its own entry,
   // matched by the station tag or title on each recording (counts from archive.org, Nov 2026).
+  {id: 'hiphopradioarchive', key: 'hiphop-kmel', name: 'KMEL San Francisco (Wake Up Show)', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: '(subject:kmel OR title:"wake up show")'},
   {id: 'hiphopradioarchive', key: 'hiphop-wprb', name: 'WPRB Princeton', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wprb'},
   {id: 'hiphopradioarchive', key: 'hiphop-hot97', name: 'Hot 97 New York', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:"hot 97"'},
   {id: 'hiphopradioarchive', key: 'hiphop-wbls', name: 'WBLS New York', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wbls'},
