@@ -2,7 +2,6 @@ import { useStore } from '@nanostores/react';
 import { $era, $location, $genre, setLocation, setGenre } from '../../stores/filters';
 import { isAvailable } from '../../lib/availability';
 import { $isPoweredOn } from '../../stores/player';
-import { $mode, $favourites } from '../../stores/favourites';
 import { LOCATIONS, GENRES, PENGUIN_RADIO_GENRE, isAntarctica } from '../../lib/constants';
 import { useRef, useState, useEffect } from 'react';
 import './FilterDial.css';
@@ -15,9 +14,6 @@ export function FilterDial({ type }: FilterDialProps) {
   const location = useStore($location);
   const era = useStore($era);
   const genre = useStore($genre);
-  // Availability depends on the tab and on what has been hearted.
-  useStore($mode);
-  useStore($favourites);
   const currentValue = useStore(type === 'location' ? $location : $genre);
   const isPoweredOn = useStore($isPoweredOn);
   const setValue = type === 'location' ? setLocation : setGenre;

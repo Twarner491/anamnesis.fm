@@ -248,20 +248,13 @@ describe('favourites', () => {
     expect(favs.$favourites.get()).toEqual([]);
   });
 
-  it('carries favourites to another radio as a code, adding only the ones it lacks', () => {
-    favs.$favourites.set([fav('a', {savedAt: 2}), fav('b', {savedAt: 1})] as never);
-    const code = favs.favouritesCode();
-    favs.$favourites.set([fav('b', {savedAt: 1})] as never); // the other radio already has b
-    expect(favs.addFavourites(code)).toBe(1);
-    expect(favs.$favourites.get().map(f => f.identifier)).toEqual(['a', 'b']);
-    expect(favs.addFavourites(code)).toBe(0);
-    expect(() => favs.addFavourites('hello')).toThrow();
-    favs.$favourites.set([]);
-  });
-
   it('adds favourites dropped in the inbox once, and not again after they are removed', async () => {
     favs.$favourites.set([]);
     vi.mocked(fetch).mockImplementation(async () => response([fav('wake-up-1994')]));
+    vi.stubGlobal('location', {hostname: 'anamnesis.fm'});
+    expect(await favs.checkFavouritesInbox()).toBe(0); // never on the public site
+    expect(fetch).not.toHaveBeenCalled();
+    vi.stubGlobal('location', {hostname: 'localhost'});
     expect(await favs.checkFavouritesInbox()).toBe(1);
     expect(favs.$favourites.get().map(f => f.identifier)).toEqual(['wake-up-1994']);
     favs.removeFavourite(fav('wake-up-1994'));
@@ -269,6 +262,7 @@ describe('favourites', () => {
     expect(favs.$favourites.get()).toEqual([]);
     vi.mocked(fetch).mockImplementation(async () => new Response('', {status: 404}));
     expect(await favs.checkFavouritesInbox()).toBe(0);
+    vi.unstubAllGlobals();
   });
 
   it('finds favourites by dials and by search text', () => {
@@ -280,23 +274,18 @@ describe('favourites', () => {
     expect(favs.matchFavourites(null, null, null, 'kiss').map(f => f.identifier)).toEqual(['a']);
   });
 
-  it('plays only favourites under the dials on the favourites tab, without searching the archive', async () => {
-    favs.$favourites.set([fav('a'), fav('b', {genres: ['rock']})] as never);
-    favs.setMode('favourites');
-    filters.setGenre('hiphop');
-    await vi.advanceTimersByTimeAsync(300);
-    vi.mocked(fetch).mockClear();
+  it('plays a tapped favourite after the broadcast playing now drifts into static', async () => {
+    vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+      ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+      : response({items: [{identifier: 'a', title: 'A', station: 'One'}]}));
     await manager.toggle();
     expect(player.$currentTrack.get()?.identifier).toBe('a');
-    expect(FakeAudio.instance.src).toBe('/api/stream/a/a.mp3');
-    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('api/search'))).toBe(false);
-  });
-
-  it('says so when no favourites sit under the dials', async () => {
-    favs.setMode('favourites');
-    await vi.advanceTimersByTimeAsync(300);
-    await manager.toggle();
-    expect(player.$playbackError.get()).toMatch(/No favourites yet/);
+    const tapping = manager.playFavourite(fav('wake-up-1994') as never);
+    expect(player.$isLoading.get()).toBe(true); // says TUNING straight away
+    expect(player.$currentTrack.get()?.identifier).toBe('a'); // still fading out
+    await vi.advanceTimersByTimeAsync(3000);
+    await tapping;
+    expect(player.$currentTrack.get()?.identifier).toBe('wake-up-1994');
   });
 });
 
@@ -309,6 +298,19 @@ it('stops tuning when the only recordings under the dials have no whole broadcas
   await vi.advanceTimersByTimeAsync(30000); // a few more searches first, in case the next finds one
   expect(player.$isLoading.get()).toBe(false);
   expect(player.$playbackError.get()).toMatch(/No recordings match/);
+});
+
+it('looks through the whole search when the first dozen are all clips', async () => {
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (String(url).includes('metadata/the-one')) return response({audioFiles: [{name: 'show.mp3', duration: '1800'}]});
+    if (String(url).includes('metadata')) return response({audioFiles: []});
+    return response({items: [...Array.from({length: 30}, (_, i) => track(`clip-${i}`)), track('the-one')]});
+  });
+  vi.spyOn(Math, 'random').mockReturnValue(0.999); // shuffle leaves 'the-one' near the end
+  void manager.toggle();
+  await vi.advanceTimersByTimeAsync(500);
+  vi.mocked(Math.random).mockRestore();
+  expect(player.$currentTrack.get()?.identifier).toBe('the-one');
 });
 
 it('keeps looking when a search turns up only clips, and plays the whole broadcast the next one finds', async () => {
@@ -483,6 +485,7 @@ it('fades the station out into static before skipping to the next one', async ()
   await vi.waitFor(() => expect(queue.$queue.get().length).toBeGreaterThan(0));
   const first = player.$currentTrack.get()?.identifier;
   const skipping = manager.skip();
+  expect(player.$isLoading.get()).toBe(true); // says TUNING the moment next is pressed
   await vi.advanceTimersByTimeAsync(500);
   expect(player.$currentTrack.get()?.identifier).toBe(first); // still fading
   await vi.advanceTimersByTimeAsync(2500);

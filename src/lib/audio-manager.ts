@@ -3,9 +3,9 @@ import {
   setPlaybackState, setLoading, setProgress, setCurrentTrack,
   setPlaybackError, clearPlaybackError,
 } from '../stores/player';
-import { $queue, $recentPlays, skipToNext, addToHistory, addToQueue, clearQueue, notePlayed, queueApart } from '../stores/queue';
-import { $era, $location, $genre, loosenFilters } from '../stores/filters';
-import { $mode, $favourites, matchFavourites, favouriteToTrack, type Favourite } from '../stores/favourites';
+import { $queue, $recentPlays, skipToNext, addToHistory, clearQueue, notePlayed, queueApart } from '../stores/queue';
+import { $era, $location, $genre } from '../stores/filters';
+import { favouriteToTrack, type Favourite } from '../stores/favourites';
 import { apiUrl } from './config';
 import { isAntarctica, LOCATIONS } from './constants';
 import { getTuningSound } from './tuning-sound';
@@ -151,11 +151,6 @@ export class AudioManager {
     for (const store of [$era, $location, $genre]) {
       store.listen(() => this.filtersChanged());
     }
-    $mode.listen(() => {
-      // Switching tabs retunes: the dials may point at nothing on the other side.
-      loosenFilters();
-      this.filtersChanged();
-    });
     $volume.subscribe(v => {
       this.audio.volume = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
     });
@@ -357,6 +352,19 @@ export class AudioManager {
   }
 
   /** The station comes in out of the static, over a second or two, never quite the same way twice. */
+  /** Hold the recording silent until it tunes in. */
+  private muteTuner() {
+    const context = this.audioContext;
+    if (!context || !this.tuner) return;
+    const {gain} = this.tuner;
+    gain.gain.cancelScheduledValues(0);
+    try {
+      gain.gain.setValueAtTime(0, context.currentTime);
+    } catch {
+      gain.gain.value = 0;
+    }
+  }
+
   private tuneIn() {
     const seconds = 1 + Math.random() * 1.2;
     getTuningSound().tuneIn(seconds);
@@ -497,10 +505,15 @@ export class AudioManager {
     notePlayed(track);
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title, artist: track.creator || 'Internet Archive',
+        title: track.title, artist: track.station || track.creator || 'Internet Archive',
         album: track.isPenguinRadio ? 'Penguin Radio • anamnesis.fm' : 'anamnesis.fm',
       });
     }
+    // Every broadcast tunes in the same way: out of static, from silence. The recording is held
+    // silent (it may still be up after a dial change or an error) and the static is made sure of
+    // (starting it twice does nothing), so the fade-in never starts with a jump or without static.
+    this.muteTuner();
+    if ($volume.get() > 0) getTuningSound().start();
     this.audio.loop = false;
     this.audio.src = this.source(track, track.parts?.[0]?.name ?? track.filename);
     this.armLoadTimeout(token);
@@ -570,15 +583,18 @@ export class AudioManager {
   async playFavourite(favourite: Favourite) {
     if (!$isPoweredOn.get()) return;
     this.unlock();
+    // The broadcast playing now drifts into static first, as when pressing next.
+    if ($isPlaying.get() && $currentTrack.get()) {
+      setLoading(true);
+      const playback = this.playback;
+      await this.tuneOut();
+      if (playback !== this.playback || !$isPoweredOn.get()) return;
+    }
     this.invalidate();
     this.wanted = true;
     this.consecutiveErrors = 0;
     clearPlaybackError();
-    if ($mode.get() === 'favourites') {
-      const rest = this.shuffle(matchFavourites($era.get(), $location.get(), $genre.get()))
-        .filter(f => f.identifier !== favourite.identifier || f.filename !== favourite.filename);
-      addToQueue(rest.map(favouriteToTrack));
-    }
+    // Afterwards the radio carries on by the dials.
     await this.play(favouriteToTrack(favourite));
   }
 
@@ -643,17 +659,9 @@ export class AudioManager {
     let tried = 0;
     let noBroadcast = 0;
     const fetchTracks = async () => {
-      // Yield first: the favourites path has no awaits, and must not finish before `fetching` is set.
       await Promise.resolve();
       try {
-        if ($mode.get() === 'favourites') {
-          const matching = matchFavourites(era, location, genre);
-          // Avoid repeats until the whole matching list has played, then go round again.
-          const fresh = matching.filter(f => !this.recent.includes(f.identifier) &&
-            !$queue.get().some(t => t.identifier === f.identifier && t.filename === f.filename));
-          const pool = fresh.length ? fresh : matching.filter(f => f.identifier !== $currentTrack.get()?.identifier);
-          for (const f of this.shuffle(pool.length ? pool : matching)) enqueue(favouriteToTrack(f));
-        } else if (isAntarctica(location)) {
+        if (isAntarctica(location)) {
           const data = await this.json<{items: Track[]}>('api/penguin-radio', signal);
           for (const track of this.shuffle(data.items)) enqueue({...track, filename: track.filename || ''});
         } else {
@@ -671,7 +679,8 @@ export class AudioManager {
           if (heard.length) params.set('heard', heard.join('|'));
           const data = await this.json<{items: ArchiveItem[]}>(`api/search?${params}`, signal);
           offered = data.items.length;
-          const items = this.shuffle(data.items).slice(0, 12);
+          const shuffled = this.shuffle(data.items);
+          const items = shuffled.slice(0, 12);
           tried = items.length;
           // Only four metadata requests at a time. Enqueue each as it arrives,
           // so the first recording doesn't wait for the slowest archive item.
@@ -727,6 +736,14 @@ export class AudioManager {
             }
           };
           await Promise.all(Array.from({length: Math.min(4, items.length)}, consume));
+          // All clips so far: the rest of this search may still hold the one whole broadcast
+          // (Radio Moscow's 1978 broadcast among dozens of short bulletins).
+          const rest = shuffled.slice(12);
+          if (active() && this.waitingForTrack && rest.length && noBroadcast === tried) {
+            items.push(...rest);
+            tried += rest.length;
+            await Promise.all(Array.from({length: Math.min(4, items.length)}, consume));
+          }
         }
         // Some stations are mostly short clips: a few more searches usually find a whole broadcast,
         // and only after that is it really "nothing here".
@@ -737,9 +754,7 @@ export class AudioManager {
           this.wanted = false;
           this.releaseSession();
           setLoading(false);
-          setPlaybackError($mode.get() === 'favourites'
-            ? ($favourites.get().length ? 'No favourites under these dials.' : 'No favourites yet. Heart a broadcast on the radio tab.')
-            : isAntarctica(location)
+          setPlaybackError(isAntarctica(location)
             ? 'Penguin Radio is unavailable. Please try again later.'
             : 'No recordings match. Try another era, region, or genre.');
         }
@@ -786,8 +801,10 @@ export class AudioManager {
     this.consecutiveErrors = 0;
     if ($isPlaying.get() && $currentTrack.get()) {
       // Let the station fade into static first, unless something else happens meanwhile.
+      // The display says it's tuning straight away, so the button feels instant.
       const playback = this.playback;
       const generation = this.generation;
+      setLoading(true);
       await this.tuneOut();
       if (playback !== this.playback || generation !== this.generation || !$isPoweredOn.get()) return;
     }
@@ -809,4 +826,4 @@ export function getAudioManager(): AudioManager {
 
 // While developing: when this file changes, reload the page rather than swapping it in under a
 // playing radio (which could leave an old player running beside the new one).
-import.meta.hot?.decline();
+import.meta.hot?.accept(() => window.location.reload());

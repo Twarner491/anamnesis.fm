@@ -2,7 +2,6 @@ import { useStore } from '@nanostores/react';
 import { $era, $location, $genre, setEra } from '../../stores/filters';
 import { isAvailable } from '../../lib/availability';
 import { $isPoweredOn, $currentTrack, $isPlaying, $isLoading } from '../../stores/player';
-import { $mode, $favourites } from '../../stores/favourites';
 import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import './TimelineDial.css';
@@ -11,9 +10,6 @@ export function TimelineDial() {
   const currentEra = useStore($era);
   const location = useStore($location);
   const genre = useStore($genre);
-  // Availability depends on the tab and on what has been hearted.
-  useStore($mode);
-  useStore($favourites);
   // Eras with too few stations for the current region and genre are greyed out and skipped.
   const availableEras = ERA_RANGES.filter((era) => isAvailable(era.query, location, genre));
   const isPoweredOn = useStore($isPoweredOn);

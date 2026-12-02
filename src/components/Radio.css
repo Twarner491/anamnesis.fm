@@ -1,6 +1,7 @@
 .radio {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …): a long line (a favourite's title) is cut off with "…" instead of widening the radio */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-md);
   position: relative;
 }

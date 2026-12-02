@@ -9,7 +9,6 @@ import { TimelineDial } from './controls/TimelineDial';
 import { FilterDial } from './controls/FilterDial';
 import { ControlButtons } from './controls/ControlButtons';
 import { ListenerCount } from './ListenerCount';
-import { RadioTabs } from './radio/RadioTabs';
 import { FavouritesPanel } from './radio/FavouritesPanel';
 import { checkFavouritesInbox } from '../stores/favourites';
 import './Radio.css';
@@ -36,9 +35,6 @@ export function Radio() {
       <div className="radio-listener-count">
         <ListenerCount />
       </div>
-      {/* Radio or favourites */}
-      <RadioTabs />
-
       {/* Top section - display, globe, and visualizer */}
       <div className="radio-top">
         <div className="radio-display">
@@ -69,7 +65,7 @@ export function Radio() {
         <TimelineDial />
       </div>
 
-      {/* Hearted broadcasts, filtered by the dials and a search box */}
+      {/* Hearted broadcasts: a list that opens under the timeline */}
       <FavouritesPanel />
     </div>
   );

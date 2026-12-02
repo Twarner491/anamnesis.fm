@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react';
 import { useRef, useEffect, useState } from 'react';
 import { $currentTrack, $currentEra, $timeDisplay, $isPlaying, $isLoading, $isPoweredOn, $playbackError } from '../../stores/player';
 import { $era } from '../../stores/filters';
-import { $inFavourites, $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
+import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import './DisplayPanel.css';
 
@@ -15,7 +15,6 @@ export function DisplayPanel() {
   const isPoweredOn = useStore($isPoweredOn);
   const selectedEra = useStore($era);
   const playbackError = useStore($playbackError);
-  const inFavourites = useStore($inFavourites);
   const favouriteKeys = useStore($favouriteKeys);
   const heartable = isPoweredOn && canFavourite(currentTrack);
   const hearted = heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`);
@@ -62,7 +61,6 @@ export function DisplayPanel() {
             <span className="frequency-unit">MHz</span>
           </div>
           <div className="era-block">
-            {isMounted && inFavourites && <span className="era-favourites" title="Playing from favourites">FAVS</span>}
             <span className="era-label">{eraLabel}</span>
           </div>
         </div>
@@ -93,7 +91,7 @@ export function DisplayPanel() {
                 </div>
               </div>
               <div className="track-meta">
-                {currentTrack.creator && <span className="track-creator">{currentTrack.creator}</span>}
+                {(currentTrack.station || currentTrack.creator) && <span className="track-creator">{currentTrack.station || currentTrack.creator}</span>}
                 {currentTrack.date && <span className="track-date">{currentTrack.date}</span>}
                 {heartable && (
                   <button

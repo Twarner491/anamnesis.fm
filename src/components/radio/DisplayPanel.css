@@ -361,10 +361,3 @@
   }
 }
 
-.era-favourites {
-  margin-right: 6px;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--color-led-on);
-  text-shadow: 0 0 6px var(--color-led-glow);
-}

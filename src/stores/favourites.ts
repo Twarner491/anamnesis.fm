@@ -37,12 +37,11 @@ export const $favourites = persistentAtom<Favourite[]>('radio:favourites', [], {
   },
 });
 
-/** Which tab the radio is on: the whole archive, or only hearted broadcasts. */
-export const $mode = persistentAtom<'radio' | 'favourites'>('radio:mode', 'radio', {
+/** Whether the favourites list under the timeline is open (it never changes what's playing). */
+export const $favouritesOpen = persistentAtom<boolean>('radio:favourites-open', false, {
   encode: String,
-  decode: (value: string) => value === 'favourites' ? 'favourites' : 'radio',
+  decode: (value: string) => value === 'true',
 });
-export const $inFavourites = computed($mode, (mode) => mode === 'favourites');
 
 /** Text typed into the favourites search box. */
 export const $favouriteSearch = atom('');
@@ -74,21 +73,8 @@ export function removeFavourite(track: {identifier: string; filename: string}) {
   $favourites.set($favourites.get().filter(f => keyOf(f) !== key));
 }
 
-/** Favourites as text, to carry them to another browser or the menu bar radio (each keeps its own). */
-const CODE_LABEL = 'anamnesis.fm favourites: ';
-export function favouritesCode(list = $favourites.get()): string {
-  return CODE_LABEL + JSON.stringify(list);
-}
-
-/** Add favourites from a copied code. Returns how many were new; throws if the text isn't a favourites code. */
-export function addFavourites(text: string): number {
-  const json = text.trim().replace(/^anamnesis\.fm favourites:\s*/i, '');
-  let parsed: unknown;
-  try { parsed = JSON.parse(json); } catch { throw new Error('not a favourites code'); }
-  if (!Array.isArray(parsed)) throw new Error('not a favourites code');
-  const incoming = parsed.filter((f): f is Favourite =>
-    !!f && typeof f.identifier === 'string' && typeof f.filename === 'string' && typeof f.title === 'string');
-  if (parsed.length && !incoming.length) throw new Error('not a favourites code');
+/** Add favourites to the list, skipping any already there. Returns how many were new. */
+function mergeFavourites(incoming: Favourite[]): number {
   const have = new Set($favourites.get().map(keyOf));
   const fresh = incoming.filter(f => !have.has(keyOf(f)) && have.add(keyOf(f)))
     .map(f => ({...f, regions: f.regions ?? [], genres: f.genres ?? []}));
@@ -110,6 +96,8 @@ const $inboxDone = persistentAtom<string[]>('radio:inbox-done', [], {
 });
 
 export async function checkFavouritesInbox(): Promise<number> {
+  // Only for a radio running on your own computer, never the public site.
+  if (typeof location === 'undefined' || !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return 0;
   let list: unknown;
   try {
     const response = await fetch(`/favourites-inbox.json?t=${Date.now()}`, {cache: 'no-store'});
@@ -120,17 +108,14 @@ export async function checkFavouritesInbox(): Promise<number> {
   }
   if (!Array.isArray(list)) return 0;
   const done = new Set($inboxDone.get());
-  const fresh = list.filter(f => f && typeof f.identifier === 'string' && typeof f.filename === 'string' && !done.has(keyOf(f)));
+  const fresh = list.filter((f): f is Favourite => !!f && typeof f.identifier === 'string' &&
+    typeof f.filename === 'string' && typeof f.title === 'string' && !done.has(keyOf(f)));
   if (!fresh.length) return 0;
-  let added = 0;
-  try { added = addFavourites(JSON.stringify(fresh)); } catch { return 0; }
+  const added = mergeFavourites(fresh);
   $inboxDone.set([...done, ...fresh.map(keyOf)]);
   return added;
 }
 
-export function setMode(mode: 'radio' | 'favourites') {
-  $mode.set(mode);
-}
 
 export function favouriteYear(f: Favourite): number | null {
   const year = Number(f.date?.slice(0, 4));
