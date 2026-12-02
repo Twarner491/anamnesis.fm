@@ -10,6 +10,12 @@ vi.mock('../src/lib/tuning-sound', () => ({getTuningSound: () => ({start() {}, s
 class FakeAudio extends EventTarget {
   static instance: FakeAudio;
   src = ''; loop = false; paused = true; ended = false; duration = 100; currentTime = 0;
+  // A healthy stream unless a test says otherwise: plenty downloaded ahead.
+  readyState = 4; bufferedSeconds = Infinity;
+  get buffered() {
+    const end = this.currentTime + this.bufferedSeconds;
+    return {length: 1, start: () => 0, end: () => end};
+  }
   play = vi.fn(async () => {
     this.paused = false;
     this.dispatchEvent(new Event('playing'));
@@ -550,4 +556,38 @@ it('fades out a few seconds before the end and moves straight on', async () => {
   FakeAudio.instance.dispatchEvent(new Event('timeupdate'));
   await vi.advanceTimersByTimeAsync(2500);
   expect(player.$currentTrack.get()?.identifier).not.toBe(first);
+});
+
+it('holds the static until a slow stream is really flowing, then tunes in', async () => {
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+    : response({items: [{identifier: 'a', title: 'A'}]}));
+  const audio = FakeAudio.instance;
+  audio.readyState = 2; audio.bufferedSeconds = 0.3; // 'playing' fires with almost nothing downloaded
+  await manager.toggle();
+  expect(player.$currentTrack.get()?.identifier).toBe('a');
+  expect(player.$isLoading.get()).toBe(true); // still static: nothing audible yet
+  audio.currentTime += 0.6; audio.dispatchEvent(new Event('timeupdate'));
+  expect(player.$isLoading.get()).toBe(true); // moving, but no sound in hand yet
+  audio.readyState = 4; audio.bufferedSeconds = 6;
+  audio.currentTime += 0.3; audio.dispatchEvent(new Event('timeupdate'));
+  expect(player.$isLoading.get()).toBe(false);
+  expect(player.$isPlaying.get()).toBe(true);
+});
+
+it('goes back under the static if it stalls just as it tunes in, and tunes in again', async () => {
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+    : response({items: [{identifier: 'a', title: 'A'}]}));
+  await manager.toggle();
+  expect(player.$isLoading.get()).toBe(false);
+  const audio = FakeAudio.instance;
+  audio.readyState = 2; audio.bufferedSeconds = 0;
+  audio.dispatchEvent(new Event('waiting'));
+  expect(player.$isLoading.get()).toBe(true);
+  audio.dispatchEvent(new Event('playing'));
+  expect(player.$isLoading.get()).toBe(true); // not until it's flowing again
+  audio.readyState = 4; audio.bufferedSeconds = 6;
+  audio.currentTime += 0.6; audio.dispatchEvent(new Event('timeupdate'));
+  expect(player.$isLoading.get()).toBe(false);
 });

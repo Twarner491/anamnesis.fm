@@ -33,6 +33,9 @@ const MAX_ERRORS = 4;
  * Where to start a broadcast, in seconds: somewhere in its first ten minutes, as if tuning in
  * part-way through. Short recordings start within their first 40%, so there's always plenty left.
  */
+/** Seconds of sound to have downloaded before the static gives way to a broadcast. */
+const TUNE_IN_BUFFER = 4;
+
 export function startOffset(duration: number, random: () => number = Math.random): number {
   if (!Number.isFinite(duration) || duration <= 0) return 0;
   return Math.floor(random() * Math.min(600, duration * 0.4));
@@ -135,6 +138,9 @@ export class AudioManager {
   /** Searches under these dials that turned up only clips, no whole broadcast */
   private clipsOnly = 0;
   private tuneInPending = false;
+  /** Playing silently under the static until it's steady enough to tune in. */
+  private confirming: {from: number} | null = null;
+  private tuneInUntil = 0;
   /** This broadcast has started fading back into static (it's ending, or being skipped). */
   private tunedOut = false;
   private fadeSeconds = 1.5;
@@ -172,6 +178,7 @@ export class AudioManager {
   }
 
   private setupEvents() {
+    this.wireEvents();
     this.audio.addEventListener('loadedmetadata', () => {
       if (!this.pickStart || this.audio.src === SILENCE || !$currentTrack.get()) return;
       this.pickStart = false;
@@ -181,22 +188,69 @@ export class AudioManager {
     this.audio.addEventListener('playing', () => {
       if (!$currentTrack.get() || !this.wanted) return;
       if (this.tuneInPending && this.audio.src !== SILENCE) {
-        this.tuneInPending = false;
-        this.tuneIn();
+        // Don't fade the static away yet: wait until the recording is really moving, with sound
+        // ready ahead of it. Until then it plays silently under the static (see 'timeupdate').
+        if (this.soundInHand()) this.tuneInNow();
+        else this.confirming = {from: this.audio.currentTime};
+        return;
       }
-      clearTimeout(this.loadTimer);
-      this.changingPart = false;
-      this.consecutiveErrors = 0;
-      setLoading(false);
-      clearPlaybackError();
-      setPlaybackState(true, false);
+      this.arrived();
     });
+    this.audio.addEventListener('timeupdate', () => {
+      if (!this.confirming || !$currentTrack.get() || !this.wanted || this.audio.src === SILENCE) return;
+      const moved = this.audio.currentTime - this.confirming.from;
+      // Steady for a moment and with sound in hand, or clearly flowing for a while: tune in.
+      if ((moved >= 0.5 && this.soundInHand()) || moved >= 4) this.tuneInNow();
+    });
+  }
+
+  /** Enough of the recording downloaded ahead that it won't stall the moment the static clears. */
+  private soundInHand(): boolean {
+    return this.audio.readyState >= 4 /* HAVE_ENOUGH_DATA */ && this.bufferedAhead() >= TUNE_IN_BUFFER;
+  }
+
+  private tuneInNow() {
+    this.confirming = null;
+    this.tuneInPending = false;
+    this.tuneIn();
+    this.tuneInUntil = performance.now() + 2500;
+    this.arrived();
+  }
+
+  /** Seconds of the recording already downloaded ahead of where it's playing. */
+  private bufferedAhead(): number {
+    const {buffered, currentTime} = this.audio;
+    for (let i = 0; i < buffered.length; i++) {
+      if (buffered.start(i) <= currentTime + 0.1 && buffered.end(i) >= currentTime) return buffered.end(i) - currentTime;
+    }
+    return 0;
+  }
+
+  /** The recording is playing and audible. */
+  private arrived() {
+    clearTimeout(this.loadTimer);
+    this.changingPart = false;
+    this.consecutiveErrors = 0;
+    setLoading(false);
+    clearPlaybackError();
+    setPlaybackState(true, false);
+  }
+
+  private wireEvents() {
     this.audio.addEventListener('pause', () => {
       if ($currentTrack.get() && !this.audio.ended && !$isLoading.get() && !this.changingPart) {
         setPlaybackState(false, true);
       }
     });
     this.audio.addEventListener('waiting', () => {
+      if ($currentTrack.get() && this.wanted && !this.changingPart &&
+          (this.confirming || performance.now() < this.tuneInUntil) && this.audio.src !== SILENCE) {
+        // It stalled just as it was arriving: back under the static, and tune in again once it's flowing.
+        this.confirming = null;
+        this.tuneInUntil = 0;
+        this.tuneInPending = true;
+        this.muteTuner();
+      }
       if ($currentTrack.get() && this.wanted && !this.changingPart) {
         setLoading(true);
         this.armLoadTimeout(this.playback);
@@ -409,6 +463,7 @@ export class AudioManager {
     this.requests = new AbortController();
     this.fetching = null;
     this.waitingForTrack = false;
+    this.confirming = null;
     clearTimeout(this.retuneTimer);
     clearTimeout(this.loadTimer);
     setCurrentTrack(null);
@@ -500,6 +555,8 @@ export class AudioManager {
     this.part = 0;
     this.changingPart = false;
     this.tuneInPending = true;
+    this.confirming = null;
+    this.tuneInUntil = 0;
     this.tunedOut = false;
     this.fadeSeconds = 1 + Math.random() * 1.2;
     notePlayed(track);
