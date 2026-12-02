@@ -8,9 +8,10 @@ interface Env {
 
 import {externalRecordings, longEnough, externalYear, externalIdentifier, allowedExternal} from '../../shared/external';
 import {MIN_RECORDING_SECONDS, matchingStations, parseEra, lengthSeconds, stationQuery, broadcastYear, indexedCount, type Station, type Region, type Genre} from '../../shared/stations';
+import {playableAudio, type ArchiveItemData} from '../../shared/playable';
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: {waitUntil(promise: Promise<unknown>): void}): Promise<Response> {
     const url = new URL(request.url);
     const allowed = new Set([env.CORS_ORIGIN || 'https://anamnesis.fm', 'https://www.anamnesis.fm']);
     const origin = request.headers.get('Origin');
@@ -39,7 +40,7 @@ export default {
     try {
       // Route requests
       if (url.pathname === '/api/search') {
-        return await handleSearch(url, corsHeaders);
+        return await handleSearch(url, corsHeaders, promise => ctx?.waitUntil(promise));
       } else if (url.pathname === '/api/penguin-radio') {
         // Easter egg: Antarctica's Penguin Radio - SoundCloud playlist
         return await handlePenguinRadio(corsHeaders);
@@ -243,7 +244,17 @@ export function searchPages(station: Station, genre: Genre | null, era: [number,
 /** The last search answer from each station (any page), for when archive.org doesn't answer. */
 const lastAnswer = new Map<string, unknown>();
 
-async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null, region: Region | null = null): Promise<SearchItem[]> {
+/** Lets a slow archive.org search finish after the answer has gone, so it's saved for the next try. */
+type KeepGoing = (promise: Promise<unknown>) => void;
+
+/**
+ * A page archive.org was slow to answer, per search: the next try asks for the same page, which by then
+ * has usually arrived and been saved, instead of starting another slow search on a different page.
+ */
+const slowPage = new Map<string, {page: number; at: number}>();
+const SLOW_PAGE_MS = 2 * 60 * 1000;
+
+async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null, region: Region | null = null, keepGoing: KeepGoing = () => {}): Promise<SearchItem[]> {
   const fetchPage = async (page: number) => {
     const params = new URLSearchParams({q: query, rows: String(ROWS), page: String(page), output: 'json'});
     for (const field of ['identifier', 'title', 'date', 'year', 'creator', 'collection']) params.append('fl[]', field);
@@ -252,7 +263,8 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
     return cachedJson(searchUrl, async () => {
       const response = await fetch(searchUrl, {
         headers: {'User-Agent': 'anamnesis.fm/1.0'},
-        signal: AbortSignal.timeout(9000),
+        // Generous: a slow answer still arrives and is saved for the next try (see slowPage).
+        signal: AbortSignal.timeout(25000),
         cf: {cacheTtl: 3600, cacheEverything: true},
       });
       if (!response.ok) throw new Error(`Archive search returned ${response.status}`);
@@ -267,7 +279,13 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
   const pages = searchPages(station, genre, era);
   let result: Awaited<ReturnType<typeof fetchPage>>;
   try {
-    result = await fetchPage(1 + Math.floor(Math.random() * pages));
+    const slow = slowPage.get(query);
+    const page = slow && Date.now() - slow.at < SLOW_PAGE_MS && slow.page <= pages ? slow.page : 1 + Math.floor(Math.random() * pages);
+    slowPage.set(query, {page, at: Date.now()});
+    const answer = fetchPage(page);
+    keepGoing(answer.then(() => slowPage.delete(query), () => {}));
+    result = await answer;
+    slowPage.delete(query);
     lastAnswer.set(query, result);
   } catch (error) {
     // That page didn't come back: use the last page this station did answer with, if there is one.
@@ -294,7 +312,7 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
   return items;
 }
 
-async function handleSearch(url: URL, corsHeaders: Record<string, string>): Promise<Response> {
+async function handleSearch(url: URL, corsHeaders: Record<string, string>, keepGoing: KeepGoing = () => {}): Promise<Response> {
   const eraParam = url.searchParams.get('era');
   if (eraParam && !/^\d{4}-\d{4}$/.test(eraParam)) {
     return Response.json({error: 'Invalid era'}, {status: 400, headers: corsHeaders});
@@ -315,7 +333,7 @@ async function handleSearch(url: URL, corsHeaders: Record<string, string>): Prom
   const shuffled = stationOrder(candidates, heard);
   const search = (batch: typeof candidates) => gatherFast(batch.map(c => c.station.source
     ? searchExternal(c.station, genre, era, region)
-    : searchStation(c.station, c.query, genre, era, region)));
+    : searchStation(c.station, c.query, genre, era, region, keepGoing)));
   let chosen = shuffled.slice(0, STATIONS_PER_SEARCH);
   let {results, failed} = await search(chosen);
   // If every station failed (archive.org stalling on those queries), try the next stations once.
@@ -408,36 +426,6 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
-/**
- * A broadcast that archive.org holds as several files, in order: one copy of each part (the uploaded
- * originals, else the most complete MP3 set, else Ogg), sorted by name ("01-…", "02-…"). Only when
- * every part has a known length and together they make a whole broadcast.
- */
-export function broadcastParts(
-  files: Array<{name: string; duration?: string; format: string; original: boolean}>,
-  minimum: number,
-): Array<{name: string; duration: string}> {
-  const sets = new Map<string, typeof files>();
-  for (const f of files) {
-    const key = f.original ? 'original' : f.format.toLowerCase();
-    sets.set(key, [...(sets.get(key) || []), f]);
-  }
-  const isMp3 = (set: typeof files) => set.every(f => /\.mp3$/i.test(f.name));
-  const ranked = [...sets.entries()].sort(([a, x], [b, y]) =>
-    Number(b === 'original' && isMp3(y)) - Number(a === 'original' && isMp3(x)) ||
-    Number(isMp3(y)) - Number(isMp3(x)) || y.length - x.length);
-  for (const [, set] of ranked) {
-    if (set.length < 2) continue;
-    const seconds = set.map(f => lengthSeconds(f.duration));
-    if (seconds.some(s => s === null)) continue;
-    if (seconds.reduce((a, b) => a + (b ?? 0), 0) < minimum) continue;
-    return [...set]
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}))
-      .map(f => ({name: f.name, duration: f.duration!}));
-  }
-  return [];
-}
-
 async function handleMetadata(
   id: string,
   corsHeaders: Record<string, string>,
@@ -463,7 +451,7 @@ async function handleMetadata(
       throw new Error(`Archive.org API error: ${response.status}`);
     }
 
-  const data = await response.json() as {
+  const data = await response.json() as ArchiveItemData & {
     metadata?: {
       identifier?: string;
       title?: string;
@@ -474,56 +462,9 @@ async function handleMetadata(
       coverage?: string;
       subject?: string | string[];
     };
-    files?: Array<{
-      name: string;
-      format?: string;
-      size?: string;
-      length?: string;
-      title?: string;
-      source?: string;
-    }>;
   };
-
-  const allAudio = (data.files || [])
-    .filter((f) => {
-      const name = f.name?.toLowerCase() || '';
-      const format = f.format?.toLowerCase() || '';
-      const isAudio = (
-        name.endsWith('.mp3') ||
-        (name.endsWith('.ogg') && !name.endsWith('.ogv')) ||
-        format.includes('mp3') ||
-        format.includes('vbr mp3') ||
-        (format.includes('ogg') && !format.includes('video'))
-      );
-      const isVideo = (
-        name.endsWith('.ogv') ||
-        name.endsWith('.mp4') ||
-        name.endsWith('.avi') ||
-        name.endsWith('.mkv') ||
-        name.endsWith('.webm') ||
-        format.includes('video')
-      );
-      return isAudio && !isVideo;
-    })
-    .map((f) => ({
-      name: f.name,
-      title: f.title || f.name,
-      duration: f.length,
-      size: f.size,
-      format: f.format || '',
-      original: f.source === 'original',
-    }));
-  const minimum = allowShort ? 5 * 60 : MIN_RECORDING_SECONDS;
-  // Whole broadcasts only: drop clips, idents, adverts and single tracks.
-  // Files with no recorded length are kept, since there's no way to tell.
-  const audioFiles = allAudio
-    .filter((f) => {
-      const seconds = lengthSeconds(f.duration);
-      return seconds === null || seconds >= minimum;
-    })
-    .map(({name, title, duration, size}) => ({name, title, duration, size}));
-  // A whole broadcast stored in numbered parts (introductions, tunes, interviews...) plays as one.
-  const parts = audioFiles.length ? [] : broadcastParts(allAudio, minimum);
+  // Whole broadcasts only (one file each, or one broadcast in parts), never locked items.
+  const {audioFiles, parts} = playableAudio(data, allowShort);
 
   const year = data.metadata?.year;
   const date = textValue(data.metadata?.date);

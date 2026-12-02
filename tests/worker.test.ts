@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import worker, {clearSearchCache, stationOrder, searchPages, broadcastParts} from '../worker/src/index';
-import {STATIONS} from '../shared/stations';
+import worker, {clearSearchCache, stationOrder, searchPages} from '../worker/src/index';
+import {broadcastParts, isPlayable} from '../shared/playable';
+import {STATIONS, indexedCount} from '../shared/stations';
 const env = {CORS_ORIGIN:'https://anamnesis.fm'};
 const request = (path: string, init?: RequestInit) => worker.fetch(new Request(`https://api.example${path}`,init),env);
 beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
@@ -365,12 +366,13 @@ describe('big stations play from all their recordings', () => {
 
   it('looks past the 1,000 most downloaded', () => {
     expect(searchPages(otr, null, null)).toBe(200);
-    expect(searchPages(zaman, null, null)).toBe(Math.ceil(4018 / 50));
+    expect(searchPages(zaman, null, null)).toBe(Math.ceil(indexedCount(zaman, null, null)! / 50));
   });
 
   it('title-dated stations still use every page when the era is a good share of them', () => {
-    expect(searchPages(zaman, null, [2020, 2029])).toBe(Math.ceil(4018 / 50));
-    expect(searchPages(zaman, null, [2010, 2019])).toBe(Math.ceil(4018 / 50));
+    const allPages = Math.ceil(indexedCount(zaman, null, null)! / 50);
+    expect(searchPages(zaman, null, [2020, 2029])).toBe(allPages);
+    expect(searchPages(zaman, null, [2010, 2019])).toBe(allPages);
   });
 
   it('and stay on the first page when the era is only a sliver', () => {
@@ -395,4 +397,54 @@ describe('broadcasts stored in parts', () => {
     expect(broadcastParts([file('1.mp3', '300'), file('2.mp3', '300')], 1200)).toEqual([]);
     expect(broadcastParts([file('1.mp3', '900'), file('2.mp3', '')], 1200)).toEqual([]);
   });
+});
+
+describe('what counts as playable', () => {
+  const whole = {name: 'show.mp3', length: '1500', format: 'VBR MP3', source: 'original'};
+  it('a whole broadcast in one file, or in parts', () => {
+    expect(isPlayable({files: [whole]})).toBe(true);
+    expect(isPlayable({files: [
+      {name: '01.mp3', length: '700', format: 'VBR MP3', source: 'original'},
+      {name: '02.mp3', length: '700', format: 'VBR MP3', source: 'original'},
+    ]})).toBe(true);
+  });
+  it('not single songs, taken-down items, or private files', () => {
+    expect(isPlayable({files: [{...whole, length: '240'}]})).toBe(false);
+    // "access-restricted" items still stream in full
+    expect(isPlayable({metadata: {'access-restricted-item': 'true'}, files: [whole]})).toBe(true);
+    expect(isPlayable({is_dark: true, files: [whole]})).toBe(false);
+    expect(isPlayable({files: [{...whole, private: 'true'}]})).toBe(false);
+  });
+  it('short complete episodes only for stations that allow them', () => {
+    expect(isPlayable({files: [{...whole, length: '900'}]})).toBe(false);
+    expect(isPlayable({files: [{...whole, length: '900'}]}, true)).toBe(true);
+  });
+});
+
+it('a search archive.org answers too slowly is finished in the background and ready for the next try', async () => {
+  vi.useFakeTimers();
+  try {
+    const kept: Promise<unknown>[] = [];
+    const ctx = {waitUntil: (p: Promise<unknown>) => { kept.push(p); }};
+    vi.mocked(fetch).mockImplementation(async url => {
+      await new Promise(r => setTimeout(r, 12000)); // slower than the 7-second answer
+      const page = new URL(String(url)).searchParams.get('page');
+      return Response.json({response: {docs: [{identifier: `slow-${page}`, title: 'Golhaye Rangarang 1960', year: 1960}], numFound: 1}});
+    });
+    const ask = () => worker.fetch(new Request('https://api.example/api/search?genre=persian'), env, ctx); // one station
+    let first: Response | undefined;
+    void ask().then(r => { first = r; });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(first!.status).toBe(500); // keeps tuning…
+    await vi.advanceTimersByTimeAsync(6000); // …while the slow answers arrive and are saved
+    await Promise.all(kept);
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => {})); // archive.org stuck again
+    let second: Response | undefined;
+    void ask().then(r => { second = r; });
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(second!.status).toBe(200);
+    expect(((await second!.json()) as {items: unknown[]}).items.length).toBeGreaterThan(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });

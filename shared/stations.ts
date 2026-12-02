@@ -429,7 +429,8 @@ export const DECADES = [1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 20
 export function indexedCount(station: Station, genre: Genre | null, era: [number, number] | null, index: StationIndex = INDEX): number | null {
   const entry = index.stations[stationKey(station)];
   if (!entry) return null;
-  const bucket = !genre || station.genres.includes(genre) ? entry.all : entry[genre];
+  // A genre counted on its own (a show, or recordings that say their genre) wins over the station's whole count.
+  const bucket = genre && entry[genre] ? entry[genre] : !genre || station.genres.includes(genre) ? entry.all : undefined;
   if (!bucket) return 0;
   if (!era) return bucket.total ?? 0;
   return DECADES.filter(d => d >= era[0] && d <= era[1]).reduce((sum, d) => sum + (bucket[String(d)] ?? 0), 0);
