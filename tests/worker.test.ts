@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import worker, {clearSearchCache, stationOrder, searchPages} from '../worker/src/index';
+import worker, {clearSearchCache, stationOrder, searchPages, narrowToEra, wholeListRows} from '../worker/src/index';
 import {broadcastParts, isPlayable} from '../shared/playable';
 import {STATIONS, indexedCount} from '../shared/stations';
 const env = {CORS_ORIGIN:'https://anamnesis.fm'};
@@ -447,4 +447,35 @@ it('a search archive.org answers too slowly is finished in the background and re
   } finally {
     vi.useRealTimers();
   }
+});
+
+describe('title-dated stations find the era they are asked for', () => {
+  const otr = STATIONS.find(s => s.id === 'oldtimeradio')!;
+  const ceylon = STATIONS.find(s => s.id === 'radioceylon')!;
+  it('use every page when a page should hold a few from the era', () => {
+    expect(searchPages(otr, 'news-talk', [1930, 1939])).toBeGreaterThan(1);
+  });
+  it('fetch a smallish station whole when the era is only a sliver, and pick by date', () => {
+    expect(wholeListRows(ceylon, 'filmi', [2010, 2019])).toBeGreaterThan(50);
+    expect(narrowToEra(ceylon, 'filmi', [2010, 2019], 'q')).toBe('q'); // whole list instead
+    expect(wholeListRows(ceylon, 'filmi', null)).toBe(0);
+  });
+  it("search titles for the years when a big station's era is only a sliver", () => {
+    const big = {...otr, key: 'big-test', years: [2000, 2020] as [number, number]};
+    expect(narrowToEra(big, null, [2010, 2019], 'q')).toBe('q'); // not indexed: no sliver known
+  });
+});
+
+it('a title-dated station whose random page holds nothing from the era looks for the years in the titles', async () => {
+  const queries: string[] = [];
+  vi.mocked(fetch).mockImplementation(async url => {
+    const q = new URL(String(url)).searchParams.get('q')!;
+    queries.push(q);
+    const docs = q.includes('title:(1930 OR') ? [{identifier: 'shadow-1938', title: 'The Shadow 1938-01-02'}] : [{identifier: 'compilation', title: 'Dr. Christian 175 Eps'}];
+    return Response.json({response: {docs, numFound: docs.length}});
+  });
+  const result = await request('/api/search?era=1930-1939&genre=news-talk');
+  const body = await result.json() as {items: {identifier: string}[]};
+  expect(body.items.map(i => i.identifier)).toContain('shadow-1938');
+  expect(queries.some(q => q.includes('title:(1930 OR'))).toBe(true);
 });

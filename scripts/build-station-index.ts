@@ -44,8 +44,20 @@ async function count(query: string): Promise<number> {
   return data.response?.numFound ?? 0;
 }
 
-/** Every item matching a query (identifier, title, year), via the scrape API. */
+/**
+ * Every item matching a query (identifier, title, year). Up to 10,000 come in one ordinary search,
+ * the same kind the radio itself uses; the scrape API, only for bigger stations, misreads some
+ * queries (Rádio Tupi's came back as unrelated films).
+ */
 async function allItems(query: string): Promise<Record<string, unknown>[]> {
+  const n = await count(query);
+  if (n <= 10000) {
+    if (!n) return [];
+    const params = new URLSearchParams({ q: query, rows: String(n), output: 'json' });
+    for (const field of ['identifier', 'title', 'year']) params.append('fl[]', field);
+    const data = await get(`https://archive.org/advancedsearch.php?${params}`);
+    return data.response?.docs || [];
+  }
   const items: Record<string, unknown>[] = [];
   let cursor: string | undefined;
   do {
@@ -61,8 +73,9 @@ async function allItems(query: string): Promise<Record<string, unknown>[]> {
 const decadeOf = (year: number) => Math.floor(year / 10) * 10;
 
 // ── Will it really play? ────────────────────────────────────────────
-/** Positions with this many recordings or fewer are checked recording by recording… */
-const EXACT = 20;
+/** Positions with this many recordings or fewer are checked recording by recording (a lone whole
+ * broadcast among dozens of clips still counts, and nothing is counted that isn't there)… */
+const EXACT = 50;
 /** …bigger ones by a random sample of this many… */
 const SAMPLE = 8;
 /** …and when none of those plays, this many more before deciding none do (some stations are mostly clips). */
@@ -195,8 +208,11 @@ async function measure(station: Station, genre: Genre | null): Promise<Record<st
 async function indexStation(station: Station): Promise<Record<string, Record<string, number>>> {
   if (station.source) return measureExternal(station);
   const entry: Record<string, Record<string, number>> = { all: await measure(station, null) };
+  const hasShows = Object.keys(station.genreQueries ?? {}).length > 0;
   for (const genre of stationGenres(station)) {
-    if (station.genres.includes(genre)) continue; // same as 'all'
+    // A station's own genre is the same as 'all', unless it also has shows filed under other
+    // genres: then those are left out of it (Rádio Tupi's samba show isn't drama).
+    if (station.genres.includes(genre) && !hasShows) continue;
     entry[genre] = await measure(station, genre);
   }
   return entry;

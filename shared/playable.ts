@@ -87,7 +87,7 @@ export function broadcastParts(
     if (set.length < 2) continue;
     const seconds = set.map(f => lengthSeconds(f.duration));
     if (seconds.some(s => s === null)) continue;
-    if (seconds.reduce((a, b) => a + (b ?? 0), 0) < minimum) continue;
+    if (seconds.reduce<number>((sum, s) => sum + (s ?? 0), 0) < minimum) continue;
     return [...set]
       .sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}))
       .map(f => ({name: f.name, duration: f.duration!}));

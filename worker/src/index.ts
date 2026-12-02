@@ -238,7 +238,44 @@ export function searchPages(station: Station, genre: Genre | null, era: [number,
   if (!era || station.yearField) return pagesFor(indexedCount(station, genre, era) ?? indexedCount(station, genre, null) ?? 0);
   const total = indexedCount(station, genre, null) ?? 0;
   const inEra = indexedCount(station, genre, era) ?? 0;
-  return total && inEra / total >= 0.2 ? pagesFor(total) : 1;
+  return total && (inEra * ROWS) / total >= IN_ERA_PER_PAGE ? pagesFor(total) : 1;
+}
+
+/** Every page is used when a page should hold at least this many recordings from the era. */
+const IN_ERA_PER_PAGE = 3;
+
+/**
+ * For a station dated by its titles where the era is only a sliver (Radio Ceylon's dozen 2010s
+ * broadcasts among nearly two thousand), search the titles for the era's years directly, so the
+ * few that fit are found instead of hoping one is on the first page.
+ */
+export function narrowToEra(station: Station, genre: Genre | null, era: [number, number] | null, query: string): string {
+  if (!era || station.yearField || !station.years) return query;
+  if (searchPages(station, genre, era) > 1 || (indexedCount(station, genre, null) ?? 0) <= WHOLE_LIST_MAX) return query;
+  return yearsInTitles(station, era, query) ?? query;
+}
+
+/**
+ * A title-dated station up to this size is fetched whole when the era is a sliver of it, and its
+ * broadcasts picked by date exactly as the station index counted them (dates can be in the archive
+ * address rather than the title, e.g. Armed Forces Radio Service).
+ */
+const WHOLE_LIST_MAX = 2500;
+
+export function wholeListRows(station: Station, genre: Genre | null, era: [number, number] | null): number {
+  if (!era || station.yearField || searchPages(station, genre, era) > 1) return 0;
+  const total = indexedCount(station, genre, null) ?? 0;
+  return total > ROWS && total <= WHOLE_LIST_MAX ? total + 50 : 0;
+}
+
+/** The query limited to titles naming one of the era's years (within the station's own years). */
+function yearsInTitles(station: Station, era: [number, number], query: string): string | null {
+  if (!station.years) return null;
+  const from = Math.max(era[0], station.years[0]);
+  const to = Math.min(era[1], station.years[1]);
+  if (from > to) return null;
+  const years = Array.from({length: to - from + 1}, (_, i) => String(from + i));
+  return `(${query}) AND title:(${years.join(' OR ')})`;
 }
 
 /** The last search answer from each station (any page), for when archive.org doesn't answer. */
@@ -254,9 +291,13 @@ type KeepGoing = (promise: Promise<unknown>) => void;
 const slowPage = new Map<string, {page: number; at: number}>();
 const SLOW_PAGE_MS = 2 * 60 * 1000;
 
-async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null, region: Region | null = null, keepGoing: KeepGoing = () => {}): Promise<SearchItem[]> {
+async function searchStation(station: Station, query: string, genre: Genre | null, era: [number, number] | null, region: Region | null = null, keepGoing: KeepGoing = () => {}, narrowed = false): Promise<SearchItem[]> {
+  const original = query;
+  if (!narrowed) query = narrowToEra(station, genre, era, query);
+  narrowed ||= query !== original;
+  const rows = narrowed ? ROWS : wholeListRows(station, genre, era) || ROWS;
   const fetchPage = async (page: number) => {
-    const params = new URLSearchParams({q: query, rows: String(ROWS), page: String(page), output: 'json'});
+    const params = new URLSearchParams({q: query, rows: String(rows), page: String(page), output: 'json'});
     for (const field of ['identifier', 'title', 'date', 'year', 'creator', 'collection']) params.append('fl[]', field);
     params.set('sort[]', 'downloads desc');
     const searchUrl = `https://archive.org/advancedsearch.php?${params}`;
@@ -276,7 +317,8 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
   // A random page spreads plays across the whole archive, not just its most-downloaded items.
   // The index says how many recordings there are, so the page always exists: one request.
   // Stations whose year must be read from titles are filtered after fetching (see searchPages).
-  const pages = searchPages(station, genre, era);
+  // A title-year search is small and exact: its first page holds them all.
+  const pages = narrowed || rows > ROWS ? 1 : searchPages(station, genre, era);
   let result: Awaited<ReturnType<typeof fetchPage>>;
   try {
     const slow = slowPage.get(query);
@@ -315,6 +357,12 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
       regions: [...new Set<Region>([...station.regions, ...(region ? [region] : [])])],
       genres: recordingGenres(station, doc, genre),
     });
+  }
+  // A station dated by its titles whose random page held nothing from the era (many of its items are
+  // undated): look for the era's years in the titles instead, so the dial position still plays.
+  if (!items.length && era && !station.yearField && !narrowed) {
+    const byYear = yearsInTitles(station, era, original);
+    if (byYear) return searchStation(station, byYear, genre, era, region, keepGoing, true);
   }
   return items;
 }
