@@ -34,6 +34,13 @@ export interface ArchiveMetadata {
   coverage?: string;
   subject?: string | string[];
   audioFiles: AudioFile[];
+  /** A whole broadcast stored as several files, in playing order (when no single file is whole). */
+  parts?: BroadcastPart[];
+}
+
+export interface BroadcastPart {
+  name: string;
+  duration?: string;
 }
 
 export interface AudioFile {
@@ -56,6 +63,8 @@ export interface Track {
   genres?: string[];
   /** Outside archive.org: the audio address, played through the API's proxy */
   audioUrl?: string;
+  /** A broadcast in several files, played one after another (filename is the first) */
+  parts?: BroadcastPart[];
   // SoundCloud tracks (Penguin Radio easter egg)
   soundcloudId?: number;
   isPenguinRadio?: boolean;

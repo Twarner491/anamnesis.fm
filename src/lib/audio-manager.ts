@@ -125,6 +125,10 @@ export class AudioManager {
   private tuner: {filter: BiquadFilterNode; gain: GainNode} | null = null;
   /** A new broadcast is loading: pick where it starts, and tune in when it plays. */
   private pickStart = false;
+  /** Which file of a broadcast in parts is playing */
+  private part = 0;
+  /** Moving on to the next part: no tuning sound, it's the same broadcast */
+  private changingPart = false;
   private tuneInPending = false;
   /** This broadcast has started fading back into static (it's ending, or being skipped). */
   private tunedOut = false;
@@ -181,18 +185,19 @@ export class AudioManager {
         this.tuneIn();
       }
       clearTimeout(this.loadTimer);
+      this.changingPart = false;
       this.consecutiveErrors = 0;
       setLoading(false);
       clearPlaybackError();
       setPlaybackState(true, false);
     });
     this.audio.addEventListener('pause', () => {
-      if ($currentTrack.get() && !this.audio.ended && !$isLoading.get()) {
+      if ($currentTrack.get() && !this.audio.ended && !$isLoading.get() && !this.changingPart) {
         setPlaybackState(false, true);
       }
     });
     this.audio.addEventListener('waiting', () => {
-      if ($currentTrack.get() && this.wanted) {
+      if ($currentTrack.get() && this.wanted && !this.changingPart) {
         setLoading(true);
         this.armLoadTimeout(this.playback);
       }
@@ -200,23 +205,43 @@ export class AudioManager {
     this.audio.addEventListener('timeupdate', () => {
       if (!$currentTrack.get()) return;
       const { currentTime, duration } = this.audio;
+      const track = $currentTrack.get()!;
+      const parts = track.parts;
+      const lastPart = !parts || this.part >= parts.length - 1;
       // Near the end, the station drifts back into static, the way it came in, then the next one tunes in.
       // The file's own length (when known) is surer than the browser's estimate from a stream.
-      const known = trackSeconds($currentTrack.get()?.duration);
+      const known = trackSeconds(parts ? parts[this.part]?.duration : track.duration);
       const end = known && Number.isFinite(duration) ? Math.min(known, duration) : known ?? duration;
-      if (this.wanted && !this.tunedOut && $isPlaying.get() && this.audio.src !== SILENCE &&
+      if (parts) {
+        // A broadcast in parts shows its whole length and where it's got to across all of them.
+        const before = parts.slice(0, this.part).reduce((sum, p) => sum + (trackSeconds(p.duration) ?? 0), 0);
+        const total = parts.reduce((sum, p) => sum + (trackSeconds(p.duration) ?? 0), 0);
+        if (total > 0) setProgress(Math.min(1, (before + currentTime) / total), before + currentTime, total);
+      }
+      if (lastPart && this.wanted && !this.tunedOut && $isPlaying.get() && this.audio.src !== SILENCE &&
           Number.isFinite(end) && end > 30 && end - currentTime <= this.fadeSeconds + END_MARGIN) {
         const playback = this.playback;
         void this.tuneOut().then(() => {
           if (playback === this.playback && this.wanted && $isPoweredOn.get()) void this.playNext();
         });
       }
-      if (Number.isFinite(duration) && duration > 0) {
+      if (!parts && Number.isFinite(duration) && duration > 0) {
         setProgress(currentTime / duration, currentTime, duration);
       }
     });
     this.audio.addEventListener('ended', () => {
-      if ($currentTrack.get() && this.wanted) void this.playNext();
+      const track = $currentTrack.get();
+      if (!track || !this.wanted) return;
+      // The next part of the same broadcast follows straight on.
+      if (track.parts && this.part < track.parts.length - 1) {
+        this.part++;
+        this.changingPart = true;
+        this.audio.src = this.source(track, track.parts[this.part].name);
+        this.armLoadTimeout(this.playback);
+        this.audio.play().catch(error => this.playbackFailed(this.playback, error));
+        return;
+      }
+      void this.playNext();
     });
     this.audio.addEventListener('error', () => {
       if ($currentTrack.get() && this.wanted) this.playbackFailed(this.playback);
@@ -458,6 +483,8 @@ export class AudioManager {
     clearPlaybackError();
     this.recent = [...this.recent.filter(id => id !== track.identifier), track.identifier].slice(-30);
     this.pickStart = !track.isPenguinRadio;
+    this.part = 0;
+    this.changingPart = false;
     this.tuneInPending = true;
     this.tunedOut = false;
     this.fadeSeconds = 1 + Math.random() * 1.2;
@@ -469,11 +496,7 @@ export class AudioManager {
       });
     }
     this.audio.loop = false;
-    this.audio.src = track.soundcloudId
-      ? apiUrl(`api/soundcloud-stream/${track.soundcloudId}`)
-      : track.audioUrl
-      ? apiUrl(`api/external?u=${encodeURIComponent(track.audioUrl)}`)
-      : apiUrl(`api/stream/${encodeURIComponent(track.identifier)}/${encodeURIComponent(track.filename)}`);
+    this.audio.src = this.source(track, track.parts?.[0]?.name ?? track.filename);
     this.armLoadTimeout(token);
     try {
       // Do not wait for canplay: play() itself waits while retaining gesture intent.
@@ -481,6 +504,14 @@ export class AudioManager {
     } catch (error) {
       this.playbackFailed(token, error);
     }
+  }
+
+  private source(track: Track, filename: string): string {
+    return track.soundcloudId
+      ? apiUrl(`api/soundcloud-stream/${track.soundcloudId}`)
+      : track.audioUrl
+      ? apiUrl(`api/external?u=${encodeURIComponent(track.audioUrl)}`)
+      : apiUrl(`api/stream/${encodeURIComponent(track.identifier)}/${encodeURIComponent(filename)}`);
   }
 
   private armLoadTimeout(token: number) {
@@ -649,7 +680,17 @@ export class AudioManager {
                 const mp3 = files.filter(f => /\.mp3$/i.test(f.name));
                 const candidates = mp3.length ? mp3 : files;
                 const file = candidates[Math.floor(Math.random() * candidates.length)];
-                if (!file) {
+                // No single whole file, but the broadcast is there in parts: play them in order.
+                const parts = !file && meta.parts && meta.parts.length > 1 ? meta.parts : null;
+                if (parts) {
+                  const total = parts.reduce((sum, p) => sum + (trackSeconds(p.duration) ?? 0), 0);
+                  enqueue({
+                    identifier: item.identifier, title: meta.title || item.title,
+                    creator: meta.creator || item.creator, date: item.date,
+                    filename: parts[0].name, duration: String(total), parts,
+                    station: item.station, regions: item.regions, genres: item.genres,
+                  });
+                } else if (!file) {
                   this.unplayable.add(item.identifier);
                   noBroadcast++;
                 }

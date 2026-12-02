@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import worker, {clearSearchCache, stationOrder, searchPages} from '../worker/src/index';
+import worker, {clearSearchCache, stationOrder, searchPages, broadcastParts} from '../worker/src/index';
 import {STATIONS} from '../shared/stations';
 const env = {CORS_ORIGIN:'https://anamnesis.fm'};
 const request = (path: string, init?: RequestInit) => worker.fetch(new Request(`https://api.example${path}`,init),env);
@@ -376,5 +376,23 @@ describe('big stations play from all their recordings', () => {
   it('and stay on the first page when the era is only a sliver', () => {
     const sliver = {...zaman, id: 'sliver'};
     expect(searchPages(sliver, null, [2020, 2029])).toBe(1); // not indexed: nothing known
+  });
+});
+
+describe('broadcasts stored in parts', () => {
+  const file = (name: string, length: string, format = 'VBR MP3', original = true) => ({name, duration: length, format, original});
+
+  it('plays one copy of each part, in order, when together they make a whole broadcast', () => {
+    const parts = broadcastParts([
+      file('10-Kali Ou.mp3', '420'), file('2-Interview.mp3', '139'), file('1-Introduction.mp3', '274'),
+      file('9-Autumn Leaves.mp3', '433'), file('1-Introduction.ogg', '274', 'Ogg Vorbis', false),
+      file('2-Interview.ogg', '139', 'Ogg Vorbis', false),
+    ], 1200);
+    expect(parts.map(p => p.name)).toEqual(['1-Introduction.mp3', '2-Interview.mp3', '9-Autumn Leaves.mp3', '10-Kali Ou.mp3']);
+  });
+
+  it('not when the parts add up to less than a whole broadcast, or a length is unknown', () => {
+    expect(broadcastParts([file('1.mp3', '300'), file('2.mp3', '300')], 1200)).toEqual([]);
+    expect(broadcastParts([file('1.mp3', '900'), file('2.mp3', '')], 1200)).toEqual([]);
   });
 });

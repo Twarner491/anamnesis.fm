@@ -288,6 +288,26 @@ it('stops tuning when the only recordings under the dials have no whole broadcas
   expect(player.$playbackError.get()).toMatch(/No recordings match/);
 });
 
+it('plays a broadcast stored in parts one after another, as one broadcast', async () => {
+  vi.mocked(fetch).mockImplementation(async url => {
+    if (String(url).includes('metadata')) return response({audioFiles: [], parts: [
+      {name: '01-Introduction.mp3', duration: '600'}, {name: '02-Autumn Leaves.mp3', duration: '900'},
+    ]});
+    return response({items: [track('jazz-fest')]});
+  });
+  await manager.toggle();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(player.$currentTrack.get()?.identifier).toBe('jazz-fest');
+  expect(player.$currentTrack.get()?.duration).toBe('1500');
+  expect(FakeAudio.instance.src).toContain('01-Introduction.mp3');
+  FakeAudio.instance.ended = true;
+  FakeAudio.instance.dispatchEvent(new Event('ended'));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(player.$currentTrack.get()?.identifier).toBe('jazz-fest');
+  expect(FakeAudio.instance.src).toContain('02-Autumn%20Leaves.mp3');
+  expect(player.$isLoading.get()).toBe(false);
+});
+
 it('keeps tuning through a failed archive search and plays once it answers', async () => {
   let calls = 0;
   vi.mocked(fetch).mockImplementation(async url => {

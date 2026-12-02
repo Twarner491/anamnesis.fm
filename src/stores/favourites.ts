@@ -18,6 +18,8 @@ export interface Favourite {
   genres: string[];
   /** Outside archive.org: where the audio lives */
   audioUrl?: string;
+  /** A broadcast in several files */
+  parts?: Track['parts'];
   savedAt: number;
 }
 
@@ -62,7 +64,7 @@ export function toggleFavourite(track: Track | null) {
     identifier: track.identifier, filename: track.filename, title: track.title,
     creator: track.creator, date: track.date, duration: track.duration, station: track.station,
     regions: track.regions ?? [], genres: track.genres ?? [],
-    ...(track.audioUrl ? {audioUrl: track.audioUrl} : {}), savedAt: Date.now(),
+    ...(track.audioUrl ? {audioUrl: track.audioUrl} : {}), ...(track.parts ? {parts: track.parts} : {}), savedAt: Date.now(),
   };
   $favourites.set([favourite, ...$favourites.get()]);
 }
@@ -104,5 +106,5 @@ export function matchFavourites(era: string | null, location: string | null, gen
 export const favouriteToTrack = (f: Favourite): Track => ({
   identifier: f.identifier, filename: f.filename, title: f.title, creator: f.creator,
   date: f.date, duration: f.duration, station: f.station, regions: f.regions, genres: f.genres,
-  ...(f.audioUrl ? {audioUrl: f.audioUrl} : {}),
+  ...(f.audioUrl ? {audioUrl: f.audioUrl} : {}), ...(f.parts ? {parts: f.parts} : {}),
 });
