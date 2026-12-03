@@ -116,10 +116,30 @@ done
 # In the background, if it never came up, stop: the menu bar app starts it again.
 if [ -n "$BACKGROUND" ] && [ -z "$ready" ]; then say "The radio didn't start — trying again."; exit 1; fi
 
-# Keep the station index in step with the station list.
+# Favourites are backed up by the radio's server (here, the local one). Every few minutes, copy every
+# backup into "Favourites backup/" beside this file too, with one dated copy a day for the last 30 days,
+# so they're safe on this Mac whatever happens to the browser.
+BACKUPS="Favourites backup"
+backup_favourites() {
+  local fresh="$BACKUPS/.fresh.json"
+  mkdir -p "$BACKUPS"
+  curl -s -m 20 -o "$fresh" "http://localhost:$API_PORT/api/favourites-backup" || { rm -f "$fresh"; return; }
+  # Only a real list of backups (not an error page, and not empty).
+  if head -c 1 "$fresh" | grep -q '{' && grep -q '"favourites"' "$fresh"; then
+    cmp -s "$fresh" "$BACKUPS/favourites.json" || cp "$fresh" "$BACKUPS/favourites.json"
+    cp "$fresh" "$BACKUPS/favourites-$(date +%F).json"
+    ls -1t "$BACKUPS"/favourites-*.json 2>/dev/null | tail -n +31 | while read -r old; do rm -f "$old"; done
+  fi
+  rm -f "$fresh"
+}
+
+# Keep the station index in step with the station list, and the favourites backed up.
 failures=0
+ticks=0
 while true; do
   sleep 10
+  ticks=$((ticks + 1))
+  [ $((ticks % 30)) -eq 3 ] && backup_favourites # 30 seconds after starting, then every 5 minutes
   # In the background, a radio that stops answering for a minute is restarted (by the menu bar app).
   if [ -n "$BACKGROUND" ]; then
     # The menu bar app that started this has gone (closed or replaced): stop with it.

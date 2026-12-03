@@ -9,6 +9,7 @@ interface Env {
 import {externalRecordings, longEnough, externalYear, externalIdentifier, allowedExternal} from '../../shared/external';
 import {MIN_RECORDING_SECONDS, matchingStations, parseEra, lengthSeconds, stationQuery, broadcastYear, indexedCount, type Station, type Region, type Genre} from '../../shared/stations';
 import {playableAudio, type ArchiveItemData} from '../../shared/playable';
+import {BACKUP_CODE, MAX_BACKUP_BYTES, cleanBackup, mergeBackups} from '../../shared/favourites-backup.ts';
 
 export default {
   async fetch(request: Request, env: Env, ctx?: {waitUntil(promise: Promise<unknown>): void}): Promise<Response> {
@@ -22,7 +23,7 @@ export default {
       return new Response(null, {
         headers: {
           'Access-Control-Allow-Origin': corsOrigin,
-          'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+          'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
           'Vary': 'Origin',
           'Access-Control-Allow-Headers': 'Content-Type, Range',
           'Access-Control-Max-Age': '86400',
@@ -33,7 +34,7 @@ export default {
     // Add CORS headers to all responses
     const corsHeaders = {
       'Access-Control-Allow-Origin': corsOrigin,
-      'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
       'Vary': 'Origin',
     };
 
@@ -60,6 +61,10 @@ export default {
         return await handleHeartbeat(env, corsHeaders, request);
       } else if (url.pathname === '/api/listeners') {
         return await handleListenerCount(env, corsHeaders);
+      } else if (url.pathname.startsWith('/api/favourites/')) {
+        return await handleFavouritesBackup(url.pathname.slice('/api/favourites/'.length), request, env, corsHeaders);
+      } else if (url.pathname === '/api/favourites-backup') {
+        return await handleAllFavourites(url, env, corsHeaders);
       } else {
         return new Response('Not found', {
           status: 404,
@@ -102,10 +107,10 @@ function textValue(value: unknown): string | undefined {
 }
 
 const REGION_ALIASES: Record<string, Region> = {
-  'north america': 'north-america', 'south america': 'south-america', europe: 'europe', asia: 'asia',
+  'north america': 'north-america', 'south america': 'south-america', europe: 'europe', uk: 'uk', 'united kingdom': 'uk', asia: 'asia',
   'middle east': 'middle-east', africa: 'africa', australia: 'australia',
 };
-const GENRE_IDS = new Set<Genre>(['folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae', 'world', 'drama-comedy', 'news-talk', 'tango', 'folklore', 'samba', 'highlife', 'filmi', 'persian']);
+const GENRE_IDS = new Set<Genre>(['folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae', 'world', 'drama-comedy', 'news-talk', 'tango', 'folklore', 'samba', 'highlife', 'filmi', 'persian', 'pirate']);
 
 function toRegion(value: string | null): Region | null | undefined {
   if (!value) return null;
@@ -731,9 +736,9 @@ async function handleListenerCount(
     }
 
     // Cache is stale or missing - do the expensive list() operation
-    const list = await env.LISTENERS.list();
-    // Filter out cache key from count
-    const count = list.keys.filter(k => !k.name.startsWith('_')).length;
+    // Only listeners (the same store also keeps favourites backups and this cache).
+    const list = await env.LISTENERS.list({prefix: 'listener_'});
+    const count = list.keys.length;
 
     // Store in cache (no TTL - we manage freshness via updatedAt)
     await env.LISTENERS.put(
@@ -754,6 +759,52 @@ async function handleListenerCount(
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
+}
+
+// ============================================
+// Favourites backups
+// ============================================
+// Each listener's favourites, saved under their private code (see shared/favourites-backup.ts) in the
+// same store as the listener count. A save is merged with what's already saved, never written over it.
+const FAVOURITES_PREFIX = 'favourites_';
+
+async function handleFavouritesBackup(code: string, request: Request, env: Env, corsHeaders: Record<string, string>): Promise<Response> {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: {...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'},
+  });
+  if (!BACKUP_CODE.test(code)) return reply({error: 'Not a backup code'}, 400);
+  if (!env.LISTENERS) return reply({error: 'Backups are not set up on this server'}, 503);
+  const key = FAVOURITES_PREFIX + code;
+  const saved = cleanBackup(JSON.parse(await env.LISTENERS.get(key) ?? '{}'));
+  if (request.method === 'GET' || request.method === 'HEAD') return reply(saved);
+  if (request.method !== 'POST') return reply({error: 'Use GET or POST'}, 405);
+  const body = await request.text();
+  if (body.length > MAX_BACKUP_BYTES) return reply({error: 'Too large'}, 413);
+  let incoming: unknown;
+  try { incoming = JSON.parse(body); } catch { return reply({error: 'Not JSON'}, 400); }
+  const merged = mergeBackups(saved, cleanBackup(incoming));
+  const text = JSON.stringify(merged);
+  if (text.length > MAX_BACKUP_BYTES) return reply({error: 'Too large'}, 413);
+  if (text !== JSON.stringify(saved)) await env.LISTENERS.put(key, text);
+  return reply(merged);
+}
+
+/**
+ * Every backup at once, for the radio running on your own computer only: its launcher copies them into
+ * a file next to the project now and then, so they're safe even if the browser's storage is cleared.
+ */
+async function handleAllFavourites(url: URL, env: Env, corsHeaders: Record<string, string>): Promise<Response> {
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)) return new Response('Not found', {status: 404, headers: corsHeaders});
+  const backups: Record<string, unknown> = {};
+  if (env.LISTENERS) {
+    let cursor: string | undefined;
+    do {
+      const page = await env.LISTENERS.list({prefix: FAVOURITES_PREFIX, cursor});
+      for (const {name} of page.keys) backups[name.slice(FAVOURITES_PREFIX.length)] = cleanBackup(JSON.parse(await env.LISTENERS.get(name) ?? '{}'));
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+  }
+  return new Response(JSON.stringify(backups, null, 1), {headers: {...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
 }
 
 // ============================================

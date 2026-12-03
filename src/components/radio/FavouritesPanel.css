@@ -166,9 +166,6 @@
 .favourite-title {
   font-size: 17px;
   line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .favourite-meta {
@@ -210,3 +207,34 @@
   height: 13px;
 }
 
+
+.favourite-share {
+  flex-shrink: 0;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--color-display-text-dim);
+  filter: brightness(2.2);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.favourite-share svg {
+  width: 15px;
+  height: 15px;
+}
+
+.favourite-share:hover,
+.favourite-share:focus-visible,
+.favourite-share.copied {
+  color: var(--color-display-text);
+  filter: none;
+  text-shadow: var(--color-display-glow);
+}

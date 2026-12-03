@@ -293,6 +293,33 @@ describe('favourites', () => {
     await tapping;
     expect(player.$currentTrack.get()?.identifier).toBe('wake-up-1994');
   });
+
+  it("turns the dials and globe to the favourite's region, genre and decade, without retuning", async () => {
+    const favourites = await import('../src/stores/favourites');
+    void favourites;
+    filters.$location.set('Asia');
+    await vi.advanceTimersByTimeAsync(300);
+    vi.mocked(fetch).mockClear();
+    await manager.playFavourite({...fav('wake-up-1994'), date: '1994-11-18', regions: ['north-america'], genres: ['hiphop']} as never);
+    expect(filters.$location.get()).toBe('North America');
+    expect(filters.$genre.get()).toBe('hiphop');
+    expect(filters.$era.get()).toBe('1990-1999');
+    expect(player.$currentTrack.get()?.identifier).toBe('wake-up-1994'); // the dials moving didn't retune it away
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(player.$currentTrack.get()?.identifier).toBe('wake-up-1994');
+    // ...and what comes next is looked for under the new dials.
+    const search = vi.mocked(fetch).mock.calls.map(([u]) => String(u)).find(u => u.includes('api/search'));
+    expect(search).toMatch(/location=North\+America/);
+  });
+
+  it('a shared broadcast waits for play, then plays first', async () => {
+    const favourites = await import('../src/stores/favourites');
+    favourites.$sharedBroadcast.set(fav('shared-one') as never);
+    expect(FakeAudio.instance.play).not.toHaveBeenCalled();
+    await manager.toggle();
+    expect(player.$currentTrack.get()?.identifier).toBe('shared-one');
+    expect(favourites.$sharedBroadcast.get()).toBeNull();
+  });
 });
 
 it('stops tuning when the only recordings under the dials have no whole broadcast to play', async () => {
@@ -609,4 +636,29 @@ it('after a pause, carries on from static: the scrap left in hand is never heard
   audio.currentTime += 0.4; audio.dispatchEvent(new Event('timeupdate'));
   expect(player.$isLoading.get()).toBe(false);  // flowing again: now it tunes in
   expect(player.$isPlaying.get()).toBe(true);
+});
+
+it('turning a dial drifts the broadcast into static instead of cutting it off', async () => {
+  vi.mocked(fetch).mockImplementation(async url => String(url).includes('metadata')
+    ? response({title: 'A', audioFiles: [{name: 'a.mp3'}]})
+    : response({items: [{identifier: 'a', title: 'A', date: '1975'}, {identifier: 'b', title: 'B', date: '1985'}]}));
+  await manager.toggle();
+  const first = player.$currentTrack.get()?.identifier;
+  const audio = FakeAudio.instance;
+  filters.$era.set('1980-1989');
+  expect(player.$isLoading.get()).toBe(true);           // says TUNING at once
+  expect(audio.paused).toBe(false);                      // ...but the broadcast keeps sounding, fading
+  filters.$era.set('1970-1979');                         // turned on through another position
+  await vi.advanceTimersByTimeAsync(600);
+  expect(audio.paused).toBe(false);                      // still fading: not cut off by the second turn
+  expect(player.$currentTrack.get()?.identifier).toBe(first);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('era=1970-1979'))).toBe(true);
+  expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('era=1980-1989'))).toBe(false); // only the last turn searches
+});
+
+it('turning a dial while paused or tuning retunes straight away (nothing to fade)', async () => {
+  filters.$era.set('1980-1989');
+  await vi.advanceTimersByTimeAsync(260);
+  expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('era=1980-1989'))).toBe(true);
 });

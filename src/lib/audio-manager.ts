@@ -4,10 +4,10 @@ import {
   setPlaybackError, clearPlaybackError,
 } from '../stores/player';
 import { $queue, $recentPlays, skipToNext, addToHistory, clearQueue, notePlayed, queueApart } from '../stores/queue';
-import { $era, $location, $genre } from '../stores/filters';
-import { favouriteToTrack, type Favourite } from '../stores/favourites';
+import { $era, $location, $genre, loosenFilters } from '../stores/filters';
+import { favouriteToTrack, $sharedBroadcast, type Favourite } from '../stores/favourites';
 import { apiUrl } from './config';
-import { isAntarctica, LOCATIONS } from './constants';
+import { isAntarctica, LOCATIONS, GENRES, ERA_RANGES } from './constants';
 import { getTuningSound } from './tuning-sound';
 import { parseEra } from '../../shared/stations';
 import type { Track, ArchiveItem, ArchiveMetadata } from '../types';
@@ -141,6 +141,12 @@ export class AudioManager {
   /** Playing silently under the static until it's steady enough to tune in. */
   private confirming: {from: number} | null = null;
   private tuneInUntil = 0;
+  /** The fade into static under way (or the last one), for anything that should wait for it. */
+  private tuneOutDone: Promise<void> = Promise.resolve();
+  /** Counts dial turns, so only the last of a quick run of turns retunes. */
+  private dialTurn = 0;
+  /** Set while the radio moves the dials itself (to show a favourite), so that doesn't retune. */
+  private movingDials = false;
   /** This broadcast has started fading back into static (it's ending, or being skipped). */
   private tunedOut = false;
   private fadeSeconds = 1.5;
@@ -353,7 +359,7 @@ export class AudioManager {
 
   /** The station slips away into the static: tuning in, in reverse. Resolves once it's gone. */
   private tuneOut(): Promise<void> {
-    if (this.tunedOut) return Promise.resolve();
+    if (this.tunedOut) return this.tuneOutDone; // already drifting away: wait for that same fade
     this.tunedOut = true;
     const seconds = this.fadeSeconds;
     getTuningSound().start(seconds);
@@ -364,7 +370,8 @@ export class AudioManager {
       const curves = tuneOutCurves(seconds, context.sampleRate / 2, level);
       this.shapeTuner(curves.gain, curves.frequency, seconds);
     }
-    return new Promise(resolve => setTimeout(resolve, seconds * 1000));
+    this.tuneOutDone = new Promise(resolve => setTimeout(resolve, seconds * 1000));
+    return this.tuneOutDone;
   }
 
   /**
@@ -457,18 +464,33 @@ export class AudioManager {
   }
 
   private filtersChanged() {
-    this.invalidate();
+    if (this.movingDials) return; // the radio itself is showing where a favourite is from
+    const turn = ++this.dialTurn;
+    // Whatever was found for the dials as they were is dropped at once...
+    this.generation++;
+    this.requests.abort();
+    this.requests = new AbortController();
+    this.fetching = null;
+    this.waitingForTrack = false;
+    clearTimeout(this.retuneTimer);
+    clearQueue();
     this.clipsOnly = 0;
     this.consecutiveErrors = 0;
     this.recent = [];
     clearPlaybackError();
-    setPlaybackState(false, false);
+    // ...but the broadcast playing now drifts away into static, as when pressing next, rather
+    // than cutting off. Turning on through several positions fades it only once; the new
+    // station tunes in after the last turn, once the fade has finished.
+    const fading = this.wanted && $isPlaying.get() && $currentTrack.get() ? this.tuneOut() : Promise.resolve();
     setLoading(this.wanted && $isPoweredOn.get());
-    this.retuneTimer = setTimeout(() => {
-      if (!$isPoweredOn.get()) return;
+    this.retuneTimer = setTimeout(() => void fading.then(() => {
+      if (turn !== this.dialTurn || !$isPoweredOn.get()) return;
+      this.invalidate();
+      setPlaybackState(false, false);
+      setLoading(this.wanted);
       if (this.wanted) void this.playNext();
       else void this.fetchMoreTracks();
-    }, 250);
+    }), 250);
   }
 
   async retune() {
@@ -485,6 +507,8 @@ export class AudioManager {
       this.pause();
       return;
     }
+    const shared = this.takeShared();
+    if (shared) return this.playFavourite(shared);
     this.unlock();
     this.consecutiveErrors = 0;
     this.wanted = true;
@@ -638,11 +662,40 @@ export class AudioManager {
       if (playback !== this.playback || !$isPoweredOn.get()) return;
     }
     this.invalidate();
+    clearTimeout(this.retuneTimer);
+    this.dialTurn++; // a dial turn still waiting to retune gives way to the favourite
     this.wanted = true;
     this.consecutiveErrors = 0;
     clearPlaybackError();
-    // Afterwards the radio carries on by the dials.
-    await this.play(favouriteToTrack(favourite));
+    const track = favouriteToTrack(favourite);
+    this.showDialsFor(track);
+    // Afterwards the radio carries on by the dials, now set to this broadcast's place, genre and decade.
+    const playing = this.play(track);
+    void this.fetchMoreTracks();
+    await playing;
+  }
+
+  /**
+   * Turn the dials (and the globe with them) to where a broadcast is from, what kind it is and its decade,
+   * without retuning. Positions the radio doesn't offer give way, as when turning the dials by hand.
+   */
+  showDialsFor(track: Track) {
+    const year = Number(String(track.date ?? '').slice(0, 4));
+    const era = ERA_RANGES.find(e => {
+      const range = parseEra(e.query);
+      return range && year >= range[0] && year <= range[1];
+    })?.query ?? null;
+    const location = LOCATIONS.find(l => l.id !== 'all' && l.id === track.regions?.[0])?.query ?? null;
+    const genre = GENRES.find(g => g.id === track.genres?.[0])?.query ?? null;
+    this.movingDials = true;
+    try {
+      $era.set(era);
+      $location.set(location);
+      $genre.set(genre);
+      loosenFilters();
+    } finally {
+      this.movingDials = false;
+    }
   }
 
   async playNext() {
@@ -857,7 +910,17 @@ export class AudioManager {
     }
     await this.playNext();
   }
+  /** A broadcast someone shared, if one is waiting: pressing play or power plays it first. */
+  private takeShared(): Favourite | null {
+    const shared = $sharedBroadcast.get();
+    if (!shared || $currentTrack.get() || !$isPoweredOn.get()) return null;
+    $sharedBroadcast.set(null);
+    return shared;
+  }
+
   async start() {
+    const shared = this.takeShared();
+    if (shared) return this.playFavourite(shared);
     this.unlock();
     this.wanted = true;
     this.consecutiveErrors = 0;

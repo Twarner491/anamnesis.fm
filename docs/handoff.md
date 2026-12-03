@@ -71,3 +71,12 @@ Not finished: the full dial sweep. My sweep got this connection rate-limited by 
 - The player never plays a broadcast that doesn't fit the dials as they are now, looks a few more times when a search turns up only clips, and only then says there's nothing here.
 - When archive.org is slow, a search that misses the 7-second answer keeps going in the background (`ctx.waitUntil`) and is saved; the player's next try asks for the same page and gets it at once.
 - Checking every dial position: `scripts/offered-combos.ts` lists all the positions the dials offer; each was searched on the running radio and its first playable broadcast stream-tested. Do this gently (one or two at a time): archive.org throttles heavy use.
+
+## Favourites kept safe, sharing, fades (3 Dec 2026)
+- Favourites back themselves up with nothing on screen: to the API under a private code (`shared/favourites-backup.ts`, routes `/api/favourites/<code>` in the worker, kept in the `LISTENERS` KV under `favourites_<code>`), and to IndexedDB in the browser. On opening, the radio merges this browser, the IndexedDB copy and the server copy. Removals are remembered with their time, so nothing comes back that was removed, and nothing is lost by syncing an empty copy. `?favourites=<code>` adopts that backup on another device.
+- On Jack's Mac the API is the local one, so backups live in `worker/.wrangler/state`, and the launcher also copies them every 5 minutes into `Favourites backup/` (one dated copy a day, 30 days kept; gitignored).
+- Share links: `https://anamnesis.fm/?listen=<base64url JSON of the favourite>`. The radio shows SHARED WITH YOU · PRESS PLAY, turns the dials to it, and plays it on play or power.
+- Playing a favourite turns the dials to its region, genre and decade without retuning (`showDialsFor`), then the radio carries on from there.
+- Dial turns fade the broadcast into static first (`filtersChanged` waits for `tuneOut`); only the last of a quick run of turns retunes.
+- Titles too long for the display scroll (`ScrollingText`, which measures itself whenever it appears or resizes).
+

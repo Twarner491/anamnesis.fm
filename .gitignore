@@ -34,3 +34,6 @@ experiments/
 
 # Favourites dropped in for the local radio to pick up (see src/stores/favourites.ts)
 public/favourites-inbox.json
+
+# The launcher's copies of your favourites backups (see Start anamnesis.fm.command)
+Favourites backup/

@@ -10,12 +10,19 @@ import { FilterDial } from './controls/FilterDial';
 import { ControlButtons } from './controls/ControlButtons';
 import { ListenerCount } from './ListenerCount';
 import { FavouritesPanel } from './radio/FavouritesPanel';
-import { checkFavouritesInbox } from '../stores/favourites';
+import { checkFavouritesInbox, startFavouritesBackup, takeSharedLink, $sharedBroadcast, favouriteToTrack } from '../stores/favourites';
 import './Radio.css';
 
 export function Radio() {
   useEffect(() => {
+    // Opened from a share link: the dials and globe show where that broadcast is from, ready for play.
+    const shared = takeSharedLink();
+    if (shared) {
+      $sharedBroadcast.set(shared);
+      getAudioManager().showDialsFor(favouriteToTrack(shared));
+    }
     if ($queue.get().length < 3) void getAudioManager().fetchMoreTracks();
+    startFavouritesBackup();
   }, []);
   // Pick up favourites dropped into the inbox, now and whenever the radio is brought back into view.
   useEffect(() => {

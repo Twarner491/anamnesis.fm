@@ -1,9 +1,10 @@
 import { useStore } from '@nanostores/react';
-import { useRef, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { $currentTrack, $currentEra, $timeDisplay, $isPlaying, $isLoading, $isPoweredOn, $playbackError } from '../../stores/player';
 import { $era } from '../../stores/filters';
-import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
+import { $favouriteKeys, $sharedBroadcast, canFavourite, favouriteYear, toggleFavourite } from '../../stores/favourites';
 import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
+import { ScrollingText } from './ScrollingText';
 import './DisplayPanel.css';
 
 export function DisplayPanel() {
@@ -16,26 +17,15 @@ export function DisplayPanel() {
   const selectedEra = useStore($era);
   const playbackError = useStore($playbackError);
   const favouriteKeys = useStore($favouriteKeys);
+  const shared = useStore($sharedBroadcast);
   const heartable = isPoweredOn && canFavourite(currentTrack);
   const hearted = heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`);
 
-  // Check if title needs to scroll
-  const titleRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [shouldScroll, setShouldScroll] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (titleRef.current && containerRef.current) {
-      const titleWidth = titleRef.current.scrollWidth;
-      const containerWidth = containerRef.current.clientWidth;
-      setShouldScroll(titleWidth > containerWidth);
-    }
-  }, [currentTrack?.title]);
 
   // Calculate FM frequency from selected era (only after mount to avoid hydration mismatch)
   const getFrequency = () => {
@@ -76,20 +66,20 @@ export function DisplayPanel() {
               <span className="loading-text">TUNING</span>
               <span className="loading-dots">...</span>
             </div>
+          ) : !currentTrack && shared ? (
+            <>
+              <span className="track-shared-label">SHARED WITH YOU · PRESS PLAY</span>
+              <ScrollingText className="track-title" text={shared.title} />
+              <div className="track-meta">
+                {(shared.station || shared.creator) && <span className="track-creator">{shared.station || shared.creator}</span>}
+                {favouriteYear(shared) && <span className="track-date">{favouriteYear(shared)}</span>}
+              </div>
+            </>
           ) : !currentTrack ? (
             <div className="track-empty" />
           ) : (
             <>
-              <div className="track-title-container" ref={containerRef}>
-                <div
-                  className={`track-title ${shouldScroll ? 'scrolling' : ''}`}
-                  ref={titleRef}
-                >
-                  {currentTrack.title}
-                  {shouldScroll && <span className="title-spacer"> - </span>}
-                  {shouldScroll && currentTrack.title}
-                </div>
-              </div>
+              <ScrollingText className="track-title" text={currentTrack.title} />
               <div className="track-meta">
                 {(currentTrack.station || currentTrack.creator) && <span className="track-creator">{currentTrack.station || currentTrack.creator}</span>}
                 {currentTrack.date && <span className="track-date">{currentTrack.date}</span>}

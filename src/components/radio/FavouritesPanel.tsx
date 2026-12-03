@@ -1,7 +1,9 @@
 import { useStore } from '@nanostores/react';
-import { $favourites, $favouritesOpen, $favouriteSearch, matchFavourites, removeFavourite, favouriteYear, type Favourite } from '../../stores/favourites';
+import { useState } from 'react';
+import { $favourites, $favouritesOpen, $favouriteSearch, matchFavourites, removeFavourite, favouriteYear, shareLink, type Favourite } from '../../stores/favourites';
 import { $currentTrack, $isPoweredOn } from '../../stores/player';
 import { getAudioManager } from '../../lib/audio-manager';
+import { ScrollingText } from './ScrollingText';
 import './FavouritesPanel.css';
 
 /**
@@ -15,10 +17,23 @@ export function FavouritesPanel() {
   const search = useStore($favouriteSearch);
   const current = useStore($currentTrack);
   const isPoweredOn = useStore($isPoweredOn);
+  // The favourite under the pointer (or keyboard focus): its title scrolls, as the playing one's does.
+  const [pointedAt, setPointedAt] = useState<string | null>(null);
   // Every favourite, narrowed only by the search box.
   const shown = matchFavourites(null, null, null, search, favourites);
 
   const play = (f: Favourite) => { if (isPoweredOn) void getAudioManager().playFavourite(f); };
+  // Which row just had its share link copied, to say so for a moment.
+  const [copied, setCopied] = useState<string | null>(null);
+  const flash = (what: string) => { setCopied(what); setTimeout(() => setCopied(c => (c === what ? null : c)), 2500); };
+  const share = async (f: Favourite, key: string) => {
+    const url = shareLink(f);
+    // On a phone, the system's share sheet; elsewhere, the link goes on the clipboard.
+    if (navigator.share && /Android|iPhone|iPad/.test(navigator.userAgent)) {
+      try { await navigator.share({title: `${f.title} · anamnesis.fm`, url}); return; } catch { /* closed: fall back */ }
+    }
+    if (await copyText(url)) flash(key);
+  };
   const remove = (f: Favourite) => removeFavourite(f);
 
   return (
@@ -62,17 +77,28 @@ export function FavouritesPanel() {
           {shown.map(f => {
             const playing = current?.identifier === f.identifier && current?.filename === f.filename;
             const year = favouriteYear(f);
+            const key = `${f.identifier}/${f.filename}`;
             return (
-              <li key={`${f.identifier}/${f.filename}`} className={`favourite ${playing ? 'playing' : ''}`}>
+              <li key={key} className={`favourite ${playing ? 'playing' : ''}`}>
                 <button type="button" className="favourite-play" onClick={() => play(f)} disabled={!isPoweredOn}
+                  onMouseEnter={() => setPointedAt(key)} onMouseLeave={() => setPointedAt(null)}
+                  onFocus={() => setPointedAt(key)} onBlur={() => setPointedAt(null)}
                   aria-label={`Play ${f.title}`}>
                   <span className="favourite-marker" aria-hidden="true">{playing ? '▶' : ''}</span>
                   <span className="favourite-text">
-                    <span className="favourite-title">{f.title}</span>
+                    <ScrollingText className="favourite-title" text={f.title} active={playing || pointedAt === key} />
                     <span className="favourite-meta">
                       {[f.station || f.creator, year ?? 'YEAR UNKNOWN'].filter(Boolean).join(' · ')}
                     </span>
                   </span>
+                </button>
+                <button type="button" className={`favourite-share ${copied === key ? 'copied' : ''}`} onClick={() => void share(f, key)}
+                  aria-label={`Share ${f.title}`} title="Copy a link that plays this broadcast">
+                  {copied === key ? 'COPIED' : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3v12M7 8l5-5 5 5M5 13v6h14v-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
                 </button>
                 <button type="button" className="favourite-remove" onClick={() => remove(f)}
                   aria-label={`Remove ${f.title} from favourites`} title="Remove from favourites">
@@ -89,3 +115,22 @@ export function FavouritesPanel() {
     </section>
   );
 }
+
+/** Put text on the clipboard (with an older fallback for browsers that refuse the modern way). */
+async function copyText(value: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
