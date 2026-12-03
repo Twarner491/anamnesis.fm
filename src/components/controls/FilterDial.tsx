@@ -25,7 +25,7 @@ export function FilterDial({ type }: FilterDialProps) {
     : isAntarcticaSelected
       ? [PENGUIN_RADIO_GENRE] // Only Penguin Radio in Antarctica!
       // The genre dial offers only what the chosen region actually has (ALL is always there).
-      : GENRES.filter(g => !g.query || ((!g.regional || location) && isAvailable(null, location, g.query)));
+      : GENRES.filter(g => !g.query || ((!g.regional || location) && (!g.home || location === g.home) && isAvailable(null, location, g.query)));
 
   // A region is skipped only if it has nothing at all: choosing it makes the genre and era give way.
   // A genre is skipped if the chosen region has none of it in any era: the era gives way.

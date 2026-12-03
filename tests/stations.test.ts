@@ -85,11 +85,15 @@ it('files each recording under the genre it actually is', () => {
 });
 
 it("keeps each region's own genre in its region", () => {
-  const home: Record<string, string> = {tango: 'south-america', folklore: 'south-america', samba: 'south-america', highlife: 'africa', filmi: 'asia', persian: 'middle-east'};
+  const home: Record<string, string> = {tango: 'south-america', folklore: 'south-america', samba: 'south-america', highlife: 'africa', filmi: 'asia', persian: 'middle-east', pirate: 'uk'};
   for (const option of GENRES.filter(g => g.regional)) {
     const stations = STATIONS.filter(s => stationGenres(s).has(option.query as never));
     expect(stations.length).toBeGreaterThan(0);
-    for (const s of stations) expect(s.regions).toEqual([home[option.query!]]);
+    for (const s of stations) {
+      // Pirate is Britain's, and British stations count as Europe too.
+      if (option.home) expect(s.regions).toContain(home[option.query!]);
+      else expect(s.regions).toEqual([home[option.query!]]);
+    }
   }
 });
 
@@ -100,4 +104,12 @@ it('reads a broadcast year as the dial frequency', async () => {
   expect(yearFrequency('2005')).toBe('05');
   expect(yearFrequency(undefined)).toBe(null);
   expect(yearFrequency('undated')).toBe(null);
+});
+
+it('puts British stations under both UK and Europe', () => {
+  const uk = matchingStations('uk', null, null);
+  expect(uk.length).toBeGreaterThan(10);
+  for (const station of uk) expect(station.regions).toContain('europe');
+  expect(uk.map(s => s.name)).not.toContain('King Shiloh Sound System Radio Show'); // Amsterdam
+  expect(LOCATIONS.map(l => l.id)).toContain('uk');
 });

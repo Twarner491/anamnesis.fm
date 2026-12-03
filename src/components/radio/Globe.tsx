@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { $location } from '../../stores/filters';
 import { $isPoweredOn, $currentTrack, $isPlaying } from '../../stores/player';
 import { LOCATIONS, isAntarctica } from '../../lib/constants';
-import { landAt, REGION_BITS, BROADCAST_CITIES } from '../../lib/globe-map';
+import { landAt, REGION_BITS, BROADCAST_CITIES, cityBits } from '../../lib/globe-map';
 import './Globe.css';
 
 // Snowflake type for Antarctica easter egg (positions in CSS pixels, 0–80)
@@ -22,6 +22,7 @@ const LOCATION_VIEW: Record<string, [number, number]> = {
   'north-america': [-95, 25],
   'south-america': [-60, -15],
   'europe': [15, 35],
+  'uk': [-3, 42],
   'asia': [100, 20],
   'middle-east': [45, 22],
   'africa': [20, 0],
@@ -162,7 +163,7 @@ function paintLights(ctx: CanvasRenderingContext2D, size: number, view: View, on
   BROADCAST_CITIES.forEach(([lon, lat, region], index) => {
     const p = project(lon, lat, view, c, r);
     if (p.z < 0.08) return;
-    const inRegion = view.regionBits === 0 || (REGION_BITS[region] & view.regionBits) !== 0;
+    const inRegion = view.regionBits === 0 || (cityBits(region) & view.regionBits) !== 0;
     const twinkle = 0.55 + 0.45 * Math.sin(view.time * (1.3 + (index % 5) * 0.37) + index * 2.1);
     const edgeFade = Math.min(1, (p.z - 0.08) * 4);
     ctx.globalAlpha = (inRegion ? 0.5 + 0.5 * twinkle : 0.18 + 0.12 * twinkle) * edgeFade;
@@ -234,7 +235,7 @@ export function Globe() {
   // Which station light is on air: one in the chosen region, picked from the recording so it stays put.
   const candidates = BROADCAST_CITIES
     .map((city, index) => ({ city, index }))
-    .filter(({ city }) => locationId === 'all' || city[2] === locationId);
+    .filter(({ city }) => locationId === 'all' || (cityBits(city[2]) & (REGION_BITS[locationId] ?? 0)) !== 0);
   const onAir = isPlaying && currentTrack && candidates.length
     ? candidates[hash(currentTrack.identifier) % candidates.length].index
     : null;

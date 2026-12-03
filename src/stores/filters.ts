@@ -74,7 +74,8 @@ export function setLocation(location: string | null) {
   const era = $era.get();
   const genre = $genre.get();
   // A region's own genre (tango, highlife...) belongs to that region's dial, not WORLD's.
-  if (!location && GENRES.find(g => g.query === genre)?.regional) { $genre.set(null); return; }
+  const own = GENRES.find(g => g.query === genre);
+  if ((!location && own?.regional) || (own?.home && location !== own.home)) { $genre.set(null); return; }
   if (isAvailable(era, location, genre)) return;
   // Give up as little as possible: the genre alone, else the era alone, else both.
   if (isAvailable(era, location, null)) $genre.set(null);

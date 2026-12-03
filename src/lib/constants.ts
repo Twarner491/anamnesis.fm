@@ -31,6 +31,7 @@ export const LOCATIONS: LocationOption[] = [
   { id: 'north-america', label: 'N. AMER', query: 'North America' },
   { id: 'south-america', label: 'S. AMER', query: 'South America' },
   { id: 'europe', label: 'EUROPE', query: 'Europe' },
+  { id: 'uk', label: 'UK', query: 'UK' },
   { id: 'asia', label: 'ASIA', query: 'Asia' },
   { id: 'middle-east', label: 'MID EAST', query: 'Middle East' },
   { id: 'africa', label: 'AFRICA', query: 'Africa' },
@@ -60,6 +61,7 @@ export const GENRES: GenreOption[] = [
   { id: 'highlife', label: 'HIGHLIFE', query: 'highlife', regional: true },
   { id: 'filmi', label: 'FILMI', query: 'filmi', regional: true },
   { id: 'persian', label: 'PERSIAN', query: 'persian', regional: true },
+  { id: 'pirate', label: 'PIRATE', query: 'pirate', regional: true, home: 'UK' },
 ];
 
 // Special genre for Antarctica easter egg

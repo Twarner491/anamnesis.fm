@@ -106,4 +106,6 @@ export interface GenreOption {
   query: string | null;
   /** A genre of one part of the world: offered only once that region is chosen. */
   regional?: boolean;
+  /** The one region it's offered under, when its stations also count elsewhere (Pirate: UK, not Europe). */
+  home?: string;
 }

@@ -21,7 +21,7 @@ Decided by Jack, 29 November 2026. Every station and recording on anamnesis.fm s
 
 - A station goes where it was **broadcast from** (John Sinclair's Radio Free Amsterdam is Europe).
 - Mixed archives (e.g. the hip-hop archive) are sorted per recording.
-- Places on a border can appear in **both** regions: Egypt in Africa and Middle East, the Caucasus in Middle East and Asia/Europe, Mexico in North America.
+- Places on a border can appear in **both** regions: Egypt in Africa and Middle East, the Caucasus in Middle East and Asia/Europe, Mexico in North America. British stations are in both UK and Europe.
 - A station made abroad for listeners in a region counts for that region only when it was broadcast there and is about that region's music: Music Time in Africa (Voice of America) is Africa. Business and general talk made abroad is not.
 
 ### Genre
@@ -51,6 +51,7 @@ Decided by Jack, 29 November 2026. Every station and recording on anamnesis.fm s
 | HIGHLIFE | Africa | Highlife and gospel highlife |
 | FILMI | Asia | Indian film songs |
 | PERSIAN | Middle East | Persian classical music and poetry (Golha) |
+| PIRATE | UK | Not a sound but a kind of station: the offshore ships (Caroline, Big L, 270, 390, Laser 558) and London's land pirates (Kool FM, Weekend Rush, Fantasy FM), from the years they were pirates. They stay in their music genre too. Offered under UK only, not Europe |
 
 WORLD stays for mixed shows (Music Time in Africa, RFI Couleurs tropicales). Add a new regional position when a station needs it (tarab for Umm Kulthum broadcasts, cumbia, Cantopop...).
 

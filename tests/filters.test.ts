@@ -45,6 +45,13 @@ it("offers a region's own genres on that region's dial, and drops them back on W
   expect($genre.get()).toBe(null);
 });
 
+it("offers Pirate on the UK's dial only, though British stations count as Europe too", () => {
+  setLocation('UK');
+  $genre.set('pirate');
+  setLocation('Europe');
+  expect($genre.get()).toBe(null);
+});
+
 it('finds older broadcasts outside North America and Europe', () => {
   expect(isAvailable('1940-1949', 'South America', null)).toBe(true);
   expect(isAvailable('1950-1959', 'South America', 'samba')).toBe(true);

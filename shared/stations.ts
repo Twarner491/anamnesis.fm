@@ -3,14 +3,16 @@
 import stationIndex from './station-index.json' with { type: 'json' };
 
 export type Region =
-  | 'north-america' | 'south-america' | 'europe' | 'asia'
+  | 'north-america' | 'south-america' | 'europe' | 'uk' | 'asia'
   | 'middle-east' | 'africa' | 'australia';
 
 export type Genre =
   | 'folk' | 'jazz-soul' | 'hiphop' | 'classical' | 'country-blues'
   | 'electronic' | 'rock' | 'reggae' | 'world' | 'drama-comedy' | 'news-talk'
   // A region's own music (docs/station-rules.md: regional genres)
-  | 'tango' | 'folklore' | 'samba' | 'highlife' | 'filmi' | 'persian';
+  | 'tango' | 'folklore' | 'samba' | 'highlife' | 'filmi' | 'persian'
+  // Not a sound but a kind of station: Britain's offshore and London pirates
+  | 'pirate';
 
 /** Where a station's recordings come from, when it isn't archive.org. */
 export type ExternalSource =
@@ -179,10 +181,10 @@ export const STATIONS: Station[] = [
   {id: 'hiphopradioarchive', key: 'hiphop-wmwc', name: 'WMWC Fredericksburg', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wmwc'},
   {id: 'hiphopradioarchive', key: 'hiphop-q102', name: 'Q102 Philadelphia', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:q102'},
   {id: 'hiphopradioarchive', key: 'hiphop-wnwk', name: 'WNWK Newark', regions: ['north-america'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:wnwk'},
-  {id: 'hiphopradioarchive', key: 'hiphop-radio1', broadcaster: 'bbc-radio-1', name: 'BBC Radio 1 (Westwood)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:"radio 1" OR subject:"radio 1")'},
-  {id: 'hiphopradioarchive', key: 'hiphop-capital', name: 'Capital Radio London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:capital OR subject:"capital radio")'},
-  {id: 'hiphopradioarchive', key: 'hiphop-kisslondon', broadcaster: 'kiss-london', name: 'Kiss FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(kiss OR "kiss fm") AND subject:london'},
-  {id: 'hiphopradioarchive', key: 'hiphop-choice', name: 'Choice FM London', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: '(title:"choice fm" OR subject:"choice fm")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-radio1', broadcaster: 'bbc-radio-1', name: 'BBC Radio 1 (Westwood)', regions: ['uk', 'europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:"radio 1" OR subject:"radio 1")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-capital', name: 'Capital Radio London', regions: ['uk', 'europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:london AND (title:capital OR subject:"capital radio")'},
+  {id: 'hiphopradioarchive', key: 'hiphop-kisslondon', broadcaster: 'kiss-london', name: 'Kiss FM London', regions: ['uk', 'europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(kiss OR "kiss fm") AND subject:london'},
+  {id: 'hiphopradioarchive', key: 'hiphop-choice', name: 'Choice FM London', regions: ['uk', 'europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: '(title:"choice fm" OR subject:"choice fm")'},
   {id: 'hiphopradioarchive', key: 'hiphop-dutchmasters', name: 'Dutch Masters (Amsterdam)', regions: ['europe'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:(amsterdam OR netherlands OR "the netherlands")'},
   {id: 'hiphopradioarchive', key: 'hiphop-2ser', name: '2SER Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2ser'},
   {id: 'hiphopradioarchive', key: 'hiphop-2mbs', name: '2MBS Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2mbs', broadcaster: '2mbs'},
@@ -191,9 +193,9 @@ export const STATIONS: Station[] = [
   {id: 'hiphopradioarchive', key: 'hiphop-2rsr', name: '2RSR Sydney', regions: ['australia'], genres: ['hiphop'], years: [1982, 2000], yearField: true, only: 'subject:2rsr'},
 
   // ── Europe ────────────────────────────────────────────────────────
-  {id: 'Radio-BBC-Radio-5-Live', name: 'BBC Radio 5 Live', regions: ['europe'], genres: ['news-talk'], years: [2016, 2016], yearField: true},
-  {id: 'uk-rave-mixtapes-1988-1993-complete', name: 'UK Rave Mixtapes', regions: ['europe'], genres: ['electronic'], years: [1988, 1993], yearField: false},
-  {id: 'PirateYearsRadioShowWithPaulPeters', name: 'The Pirate Years', regions: ['europe'], genres: ['rock'], years: [2014, 2014], yearField: true},
+  {id: 'Radio-BBC-Radio-5-Live', name: 'BBC Radio 5 Live', regions: ['uk', 'europe'], genres: ['news-talk'], years: [2016, 2016], yearField: true},
+  {id: 'uk-rave-mixtapes-1988-1993-complete', name: 'UK Rave Mixtapes', regions: ['uk', 'europe'], genres: ['electronic'], years: [1988, 1993], yearField: false},
+  {id: 'PirateYearsRadioShowWithPaulPeters', name: 'The Pirate Years', regions: ['uk', 'europe'], genres: ['rock'], years: [2014, 2014], yearField: true},
   {
     id: 'johnsinclair-rfa', name: 'Radio Free Amsterdam', regions: ['europe'], genres: [], years: [2013, 2014], yearField: true,
     genreQueries: {
@@ -252,7 +254,7 @@ export const STATIONS: Station[] = [
 
   // ── BBC national stations, Aug–Dec 2016 recordings. Genres per show, matched on the title.
   {
-    id: 'Radio-BBC-Radio-3', name: 'BBC Radio 3', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    id: 'Radio-BBC-Radio-3', name: 'BBC Radio 3', regions: ['uk', 'europe'], genres: [], years: [2016, 2016], yearField: true,
     genreQueries: {
       classical: 'title:(proms OR "composer of the week" OR breakfast OR concert OR classics OR "in tune" OR "afternoon on 3" OR evensong OR "record review" OR "private passions" OR "new generation" OR "through the night" OR "sunday morning")',
       'jazz-soul': 'title:(jazz OR "j to z")',
@@ -262,7 +264,7 @@ export const STATIONS: Station[] = [
     },
   },
   {
-    id: 'Radio-BBC-Radio-6-Music', name: 'BBC Radio 6 Music', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    id: 'Radio-BBC-Radio-6-Music', name: 'BBC Radio 6 Music', regions: ['uk', 'europe'], genres: [], years: [2016, 2016], yearField: true,
     genreQueries: {
       rock: 'title:(lamacq OR "marc riley" OR "gideon coe" OR radcliffe OR maconie OR "electric ladyland" OR cerys OR jarvis OR "iggy pop" OR keaveny OR laverne OR garvey)',
       'jazz-soul': 'title:("craig charles" OR "gilles peterson" OR "atlantic records")',
@@ -271,7 +273,7 @@ export const STATIONS: Station[] = [
     },
   },
   {
-    id: 'Radio-BBC-Radio-1Xtra', name: 'BBC Radio 1Xtra', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    id: 'Radio-BBC-Radio-1Xtra', name: 'BBC Radio 1Xtra', regions: ['uk', 'europe'], genres: [], years: [2016, 2016], yearField: true,
     genreQueries: {
       hiphop: 'title:("charlie sloth" OR "a.dot" OR mistajam OR "dj target" OR semtex OR "rap show" OR "twin b" OR "sian anderson" OR "nick bright")',
       'jazz-soul': 'title:"trevor nelson"',
@@ -281,7 +283,7 @@ export const STATIONS: Station[] = [
     },
   },
   {
-    id: 'Radio-BBC-Radio-2', name: 'BBC Radio 2', regions: ['europe'], genres: [], years: [2016, 2016], yearField: true,
+    id: 'Radio-BBC-Radio-2', name: 'BBC Radio 2', regions: ['uk', 'europe'], genres: [], years: [2016, 2016], yearField: true,
     genreQueries: {
       folk: 'title:"folk show"',
       'country-blues': 'title:("bob harris country" OR "paul jones")',
@@ -293,14 +295,14 @@ export const STATIONS: Station[] = [
   },
 
   // ── David Rodigan's reggae shows, spread across archive.org (1983–2017).
-  {id: 'rodigan-kiss', base: 'title:rodigan AND title:kiss AND -collection:stream_only', broadcaster: 'kiss-london', name: 'David Rodigan (Kiss FM London)', regions: ['europe'], genres: ['reggae'], years: [1983, 2017], yearField: true},
+  {id: 'rodigan-kiss', base: 'title:rodigan AND title:kiss AND -collection:stream_only', broadcaster: 'kiss-london', name: 'David Rodigan (Kiss FM London)', regions: ['uk', 'europe'], genres: ['reggae'], years: [1983, 2017], yearField: true},
 
   // ── UK rave and club tapes (ravetapes collection): radio sets by station, plus club-night mixtapes.
-  {id: 'ravetapes', key: 'rave-kiss', broadcaster: 'kiss-london', name: 'Kiss FM London (rave tapes)', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:kiss'},
-  {id: 'ravetapes', key: 'rave-kool', name: 'Kool FM London', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:"kool fm"'},
-  {id: 'ravetapes', key: 'rave-radio1', broadcaster: 'bbc-radio-1', name: 'BBC Radio 1 (Essential Mix)', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:("radio 1" OR "essential mix")'},
+  {id: 'ravetapes', key: 'rave-kiss', broadcaster: 'kiss-london', name: 'Kiss FM London (rave tapes)', regions: ['uk', 'europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:kiss'},
+  {id: 'ravetapes', key: 'rave-kool', name: 'Kool FM London', regions: ['uk', 'europe'], genres: ['electronic', 'pirate'], years: [1988, 2021], yearField: false, only: 'title:"kool fm"'},
+  {id: 'ravetapes', key: 'rave-radio1', broadcaster: 'bbc-radio-1', name: 'BBC Radio 1 (Essential Mix)', regions: ['uk', 'europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:("radio 1" OR "essential mix")'},
   {id: 'ravetapes', key: 'rave-hr3', name: 'hr3 Clubnight (Frankfurt)', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: 'title:hr3'},
-  {id: 'ravetapes', key: 'rave-clubs', name: 'UK Club Night Tapes', regions: ['europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: '-title:(kiss OR "kool fm" OR "radio 1" OR "essential mix" OR hr3)'},
+  {id: 'ravetapes', key: 'rave-clubs', name: 'UK Club Night Tapes', regions: ['uk', 'europe'], genres: ['electronic'], years: [1988, 2021], yearField: false, only: '-title:(kiss OR "kool fm" OR "radio 1" OR "essential mix" OR hr3)'},
 
   // ── More music
   {id: 'mr-ghost-goes-to-town', name: 'Mr. Ghost Goes to Town (XRAY FM)', regions: ['north-america'], genres: ['country-blues'], years: [2014, 2024], yearField: true},
@@ -341,13 +343,13 @@ export const STATIONS: Station[] = [
   {id: 'fmradioarchive', key: 'fm-kqed', name: 'KQED San Francisco', regions: ['north-america'], genres: [], years: [1960, 2026], yearField: false, only: 'title:kqed', genreQueries: FM_GENRES},
   {id: 'fmradioarchive', key: 'fm-wbez', name: 'WBEZ Chicago', regions: ['north-america'], genres: [], years: [1960, 2026], yearField: false, only: 'title:wbez', genreQueries: FM_GENRES},
   {id: 'fmradioarchive', key: 'fm-freeform-portland', name: 'Freeform Portland', regions: ['north-america'], genres: [], years: [1960, 2026], yearField: false, only: 'title:("freeform portland" OR ffp)', genreQueries: FM_GENRES},
-  {id: 'fmradioarchive', key: 'fm-bbc', name: 'BBC (concert broadcasts)', regions: ['europe'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:bbc', genreQueries: FM_GENRES},
+  {id: 'fmradioarchive', key: 'fm-bbc', name: 'BBC (concert broadcasts)', regions: ['uk', 'europe'], genres: ['rock'], years: [1960, 2026], yearField: false, only: 'title:bbc', genreQueries: FM_GENRES},
 
   // ── Gap-filling, 29 Nov 2026: classical, folk, reggae, South America
   {id: 'oldtimeradio', key: 'met-opera', name: 'Metropolitan Opera broadcasts', regions: ['north-america'], genres: ['classical'], years: [1941, 1970], yearField: false, only: 'title:"metropolitan opera"'},
   {id: 'oldtimeradio', key: 'nbc-symphony', name: 'NBC Symphony Orchestra', regions: ['north-america'], genres: ['classical'], years: [1937, 1954], yearField: false, only: 'title:("nbc symphony" OR "symphony of the air" OR toscanini)'},
   {id: 'wqxr', base: 'title:wqxr', name: 'WQXR New York', regions: ['north-america'], genres: ['classical'], years: [1960, 2024], yearField: false, only: '-title:(shortwave OR satellite)'},
-  {id: 'mikey-dread-slr', base: 'title:"mikey dread" AND title:slr', name: 'Mikey Dread (Channel One) on SLR Radio', regions: ['europe'], genres: ['reggae'], years: [2018, 2019], yearField: false},
+  {id: 'mikey-dread-slr', base: 'title:"mikey dread" AND title:slr', name: 'Mikey Dread (Channel One) on SLR Radio', regions: ['uk', 'europe'], genres: ['reggae'], years: [2018, 2019], yearField: false},
   {id: 'king-shiloh', base: 'title:"king shiloh"', name: 'King Shiloh Sound System Radio Show', regions: ['europe'], genres: ['reggae'], years: [2012, 2013], yearField: false},
   {id: 'voz-do-brasil', base: 'title:"voz do brasil"', name: 'A Voz do Brasil (Radiobrás)', regions: ['south-america'], genres: ['news-talk'], years: [1993, 2006], yearField: false},
   // Brazil's golden age of radio, dated in the titles (1947-51).
@@ -357,7 +359,20 @@ export const STATIONS: Station[] = [
   {id: 'radio-record-sp', base: 'title:"Rádio Record" AND title:SP AND NOT title:trecho', name: 'Rádio Record (São Paulo)', regions: ['south-america'], genres: ['news-talk'], years: [1940, 1959], yearField: false},
   {id: 'radio-bandeirantes', base: 'title:bandeirantes', name: 'Rádio Bandeirantes (São Paulo)', regions: ['south-america'], genres: ['news-talk'], years: [1973, 2024], yearField: false},
   {id: 'radio-gaucha', base: 'title:("rádio gaúcha" OR "radio gaucha")', name: 'Rádio Gaúcha (Porto Alegre)', regions: ['south-america'], genres: ['news-talk'], years: [1989, 2021], yearField: false},
-  {id: 'bbc-cambs-folk', base: 'title:"folk show" AND title:cambridgeshire', name: 'BBC Radio Cambridgeshire Folk Show', regions: ['europe'], genres: ['folk'], years: [2019, 2020], yearField: false},
+  // ── Pirate radio (UK), 2 Dec 2026: the offshore ships of the 60s-80s and London's land pirates.
+  // Dated broadcasts only, from the years each was a pirate (Caroline was licensed from 2017, Kool FM later, so cut off).
+  {id: 'radio-caroline', base: '(subject:"radio caroline" OR title:"radio caroline" OR (title:caroline AND subject:"offshore radio")) AND date:[1964-01-01 TO 1990-12-31]', name: 'Radio Caroline (offshore)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1964, 1990], yearField: true},
+  {id: 'radio-london-big-l', base: '(title:"radio london" OR title:"big l") AND date:[1964-01-01 TO 1967-12-31]', name: 'Radio London (Big L, offshore)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1964, 1967], yearField: true},
+  {id: 'radio-270', base: '(title:"radio 270" OR (identifier:270-* AND subject:"offshore radio")) AND date:[1966-01-01 TO 1967-12-31]', name: 'Radio 270 (offshore, Yorkshire)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1966, 1967], yearField: true},
+  {id: 'radio-390', base: '(title:"radio 390" OR (identifier:390-* AND subject:"offshore radio")) AND date:[1964-01-01 TO 1967-12-31]', name: 'Radio 390 (offshore, Thames Estuary)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1964, 1967], yearField: true},
+  {id: 'laser-558', base: 'title:"laser 558" AND date:[1984-01-01 TO 1987-12-31]', name: 'Laser 558 (offshore)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1984, 1987], yearField: true},
+  {id: 'weekend-rush', base: 'title:"weekend rush"', name: 'Weekend Rush 92.3 FM (London)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1990, 1995], yearField: false},
+  {id: 'fantasy-fm-london', base: 'title:"fantasy fm" AND title:london', name: 'Fantasy FM (London)', regions: ['uk', 'europe'], genres: ['pirate'], years: [1988, 1990], yearField: false},
+  // ── Folk radio from before 2010, 3 Dec 2026 (plus Merseyside's long-running Folkscene).
+  {id: 'grassroots-archive', name: 'Grassroots (WMUK Kalamazoo)', regions: ['north-america'], genres: ['folk'], years: [1980, 1999], yearField: true},
+  {id: 'pacifica-folk', base: 'collection:pacifica_radio_archives AND subject:"folk music"', name: 'Pacifica Radio folk programmes (KPFA, KPFK, WBAI)', regions: ['north-america'], genres: ['folk'], years: [1950, 1999], yearField: true},
+  {id: 'Radio-BBC-Radio-Merseyside', key: 'bbc-merseyside-folkscene', only: 'title:folkscene', name: 'BBC Radio Merseyside (Folkscene)', regions: ['uk', 'europe'], genres: ['folk'], years: [2016, 2020], yearField: true},
+  {id: 'bbc-cambs-folk', base: 'title:"folk show" AND title:cambridgeshire', name: 'BBC Radio Cambridgeshire Folk Show', regions: ['uk', 'europe'], genres: ['folk'], years: [2019, 2020], yearField: false},
   {id: 'mutante-radio', base: 'title:"mutante radio"', name: 'Mutante Radio (Brazil)', regions: ['south-america'], genres: ['rock'], years: [2021, 2022], yearField: false},
   {id: 'kdvs-folk', base: 'title:kdvs AND title:folk', name: 'KDVS Saturday Morning Folk Show (Davis, CA)', regions: ['north-america'], genres: ['folk'], years: [2020, 2023], yearField: false},
   {id: 'wbai-folk', base: 'title:"folk radio" AND title:cornyetz', broadcaster: 'wbai', name: 'Folk Radio (WBAI New York)', regions: ['north-america'], genres: ['folk'], years: [2022, 2026], yearField: false},

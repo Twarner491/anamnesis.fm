@@ -3,9 +3,9 @@
 //   node --experimental-strip-types --no-warnings scripts/offered-combos.ts > combos.json
 import { DECADES, stationCount, type Genre, type Region } from '../shared/stations.ts';
 
-const regions: (Region | null)[] = [null, 'north-america', 'south-america', 'europe', 'asia', 'middle-east', 'africa', 'australia'];
+const regions: (Region | null)[] = [null, 'north-america', 'south-america', 'europe', 'uk', 'asia', 'middle-east', 'africa', 'australia'];
 const genres: (Genre | null)[] = [null, 'folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae',
-  'world', 'drama-comedy', 'news-talk', 'tango', 'folklore', 'samba', 'highlife', 'filmi', 'persian'];
+  'world', 'drama-comedy', 'news-talk', 'tango', 'folklore', 'samba', 'highlife', 'filmi', 'persian', 'pirate'];
 const eras: ([number, number] | null)[] = [null, ...DECADES.map(d => [d, d + 9] as [number, number])];
 
 const combos: { q: string; stations: number }[] = [];
