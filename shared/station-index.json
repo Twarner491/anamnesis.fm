@@ -1,30 +1,30 @@
 {
- "generated": "2026-12-02T16:44:09.809Z",
+ "generated": "2026-12-03T17:07:27.201Z",
  "stations": {
   "oldtimeradio": {
    "all": {
-    "1930": 6762,
-    "1940": 22811,
-    "1950": 10086,
-    "total": 43127
+    "1930": 8000,
+    "1940": 14653,
+    "1950": 11876,
+    "total": 50314
    },
    "drama-comedy": {
-    "1930": 6739,
-    "1940": 16817,
-    "1950": 10039,
-    "total": 49823
+    "1930": 7972,
+    "1940": 23049,
+    "1950": 8866,
+    "total": 56940
    },
    "news-talk": {
-    "1930": 7702,
-    "1940": 22422,
-    "1950": 11473,
+    "1930": 7972,
+    "1940": 23049,
+    "1950": 10343,
     "total": 42705
    },
    "country-blues": {
     "1930": 7,
     "1940": 29,
     "1950": 31,
-    "total": 78
+    "total": 59
    },
    "classical": {
     "1930": 3,
@@ -33,10 +33,10 @@
     "total": 83
    },
    "jazz-soul": {
-    "1930": 11,
-    "1940": 263,
-    "1950": 15,
-    "total": 401
+    "1930": 12,
+    "1940": 269,
+    "1950": 16,
+    "total": 351
    }
   },
   "suspenseradio": {
@@ -44,7 +44,7 @@
     "1940": 34,
     "1950": 18,
     "1960": 4,
-    "total": 85
+    "total": 74
    }
   },
   "fibbermcgee": {
@@ -76,7 +76,7 @@
     "1960": 2,
     "1970": 63,
     "1980": 12,
-    "total": 171
+    "total": 146
    }
   },
   "joy-boys": {
@@ -100,7 +100,7 @@
    "all": {
     "1960": 18,
     "1970": 51,
-    "total": 106
+    "total": 93
    }
   },
   "the-fox-pirates-cove": {
@@ -109,7 +109,7 @@
     "2000": 2,
     "2010": 3,
     "2020": 7,
-    "total": 22
+    "total": 23
    }
   },
   "radiobooks": {
@@ -134,7 +134,7 @@
     "1980": 8,
     "1990": 391,
     "2000": 137,
-    "total": 537
+    "total": 536
    }
   },
   "alanwattarchive": {
@@ -153,13 +153,13 @@
   "wyceradio": {
    "all": {
     "2000": 1,
-    "2010": 7,
-    "total": 378
+    "2010": 9,
+    "total": 504
    }
   },
   "lavoladoraradioarchive": {
    "all": {
-    "total": 1610
+    "total": 1840
    }
   },
   "ShortwavePirateRadio": {
@@ -239,16 +239,16 @@
    },
    "rock": {
     "2010": 24,
-    "2020": 61,
+    "2020": 70,
     "total": 95
    }
   },
   "crapfromthepast": {
    "all": {
-    "1990": 248,
-    "2000": 629,
+    "1990": 212,
+    "2000": 719,
     "2010": 604,
-    "total": 1777
+    "total": 2031
    }
   },
   "outofthewoods": {
@@ -433,15 +433,15 @@
   },
   "johnsinclair-rfa": {
    "all": {
-    "2010": 2349,
-    "total": 2349
+    "2010": 2685,
+    "total": 2685
    },
    "jazz-soul": {
     "2010": 506,
     "total": 506
    },
    "country-blues": {
-    "2010": 374,
+    "2010": 327,
     "total": 374
    }
   },
@@ -460,7 +460,7 @@
   "radiotrinitatvella": {
    "all": {
     "2010": 205,
-    "total": 822
+    "total": 939
    },
    "news-talk": {
     "2010": 200,
@@ -486,8 +486,8 @@
   },
   "radiowombat": {
    "all": {
-    "2010": 389,
-    "2020": 716,
+    "2010": 195,
+    "2020": 836,
     "total": 2784
    }
   },
@@ -499,15 +499,15 @@
   },
   "osornoradio": {
    "all": {
-    "2010": 570,
-    "total": 570
+    "2010": 380,
+    "total": 380
    }
   },
   "lamosquitera": {
    "all": {
-    "2010": 10,
-    "2020": 22,
-    "total": 1079
+    "2010": 9,
+    "2020": 65,
+    "total": 3238
    }
   },
   "radiocaracasradio": {
@@ -518,20 +518,20 @@
   },
   "radioislaminternational": {
    "all": {
-    "2010": 4957,
+    "2010": 4249,
     "total": 3791
    }
   },
   "radiozaman": {
    "all": {
-    "2010": 1016,
-    "2020": 1597,
-    "total": 2009
+    "2010": 677,
+    "2020": 1916,
+    "total": 2511
    }
   },
   "cairopublicradio": {
    "all": {
-    "total": 516
+    "total": 452
    }
   },
   "GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM": {
@@ -547,9 +547,9 @@
   },
   "artsakhtv_audio": {
    "all": {
-    "2010": 1444,
-    "2020": 317,
-    "total": 795
+    "2010": 642,
+    "2020": 158,
+    "total": 3281
    }
   },
   "ujyaaloradio": {
@@ -568,7 +568,7 @@
   },
   "stalking-the-nightmare-radio": {
    "all": {
-    "1990": 78,
+    "1990": 68,
     "2000": 20,
     "total": 157
    }
@@ -690,12 +690,12 @@
    },
    "news-talk": {
     "2010": 111,
-    "total": 111
+    "total": 148
    }
   },
   "Radio-BBC-Radio-6-Music": {
    "all": {
-    "2010": 14240,
+    "2010": 12460,
     "total": 14240
    },
    "rock": {
@@ -737,8 +737,7 @@
     "total": 72
    },
    "news-talk": {
-    "2010": 53,
-    "total": 106
+    "total": 0
    }
   },
   "Radio-BBC-Radio-2": {
@@ -843,22 +842,22 @@
   },
   "fractura-expuesta": {
    "all": {
-    "total": 239
+    "total": 209
    }
   },
   "golha": {
    "all": {
-    "total": 113
+    "total": 99
    }
   },
   "icacaarchive": {
    "all": {
     "2010": 31,
-    "total": 134
+    "total": 178
    },
    "news-talk": {
     "2010": 24,
-    "total": 124
+    "total": 93
    },
    "highlife": {
     "2010": 7,
@@ -877,7 +876,7 @@
     "2000": 9,
     "2010": 9,
     "2020": 17,
-    "total": 60
+    "total": 70
    },
    "electronic": {
     "1990": 4,
@@ -913,6 +912,7 @@
   },
   "kbs-kyoto": {
    "all": {
+    "2000": 86,
     "total": 0
    }
   },
@@ -1086,15 +1086,15 @@
   "fm-kbfh": {
    "all": {
     "1970": 23,
-    "1980": 13,
+    "1980": 14,
     "1990": 1,
-    "total": 39
+    "total": 40
    },
    "rock": {
     "1970": 22,
-    "1980": 13,
+    "1980": 14,
     "1990": 1,
-    "total": 38
+    "total": 39
    },
    "jazz-soul": {
     "total": 0
@@ -1275,6 +1275,70 @@
     "1990": 1,
     "2020": 1,
     "total": 5
+   }
+  },
+  "radio-caroline": {
+   "all": {
+    "1960": 32,
+    "1970": 296,
+    "1980": 58,
+    "1990": 3,
+    "total": 392
+   }
+  },
+  "radio-london-big-l": {
+   "all": {
+    "1960": 4,
+    "total": 4
+   }
+  },
+  "radio-270": {
+   "all": {
+    "1960": 1,
+    "total": 1
+   }
+  },
+  "radio-390": {
+   "all": {
+    "1960": 15,
+    "total": 15
+   }
+  },
+  "laser-558": {
+   "all": {
+    "1980": 10,
+    "total": 10
+   }
+  },
+  "weekend-rush": {
+   "all": {
+    "1990": 2,
+    "total": 2
+   }
+  },
+  "fantasy-fm-london": {
+   "all": {
+    "total": 1
+   }
+  },
+  "grassroots-archive": {
+   "all": {
+    "1980": 105,
+    "1990": 28,
+    "total": 158
+   }
+  },
+  "pacifica-folk": {
+   "all": {
+    "1970": 12,
+    "total": 18
+   }
+  },
+  "bbc-merseyside-folkscene": {
+   "all": {
+    "2010": 45,
+    "2020": 8,
+    "total": 53
    }
   },
   "bbc-cambs-folk": {
