@@ -79,9 +79,9 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  /* Held where they sat before the keys grew taller, rather than re-centred beside them */
+  /* Sitting just above the middle of the keys beside them */
   align-self: start;
-  margin-top: 9px;
+  margin-top: 12px;
 }
 
 /* Divider line */
