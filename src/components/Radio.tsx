@@ -47,14 +47,14 @@ export function Radio() {
         <DisplayPanel />
       </div>
 
-      {/* Globe, waveform and the region and genre knobs, in one row */}
+      {/* Globe, the region and genre knobs, and the waveform, in one row */}
       <div className="radio-instruments">
         <div className="radio-globe"><Globe /></div>
-        <div className="radio-waveform"><WaveformVisualizer /></div>
         <div className="radio-filters-inline">
           <FilterDial type="location" />
           <FilterDial type="genre" />
         </div>
+        <div className="radio-waveform"><WaveformVisualizer /></div>
       </div>
 
       {/* Timeline dial */}

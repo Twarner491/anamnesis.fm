@@ -21,10 +21,10 @@
   overflow: hidden;
 }
 
-/* Instruments row: globe, waveform, then the region and genre knobs */
+/* Instruments row: globe, the region and genre knobs, then the waveform */
 .radio-instruments {
   display: grid;
-  grid-template-columns: 150px minmax(0, 0.8fr) auto;
+  grid-template-columns: 150px auto minmax(0, 1fr);
   align-items: center;
   gap: var(--spacing-md);
 }
@@ -78,7 +78,7 @@
   }
 
   .radio-instruments {
-    grid-template-columns: 88px minmax(0, 1fr) auto;
+    grid-template-columns: 88px auto minmax(0, 1fr);
     gap: var(--spacing-sm);
   }
 
