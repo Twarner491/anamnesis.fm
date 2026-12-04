@@ -32,14 +32,21 @@ export function WaveformVisualizer() {
     const ctx = canvas.getContext('2d')!;
 
     // Set canvas size
+    // Kept matched to the screen's real size, which changes with the layout, so the bars always
+    // span it edge to edge rather than being drawn for an old size and stretched.
     const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
-
-    const width = rect.width;
-    const height = rect.height;
+    let width = 0;
+    let height = 0;
+    const fit = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === width && rect.height === height) return;
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    fit();
 
     let dataArray: Uint8Array<ArrayBuffer> | null = null;
     let bufferLength = 0;
@@ -51,6 +58,7 @@ export function WaveformVisualizer() {
 
     const draw = () => {
       animationRef.current = requestAnimationFrame(draw);
+      fit();
 
       // Clear with dark background
       ctx.fillStyle = 'rgba(10, 10, 8, 0.3)';
@@ -70,20 +78,27 @@ export function WaveformVisualizer() {
       if (analyser && dataArray && isPlaying) {
         analyser.getByteFrequencyData(dataArray);
 
-        // Draw frequency bars
-        const barCount = 32;
-        const barWidth = (width / barCount) - 2;
-        const step = Math.floor(bufferLength / barCount);
-
+        // Frequency bars across the whole width. The bands are spaced like hearing (log scale), up
+        // to about 11 kHz, so music fills the screen instead of bunching on the left; the treble is
+        // lifted a little and the height is eased, so the bars rarely reach the top.
+        const gap = 1.5;
+        const barCount = Math.max(12, Math.min(40, Math.floor(width / 5)));
+        const barWidth = (width - gap * (barCount - 1)) / barCount;
+        const lowBin = 1;
+        const highBin = Math.max(lowBin + barCount, Math.floor(bufferLength * 0.5));
         for (let i = 0; i < barCount; i++) {
-          const dataIndex = i * step;
-          const value = dataArray[dataIndex] / 255;
-          const barHeight = value * height * 0.9;
+          const from = Math.floor(lowBin * Math.pow(highBin / lowBin, i / barCount));
+          const to = Math.max(from + 1, Math.floor(lowBin * Math.pow(highBin / lowBin, (i + 1) / barCount)));
+          let sum = 0;
+          for (let b = from; b < to; b++) sum += dataArray[b];
+          const level = sum / (to - from) / 255;
+          const lifted = Math.min(1, level * (0.85 + 0.5 * i / barCount));
+          const barHeight = Math.max(1, Math.pow(lifted, 1.6) * height * 0.82);
 
-          const x = i * (barWidth + 2);
+          const x = i * (barWidth + gap);
           const y = height - barHeight;
 
-          // Create gradient for each bar - green phosphor CRT style
+          // Green phosphor CRT style
           const gradient = ctx.createLinearGradient(x, height, x, y);
           gradient.addColorStop(0, 'rgba(51, 255, 102, 0.9)');
           gradient.addColorStop(0.5, 'rgba(51, 255, 102, 0.7)');
@@ -91,10 +106,8 @@ export function WaveformVisualizer() {
 
           ctx.fillStyle = gradient;
           ctx.fillRect(x, y, barWidth, barHeight);
-
-          // Glow effect - green phosphor
           ctx.shadowColor = 'rgba(51, 255, 102, 0.6)';
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 6;
         }
 
         ctx.shadowBlur = 0;
