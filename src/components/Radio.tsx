@@ -47,6 +47,11 @@ export function Radio() {
         <DisplayPanel />
       </div>
 
+      {/* Transport keys, under the screen like a tape deck's */}
+      <div className="radio-playback">
+        <ControlButtons />
+      </div>
+
       {/* Globe, the region and genre knobs, and the waveform, in one row */}
       <div className="radio-instruments">
         <div className="radio-globe"><Globe /></div>
@@ -60,11 +65,6 @@ export function Radio() {
       {/* Timeline dial */}
       <div className="radio-timeline">
         <TimelineDial />
-      </div>
-
-      {/* Transport keys */}
-      <div className="radio-playback">
-        <ControlButtons />
       </div>
 
       {/* Hearted broadcasts: a list that opens under the timeline */}
