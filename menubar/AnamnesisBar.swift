@@ -198,19 +198,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     window.isReleasedWhenClosed = false
     window.hidesOnDeactivate = false
 
-    #if LAB
-    // The lab radio (built with -D LAB): a radio icon with a 2 beside it.
-    statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    #else
     statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    #endif
     if let button = statusItem.button {
       button.image = NSImage(systemSymbolName: "radio", accessibilityDescription: "anamnesis.fm")
       button.image?.isTemplate = true
-      #if LAB
-      button.title = "2"
-      button.imagePosition = .imageLeading
-      #endif
       button.toolTip = "anamnesis.fm"
       button.action = #selector(clicked(_:))
       button.target = self
