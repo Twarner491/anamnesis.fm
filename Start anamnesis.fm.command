@@ -65,8 +65,10 @@ build_index() {
     notify "Station index failed"
   fi
 }
-# Rebuild the index if it has never run or the station list changed since.
-if grep -q '"generated": null' shared/station-index.json 2>/dev/null || [ shared/stations.ts -nt "$LOGS/.index-built" ]; then
+# Count first only if there's no index at all. When the station list has changed, the radio starts
+# straight away and the new stations are counted in the background (see the loop at the end), so it
+# never sits waiting for archive.org before it plays.
+if grep -q '"generated": null' shared/station-index.json 2>/dev/null; then
   build_index
 fi
 

@@ -40,7 +40,7 @@ export const LISTS: Record<string, ExternalRecording[]> = {
  * only the first address is checked, as for archive.org.
  */
 export const EXTERNAL_HOSTS = [
-  'tigris.dev', 'ivoox.com', 'omny.fm', 'omnycontent.com', 'rtve.es', 'iono.fm', 'rfi.fr', 'sedici.unlp.edu.ar', 'anchor.fm', 'audiomeans.fr', 'wowza.library.ucla.edu',
+  'tigris.dev', 'ivoox.com', 'omny.fm', 'omnycontent.com', 'rtve.es', 'iono.fm', 'rfi.fr', 'sedici.unlp.edu.ar', 'anchor.fm', 'audiomeans.fr', 'wowza.library.ucla.edu', 'buzzsprout.com',
 ];
 
 export function allowedExternal(url: string): boolean {

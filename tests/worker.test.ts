@@ -21,7 +21,8 @@ it('draws from a bounded number of stations, one query each', async () => {
   const result = await request('/api/search');
   expect(result.status).toBe(200);
   const data = await result.json();
-  expect(data.items[0].creator).toBe('A, B');
+  // Stations come in a weighted random order, and stations outside archive.org may answer too
+  expect(data.items.find((i: {identifier: string}) => i.identifier === 'one').creator).toBe('A, B');
   expect(queries().length).toBeLessThanOrEqual(8);
   for (const q of queries()) expect(q.length).toBeLessThan(3500);
 });
