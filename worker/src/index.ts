@@ -108,7 +108,7 @@ function textValue(value: unknown): string | undefined {
 
 const REGION_ALIASES: Record<string, Region> = {
   'north america': 'north-america', 'south america': 'south-america', europe: 'europe', uk: 'uk', 'united kingdom': 'uk', asia: 'asia',
-  'middle east': 'middle-east', africa: 'africa', australia: 'australia',
+  'middle east': 'middle-east', africa: 'africa', australia: 'australia', oceania: 'australia',
 };
 const GENRE_IDS = new Set<Genre>(['folk', 'jazz-soul', 'hiphop', 'classical', 'country-blues', 'electronic', 'rock', 'reggae', 'world', 'drama-comedy', 'news-talk', 'tango', 'folklore', 'samba', 'highlife', 'filmi', 'persian', 'pirate']);
 

@@ -35,7 +35,7 @@ export const LOCATIONS: LocationOption[] = [
   { id: 'asia', label: 'ASIA', query: 'Asia' },
   { id: 'middle-east', label: 'MID EAST', query: 'Middle East' },
   { id: 'africa', label: 'AFRICA', query: 'Africa' },
-  { id: 'australia', label: 'AUSTRLA', query: 'Australia' },
+  { id: 'australia', label: 'OCEANIA', query: 'Australia' }, // Australia, New Zealand and the Pacific islands (id and query kept, so saved dials and links still work)
   { id: 'antarctica', label: 'ANTRCTC', query: 'Antarctica' }, // Easter egg!
 ];
 

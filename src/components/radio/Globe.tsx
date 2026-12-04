@@ -19,14 +19,16 @@ interface Snowflake {
 // Tilt 0 = equatorial view, negative = looking up from the south.
 const LOCATION_VIEW: Record<string, [number, number]> = {
   'all': [0, 15],
-  'north-america': [-95, 25],
-  'south-america': [-60, -15],
-  'europe': [15, 35],
-  'uk': [-3, 54],
-  'asia': [100, 20],
-  'middle-east': [45, 22],
-  'africa': [20, 0],
-  'australia': [140, -25],
+  // Each region is turned to face the viewer at its middle (the same point its radio waves come from),
+  // so it sits in the centre of the globe rather than high or low on it.
+  'north-america': [-100, 42],
+  'south-america': [-60, -14],
+  'europe': [15, 50],
+  'uk': [-2, 54],
+  'asia': [95, 35],
+  'middle-east': [45, 27],
+  'africa': [20, 4],
+  'australia': [150, -25], // Oceania: Australia, New Zealand and the Pacific islands
   'antarctica': [0, -75], // South Pole - Easter egg!
 };
 
@@ -42,7 +44,7 @@ const REGION_CENTRE: Record<string, [number, number]> = {
   'asia': [95, 35],
   'middle-east': [45, 27],
   'africa': [20, 4],
-  'australia': [134, -25],
+  'australia': [150, -25],
 };
 
 const DISPLAY = 80; // CSS pixels
