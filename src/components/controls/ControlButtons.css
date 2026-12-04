@@ -16,7 +16,7 @@
 /* A key: a chunky slab with a bevelled top, standing up out of the tray */
 .control-button {
   position: relative;
-  height: 78px;
+  height: 88px;
   min-width: 0;
   display: flex;
   flex-direction: column;
