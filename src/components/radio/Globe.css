@@ -8,9 +8,8 @@
 
 .globe-display {
   position: relative;
-  width: 100%; /* the side column's full width, square */
-  height: auto;
-  aspect-ratio: 1;
+  width: 100%; /* the side column's full width */
+  height: 128px;
   border-radius: 4px;
   background: #010301;
   border: 2px solid #0a0a0a;
@@ -23,8 +22,10 @@
 
 .globe-canvas {
   display: block;
-  width: 100%;
   height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  margin: 0 auto; /* round, in the middle of the screen */
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }

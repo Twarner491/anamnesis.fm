@@ -177,6 +177,7 @@ export function Globe() {
 
   const isAntarcticaSelected = isAntarctica(location);
   const locationId = LOCATIONS.find(l => l.query === location)?.id || 'all';
+  // Named for screen readers only (it isn't shown)
   const locationLabel = LOCATIONS.find(l => l.query === location)?.label || 'WORLD';
   const [targetLon, targetTiltDeg] = LOCATION_VIEW[locationId] ?? LOCATION_VIEW.all;
 
@@ -320,7 +321,6 @@ export function Globe() {
         />
         <div className="globe-scanlines" />
       </div>
-      <div className="globe-label">{locationLabel}</div>
     </div>
   );
 }
