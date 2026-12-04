@@ -2,7 +2,6 @@ import { $queue } from '../stores/queue';
 import { useEffect } from 'react';
 import { getAudioManager } from '../lib/audio-manager';
 import { DisplayPanel } from './radio/DisplayPanel';
-import { WaveformVisualizer } from './radio/WaveformVisualizer';
 import { Globe } from './radio/Globe';
 import { PageMeta } from './radio/PageMeta';
 import { TimelineDial } from './controls/TimelineDial';
@@ -49,7 +48,6 @@ export function Radio() {
         </div>
         <div className="radio-side-panel">
           <Globe />
-          <WaveformVisualizer />
         </div>
       </div>
 
