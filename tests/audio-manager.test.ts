@@ -619,22 +619,26 @@ it('goes back under the static if it stalls just as it tunes in, and tunes in ag
   expect(player.$isLoading.get()).toBe(false);
 });
 
-it('after a pause, carries on from static: the scrap left in hand is never heard on its own', async () => {
+it('after a pause, carries straight on with no static, picking a stale connection up afresh where it was', async () => {
   queue.addToQueue([track('a')]);
   await manager.toggle();
-  manager.pause();
   const audio = FakeAudio.instance;
-  const src = audio.src;
-  // A long pause: the connection has gone stale, with only a moment of sound left in hand.
-  audio.readyState = 2; audio.bufferedSeconds = 0.2;
+  audio.dispatchEvent(new Event('playing'));
+  // A short pause: straight back on, not tuning
+  manager.pause();
   await manager.toggle();
-  expect(audio.src).toBe(src);                  // the same broadcast, where it was
-  expect(player.$isLoading.get()).toBe(true);   // still under the static, not heard yet
-  audio.currentTime += 0.2; audio.dispatchEvent(new Event('timeupdate'));
-  expect(player.$isLoading.get()).toBe(true);
-  audio.readyState = 4; audio.bufferedSeconds = 6;
-  audio.currentTime += 0.4; audio.dispatchEvent(new Event('timeupdate'));
-  expect(player.$isLoading.get()).toBe(false);  // flowing again: now it tunes in
+  expect(player.$isLoading.get()).toBe(false);
+  audio.dispatchEvent(new Event('playing'));
+  expect(player.$isPlaying.get()).toBe(true);
+  // A long pause: the same broadcast is reconnected to (where it was), still with no static
+  manager.pause();
+  const src = audio.src;
+  audio.src = 'stale';
+  await vi.advanceTimersByTimeAsync(60000);
+  await manager.toggle();
+  expect(audio.src).toBe(src);
+  expect(player.$isLoading.get()).toBe(false);
+  audio.dispatchEvent(new Event('playing'));
   expect(player.$isPlaying.get()).toBe(true);
 });
 

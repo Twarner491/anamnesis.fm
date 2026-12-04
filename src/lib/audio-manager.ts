@@ -32,6 +32,8 @@ const MAX_ERRORS = 4;
 const MAX_RECONNECTS = 24; // every 5 seconds: about two minutes in all
 /** How long a playing broadcast may sit buffering before reconnecting to it. */
 const STALL_MS = 5000;
+/** A pause longer than this and the connection is picked up afresh on resuming. */
+const STALE_PAUSE_MS = 30000;
 
 /**
  * Where to start a broadcast, in seconds: somewhere in its first ten minutes, as if tuning in
@@ -142,6 +144,8 @@ export class AudioManager {
   /** This broadcast has been heard: a stall now is a hiccup to wait out, not a sign it won't play. */
   private settled = false;
   private reconnects = 0;
+  /** When it was last paused: after a long pause the connection is picked up afresh. */
+  private pausedAt = 0;
   /** Searches under these dials that turned up only clips, no whole broadcast */
   private clipsOnly = 0;
   private tuneInPending = false;
@@ -535,6 +539,7 @@ export class AudioManager {
     this.waitingForTrack = false;
     this.playback++;
     clearTimeout(this.loadTimer);
+    this.pausedAt = Date.now();
     this.audio.pause();
     getTuningSound().stop();
     setLoading(false);
@@ -547,18 +552,42 @@ export class AudioManager {
     this.wanted = true;
     clearPlaybackError();
     if (!$currentTrack.get()) return this.playNext();
-    // Carry on with the same broadcast, but tune in from static as every broadcast does: what was
-    // left in hand before the pause (often all that's left of a connection gone stale) plays
-    // silently under the static, and the broadcast is only heard once it's really flowing again.
+    // Carry straight on with the same broadcast, faded up quickly so it doesn't click, with no static.
+    // After a long pause the connection has usually gone stale, with only a scrap left in hand, so it's
+    // picked up afresh at the same point first (silently), rather than playing that scrap and stalling.
     this.tunedOut = false;
-    this.tuneInPending = true;
+    this.tuneInPending = false;
     this.confirming = null;
     this.tuneInUntil = 0;
-    this.muteTuner();
-    if ($volume.get() > 0) getTuningSound().start();
+    getTuningSound().stop();
+    const context = this.audioContext;
+    if (context && this.tuner) {
+      const {gain, filter} = this.tuner;
+      const now = context.currentTime;
+      gain.gain.cancelScheduledValues(0);
+      filter.frequency.cancelScheduledValues(0);
+      try {
+        filter.frequency.setValueAtTime(context.sampleRate / 2, now);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(1, now + 0.25);
+      } catch {
+        filter.frequency.value = context.sampleRate / 2;
+        gain.gain.value = 1;
+      }
+    }
     const token = ++this.playback;
-    setLoading(true);
-    this.armLoadTimeout(token);
+    const track = $currentTrack.get()!;
+    if (Date.now() - this.pausedAt > STALE_PAUSE_MS && this.audio.src !== SILENCE) {
+      const at = this.audio.currentTime;
+      this.pickStart = false;
+      this.audio.src = this.source(track, track.parts?.[this.part]?.name ?? track.filename);
+      this.audio.addEventListener('loadedmetadata', () => {
+        if (token === this.playback && at > 0) {
+          try { this.audio.currentTime = at; } catch { /* starts where it can */ }
+        }
+      }, {once: true});
+    }
+    this.armStall(token);
     try {
       await this.audio.play();
     } catch (error) {
