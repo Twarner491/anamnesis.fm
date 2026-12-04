@@ -88,7 +88,7 @@ export function ControlButtons() {
             <path d="M8 5v14l11-7z" fill="currentColor" />
           </svg>
         )}
-        <span className="key-label">{isLoading ? 'TUNING' : isPlaying ? 'PAUSE' : 'PLAY'}</span>
+        <span className="key-label">{isLoading || isPlaying ? 'PAUSE' : 'PLAY'}</span>
       </button>
 
       <button
