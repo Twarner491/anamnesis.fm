@@ -89,15 +89,23 @@ export function FilterDial({ type }: FilterDialProps) {
     }
   }, [options, currentValue]);
 
+  // Where the press started, so a click that wobbles a pixel or two isn't taken for a drag
+  const pressRef = useRef<{ x: number; y: number } | null>(null);
+
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!isPoweredOn) return; // Disable when powered off
     setIsDragging(true);
     wasDraggingRef.current = false; // Reset on new interaction
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    pressRef.current = { x: e.clientX, y: e.clientY };
+    // Captured on the knob itself (not whichever mark was pressed), so the drag follows the pointer
+    // all the way round, even outside the knob
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || !dialRef.current) return;
+    const press = pressRef.current;
+    if (!wasDraggingRef.current && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
 
     // Mark that we actually moved (dragged), not just clicked
     wasDraggingRef.current = true;
@@ -106,13 +114,10 @@ export function FilterDial({ type }: FilterDialProps) {
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
 
-    // Calculate angle
+    // The pointer's angle around the knob, measured clockwise from the top, as the indicator is
     const deltaX = e.clientX - centerX;
     const deltaY = e.clientY - centerY;
-    let angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
-
-    // Convert to 0-360
-    angle = (angle + 360) % 360;
+    const angle = (Math.atan2(deltaY, deltaX) * (180 / Math.PI) + 90 + 360) % 360;
 
     // Map angle to index
     const step = 360 / options.length;
@@ -180,7 +185,7 @@ export function FilterDial({ type }: FilterDialProps) {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onPointerLeave={handlePointerUp}
+        onLostPointerCapture={handlePointerUp}
         onClick={handleClick}
       >
         <div className="knob-indicator" />
