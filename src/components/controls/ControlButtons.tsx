@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { $isPlaying, $isLoading, $isPoweredOn, $currentTrack, powerOn, powerOff } from '../../stores/player';
 import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { getAudioManager } from '../../lib/audio-manager';
@@ -41,8 +41,20 @@ export function ControlButtons() {
     await getAudioManager().toggle();
   };
 
+  // Next stays held down while it searches, and springs back up once the new broadcast is playing
+  const [skipping, setSkipping] = useState(false);
+  useEffect(() => {
+    if (!isPoweredOn || (isPlaying && !isLoading)) setSkipping(false);
+  }, [isPoweredOn, isPlaying, isLoading]);
+  useEffect(() => {
+    if (!skipping) return;
+    const giveUp = setTimeout(() => setSkipping(false), 60000); // never stuck down for good
+    return () => clearTimeout(giveUp);
+  }, [skipping]);
+
   const handleSkip = async () => {
     if (!isPoweredOn || typeof window === 'undefined') return;
+    setSkipping(true);
     await getAudioManager().skip();
   };
 
@@ -96,7 +108,7 @@ export function ControlButtons() {
       </button>
 
       <button
-        className={`control-button skip-button ${!isPoweredOn ? 'disabled' : ''}`}
+        className={`control-button skip-button ${skipping ? 'latched' : ''} ${!isPoweredOn ? 'disabled' : ''}`}
         onClick={handleSkip}
         disabled={!isPoweredOn || isLoading}
         type="button"
