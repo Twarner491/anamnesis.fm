@@ -53,14 +53,17 @@ export function WaveformVisualizer() {
 
     if (analyser) {
       bufferLength = analyser.frequencyBinCount;
-      analyser.smoothingTimeConstant = 0.45; // livelier: each frame follows the sound more closely
+      analyser.smoothingTimeConstant = 0; // raw levels, no smoothing between readings
       dataArray = new Uint8Array(bufferLength);
     }
 
     // Drawn about 14 times a second rather than every screen refresh, so it moves in little jumps
     // like an old meter instead of gliding smoothly
-    const FRAME_MS = 70;
+    const FRAME_MS = 80;
     let lastFrame = 0;
+    // The little peak markers above each bar, held a moment and then dropping a segment at a time
+    let peaks: number[] = [];
+    let peakHold: number[] = [];
 
     const draw = (now = performance.now()) => {
       animationRef.current = requestAnimationFrame(draw);
@@ -69,7 +72,7 @@ export function WaveformVisualizer() {
       fit();
 
       // Clear with dark background
-      ctx.fillStyle = 'rgba(10, 10, 8, 0.6)'; // a short afterglow between frames
+      ctx.fillStyle = 'rgb(2, 5, 2)'; // wiped clean each frame: no afterglow
       ctx.fillRect(0, 0, width, height);
 
       if (!isPoweredOn) {
@@ -86,36 +89,45 @@ export function WaveformVisualizer() {
       if (analyser && dataArray && isPlaying) {
         analyser.getByteFrequencyData(dataArray);
 
-        // Frequency bars across the whole width. The bands are spaced like hearing (log scale), up
-        // to about 11 kHz, so music fills the screen instead of bunching on the left; the treble is
-        // lifted a little and the height is eased, so the bars rarely reach the top.
-        const gap = 1.5;
-        const barCount = Math.max(12, Math.min(40, Math.floor(width / 5)));
+        // Like an old hi-fi's spectrum meter: chunky bars made of lit segments that jump between
+        // readings (no smoothing), with a peak marker held over each. The bands are spaced like
+        // hearing (log scale) across the whole width; the treble is lifted a little and the top kept
+        // for the loudest moments.
+        const gap = 2;
+        const barCount = Math.max(8, Math.min(20, Math.floor(width / 7)));
         const barWidth = (width - gap * (barCount - 1)) / barCount;
+        const segment = 3; // lit segment height, with a 1px gap between
+        const segments = Math.max(4, Math.floor((height - 2) / (segment + 1)));
         const lowBin = 1;
         const highBin = Math.max(lowBin + barCount, Math.floor(bufferLength * 0.5));
+        if (peaks.length !== barCount) { peaks = new Array(barCount).fill(0); peakHold = new Array(barCount).fill(0); }
+        ctx.shadowColor = 'rgba(51, 255, 102, 0.5)';
+        ctx.shadowBlur = 3;
         for (let i = 0; i < barCount; i++) {
           const from = Math.floor(lowBin * Math.pow(highBin / lowBin, i / barCount));
           const to = Math.max(from + 1, Math.floor(lowBin * Math.pow(highBin / lowBin, (i + 1) / barCount)));
-          let sum = 0;
-          for (let b = from; b < to; b++) sum += dataArray[b];
-          const level = sum / (to - from) / 255;
-          const lifted = Math.min(1, level * (0.85 + 0.5 * i / barCount));
-          const barHeight = Math.max(1, Math.pow(lifted, 1.6) * height * 0.82);
+          let loudest = 0;
+          for (let b = from; b < to; b++) loudest = Math.max(loudest, dataArray[b]);
+          const level = Math.min(1, (loudest / 255) * (0.8 + 0.45 * i / barCount));
+          const lit = Math.round(Math.pow(level, 1.5) * segments * 0.9);
 
-          const x = i * (barWidth + gap);
-          const y = height - barHeight;
+          if (lit >= peaks[i]) { peaks[i] = lit; peakHold[i] = 6; }
+          else if (peakHold[i] > 0) peakHold[i]--;
+          else peaks[i] = Math.max(0, peaks[i] - 1);
 
-          // Green phosphor CRT style
-          const gradient = ctx.createLinearGradient(x, height, x, y);
-          gradient.addColorStop(0, 'rgba(51, 255, 102, 0.9)');
-          gradient.addColorStop(0.5, 'rgba(51, 255, 102, 0.7)');
-          gradient.addColorStop(1, 'rgba(0, 180, 60, 0.5)');
-
-          ctx.fillStyle = gradient;
-          ctx.fillRect(x, y, barWidth, barHeight);
-          ctx.shadowColor = 'rgba(51, 255, 102, 0.6)';
-          ctx.shadowBlur = 6;
+          const x = Math.round(i * (barWidth + gap));
+          const w = Math.max(1, Math.round(barWidth));
+          for (let k = 0; k < lit; k++) {
+            const y = height - 1 - (k + 1) * (segment + 1) + 1;
+            // Brighter towards the top, as lamps further up the scale were
+            ctx.fillStyle = k >= segments * 0.8 ? 'rgb(170, 255, 190)' : k >= segments * 0.55 ? 'rgb(80, 255, 120)' : 'rgb(40, 200, 85)';
+            ctx.fillRect(x, y, w, segment);
+          }
+          if (peaks[i] > 0) {
+            const y = height - 1 - peaks[i] * (segment + 1) + 1;
+            ctx.fillStyle = 'rgb(200, 255, 210)';
+            ctx.fillRect(x, y, w, 2);
+          }
         }
 
         ctx.shadowBlur = 0;
