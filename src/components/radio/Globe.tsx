@@ -32,7 +32,7 @@ const LOCATION_VIEW: Record<string, [number, number]> = {
 
 // How far the globe zooms in on a region, so small ones can be seen (1 = the whole globe).
 const LOCATION_ZOOM: Record<string, number> = {
-  'uk': 4.5,
+  'uk': 2.25,
   'europe': 1.5,
   'middle-east': 1.4,
 };
