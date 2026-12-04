@@ -9,7 +9,7 @@
 .globe-display {
   position: relative;
   width: 100%; /* the side column's full width */
-  height: 128px;
+  height: 110px;
   border-radius: 4px;
   background: #010301;
   border: 2px solid #0a0a0a;
