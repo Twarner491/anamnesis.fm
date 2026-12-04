@@ -1,9 +1,9 @@
 import { useStore } from '@nanostores/react';
 import { useEffect, useRef } from 'react';
 import { $location } from '../../stores/filters';
-import { $isPoweredOn, $currentTrack, $isPlaying } from '../../stores/player';
+import { $isPoweredOn } from '../../stores/player';
 import { LOCATIONS, isAntarctica } from '../../lib/constants';
-import { landAt, REGION_BITS, BROADCAST_CITIES, cityBits } from '../../lib/globe-map';
+import { landAt, REGION_BITS } from '../../lib/globe-map';
 import './Globe.css';
 
 // Snowflake type for Antarctica easter egg (positions in CSS pixels, 0–80)
@@ -70,6 +70,8 @@ function paintSphere(image: ImageData, size: number, view: View, transparentOuts
   const shadeAt = new Float32Array(size * size);
   // A slow phosphor scan line drifting down the screen
   const scanY = ((view.time * 0.35) % 1.4) * size - 0.2 * size;
+  // The chosen region glows, breathing gently brighter and dimmer
+  const pulse = 0.78 + 0.22 * Math.sin(view.time * 2.2);
 
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
@@ -105,7 +107,7 @@ function paintSphere(image: ImageData, size: number, view: View, transparentOuts
 
       let red: number, green: number, blue: number;
       if (value) {
-        const selected = view.regionBits === 0 ? 0.55 : (value & view.regionBits) ? 1 : 0.28;
+        const selected = view.regionBits === 0 ? 0.55 : (value & view.regionBits) ? pulse : 0.28;
         red = (8 + 34 * selected) * shade;
         green = (40 + 150 * selected) * shade;
         blue = (16 + 62 * selected) * shade;
@@ -136,73 +138,13 @@ function paintSphere(image: ImageData, size: number, view: View, transparentOuts
       const left = px > 0 ? land[i - 1] : -1;
       const up = py > 0 ? land[i - size] : -1;
       if (right === 0 || down === 0 || left === 0 || up === 0) {
-        const selected = view.regionBits === 0 ? 0.65 : (v & view.regionBits) ? 1 : 0.32;
+        const selected = view.regionBits === 0 ? 0.65 : (v & view.regionBits) ? pulse : 0.32;
         const s = shadeAt[i] * selected;
         const o = i * 4;
         data[o] = 20 + 50 * s; data[o + 1] = 70 + 185 * s; data[o + 2] = 30 + 90 * s;
       }
     }
   }
-}
-
-/** Project a longitude/latitude to the canvas; z > 0 is the near side. */
-function project(lon: number, lat: number, view: View, c: number, r: number) {
-  const lonRad = lon / DEG + view.rotation;
-  const latRad = lat / DEG;
-  const x = Math.cos(latRad) * Math.sin(lonRad);
-  const z = Math.cos(latRad) * Math.cos(lonRad);
-  const y = Math.sin(latRad);
-  const cosT = Math.cos(view.tilt);
-  const sinT = Math.sin(view.tilt);
-  return { x: c + x * r, y: c - (y * cosT - z * sinT) * r, z: y * sinT + z * cosT };
-}
-
-const hash = (s: string) => {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return Math.abs(h);
-};
-
-/** Station lights, and signal rings from the one on air. */
-function paintLights(ctx: CanvasRenderingContext2D, size: number, view: View, onAir: number | null) {
-  const c = size / 2;
-  const r = radiusFor(size) * view.zoom;
-  const px = size / (DISPLAY * SCALE) * 2; // one CSS pixel
-  BROADCAST_CITIES.forEach(([lon, lat, region], index) => {
-    const p = project(lon, lat, view, c, r);
-    if (p.z < 0.08) return;
-    const inRegion = view.regionBits === 0 || (cityBits(region) & view.regionBits) !== 0;
-    const twinkle = 0.55 + 0.45 * Math.sin(view.time * (1.3 + (index % 5) * 0.37) + index * 2.1);
-    const edgeFade = Math.min(1, (p.z - 0.08) * 4);
-    ctx.globalAlpha = (inRegion ? 0.5 + 0.5 * twinkle : 0.18 + 0.12 * twinkle) * edgeFade;
-    ctx.fillStyle = inRegion ? '#9dffb8' : '#2a8a45';
-    const s = inRegion ? px : px * 0.75;
-    ctx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)));
-  });
-
-  if (onAir !== null) {
-    const [lon, lat] = BROADCAST_CITIES[onAir];
-    const p = project(lon, lat, view, c, r);
-    if (p.z > 0.05) {
-      const fade = Math.min(1, (p.z - 0.05) * 4);
-      ctx.strokeStyle = '#33ff66';
-      ctx.lineWidth = Math.max(1, px * 0.6);
-      for (let k = 0; k < 3; k++) {
-        const phase = (view.time / 2.4 + k / 3) % 1;
-        ctx.globalAlpha = (1 - phase) * 0.8 * fade;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, px * (1 + phase * 11), px * (1 + phase * 11) * (0.35 + 0.65 * p.z), 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = fade;
-      ctx.fillStyle = '#ccffdd';
-      ctx.shadowColor = 'rgba(51, 255, 102, 0.9)';
-      ctx.shadowBlur = px * 3;
-      ctx.fillRect(Math.round(p.x - px * 0.75), Math.round(p.y - px * 0.75), Math.round(px * 1.5), Math.round(px * 1.5));
-      ctx.shadowBlur = 0;
-    }
-  }
-  ctx.globalAlpha = 1;
 }
 
 function paintRim(ctx: CanvasRenderingContext2D, size: number, zoom = 1) {
@@ -227,8 +169,6 @@ function paintRim(ctx: CanvasRenderingContext2D, size: number, zoom = 1) {
 export function Globe() {
   const location = useStore($location);
   const isPoweredOn = useStore($isPoweredOn);
-  const currentTrack = useStore($currentTrack);
-  const isPlaying = useStore($isPlaying);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>(0);
   const snowflakesRef = useRef<Snowflake[]>([]);
@@ -240,16 +180,9 @@ export function Globe() {
   const locationLabel = LOCATIONS.find(l => l.query === location)?.label || 'WORLD';
   const [targetLon, targetTiltDeg] = LOCATION_VIEW[locationId] ?? LOCATION_VIEW.all;
 
-  // Which station light is on air: one in the chosen region, picked from the recording so it stays put.
-  const candidates = BROADCAST_CITIES
-    .map((city, index) => ({ city, index }))
-    .filter(({ city }) => locationId === 'all' || (cityBits(city[2]) & (REGION_BITS[locationId] ?? 0)) !== 0);
-  const onAir = isPlaying && currentTrack && candidates.length
-    ? candidates[hash(currentTrack.identifier) % candidates.length].index
-    : null;
 
   // Everything the animation loop reads, kept current without restarting it
-  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, targetZoom: 1, world: true, antarctica: false, regionBits: 0, onAir: null as number | null });
+  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, targetZoom: 1, world: true, antarctica: false, regionBits: 0 });
   stateRef.current = {
     targetRotation: -targetLon / DEG,
     targetTilt: targetTiltDeg / DEG,
@@ -257,7 +190,6 @@ export function Globe() {
     world: locationId === 'all',
     antarctica: isAntarcticaSelected,
     regionBits: REGION_BITS[locationId] ?? 0,
-    onAir,
   };
 
   useEffect(() => {
@@ -361,7 +293,6 @@ export function Globe() {
       const view: View = { rotation, tilt, zoom, regionBits: state.regionBits, time: (time - start) / 1000 };
       paintSphere(image, size, view, false);
       ctx.putImageData(image, 0, 0);
-      paintLights(ctx, size, view, state.onAir);
       paintRim(ctx, size, zoom);
       paintSnow(ctx, SCALE);
       updateFavicon(time, view);
