@@ -1,7 +1,7 @@
 import { useStore } from '@nanostores/react';
 import { useEffect, useRef } from 'react';
 import { $location } from '../../stores/filters';
-import { $isPoweredOn } from '../../stores/player';
+import { $isPoweredOn, $isPlaying } from '../../stores/player';
 import { LOCATIONS, isAntarctica } from '../../lib/constants';
 import { landAt, REGION_BITS } from '../../lib/globe-map';
 import './Globe.css';
@@ -30,11 +30,19 @@ const LOCATION_VIEW: Record<string, [number, number]> = {
   'antarctica': [0, -75], // South Pole - Easter egg!
 };
 
-// How far the globe zooms in on a region, so small ones can be seen (1 = the whole globe).
-const LOCATION_ZOOM: Record<string, number> = {
-  'uk': 2.25,
-  'europe': 1.5,
-  'middle-east': 1.4,
+// How far the globe zooms in on a region (1 = the whole globe). None for now: the globe stays whole.
+const LOCATION_ZOOM: Record<string, number> = {};
+
+// The middle of each region, [longitude, latitude], where its radio waves ripple out from.
+const REGION_CENTRE: Record<string, [number, number]> = {
+  'north-america': [-100, 42],
+  'south-america': [-60, -14],
+  'europe': [15, 50],
+  'uk': [-2, 54],
+  'asia': [95, 35],
+  'middle-east': [45, 27],
+  'africa': [20, 4],
+  'australia': [134, -25],
 };
 
 const DISPLAY = 80; // CSS pixels
@@ -169,9 +177,52 @@ function paintRim(ctx: CanvasRenderingContext2D, size: number, zoom = 1, width =
   ctx.shadowBlur = 0;
 }
 
+/** Where a longitude/latitude lands on the canvas; z > 0 is the near side. */
+function project(lon: number, lat: number, view: View, cx: number, cy: number, r: number) {
+  const lonRad = lon / DEG + view.rotation;
+  const latRad = lat / DEG;
+  const x = Math.cos(latRad) * Math.sin(lonRad);
+  const z = Math.cos(latRad) * Math.cos(lonRad);
+  const y = Math.sin(latRad);
+  const cosT = Math.cos(view.tilt);
+  const sinT = Math.sin(view.tilt);
+  return { x: cx + x * r, y: cy - (y * cosT - z * sinT) * r, z: y * sinT + z * cosT };
+}
+
+/** Radio waves rippling out from the middle of the chosen region (or every region, for the world). */
+function paintWaves(ctx: CanvasRenderingContext2D, size: number, width: number, view: View, regions: string[]) {
+  const r = radiusFor(size) * view.zoom;
+  const px = size / (DISPLAY * SCALE) * 2; // one CSS pixel
+  regions.forEach((id, n) => {
+    const centre = REGION_CENTRE[id];
+    if (!centre) return;
+    const p = project(centre[0], centre[1], view, width / 2, size / 2, r);
+    if (p.z < 0.05) return; // round the back of the globe
+    const fade = Math.min(1, (p.z - 0.05) * 4) * (regions.length > 1 ? 0.7 : 1);
+    ctx.strokeStyle = '#33ff66';
+    ctx.lineWidth = Math.max(1, px * 0.6);
+    for (let k = 0; k < 3; k++) {
+      const phase = (view.time / 2.4 + k / 3 + n * 0.37) % 1;
+      ctx.globalAlpha = (1 - phase) * 0.8 * fade;
+      ctx.beginPath();
+      const radius = px * (1 + phase * 10);
+      ctx.ellipse(p.x, p.y, radius, radius * (0.35 + 0.65 * p.z), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#ccffdd';
+    ctx.shadowColor = 'rgba(51, 255, 102, 0.9)';
+    ctx.shadowBlur = px * 3;
+    ctx.fillRect(Math.round(p.x - px * 0.75), Math.round(p.y - px * 0.75), Math.round(px * 1.5), Math.round(px * 1.5));
+    ctx.shadowBlur = 0;
+  });
+  ctx.globalAlpha = 1;
+}
+
 export function Globe() {
   const location = useStore($location);
   const isPoweredOn = useStore($isPoweredOn);
+  const isPlaying = useStore($isPlaying);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>(0);
   const snowflakesRef = useRef<Snowflake[]>([]);
@@ -186,7 +237,7 @@ export function Globe() {
 
 
   // Everything the animation loop reads, kept current without restarting it
-  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, targetZoom: 1, world: true, antarctica: false, regionBits: 0 });
+  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, targetZoom: 1, world: true, antarctica: false, regionBits: 0, waves: [] as string[] });
   stateRef.current = {
     targetRotation: -targetLon / DEG,
     targetTilt: targetTiltDeg / DEG,
@@ -194,6 +245,8 @@ export function Globe() {
     world: locationId === 'all',
     antarctica: isAntarcticaSelected,
     regionBits: REGION_BITS[locationId] ?? 0,
+    // Waves while a broadcast is on air: from the chosen region, or from every region for the world
+    waves: !isPlaying ? [] : locationId === 'all' ? Object.keys(REGION_CENTRE) : [locationId],
   };
 
   useEffect(() => {
@@ -303,6 +356,7 @@ export function Globe() {
       const view: View = { rotation, tilt, zoom, regionBits: state.regionBits, time: (time - start) / 1000 };
       paintSphere(image, size, view, false, width);
       ctx.putImageData(image, 0, 0);
+      paintWaves(ctx, size, width, view, state.waves);
       paintRim(ctx, size, zoom, width);
       paintSnow(ctx, SCALE);
       updateFavicon(time, view);

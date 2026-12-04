@@ -339,3 +339,12 @@
   opacity: 0.25;
   cursor: not-allowed;
 }
+
+/* Sliding itself to a favourite's decade as it tunes in */
+.timeline-tuner.auto-turn .tuner-thumb {
+  transition: left 1.1s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.timeline-tuner.auto-turn .track-fill {
+  transition: width 1.1s cubic-bezier(0.45, 0, 0.2, 1);
+}

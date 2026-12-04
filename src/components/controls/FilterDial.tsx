@@ -4,6 +4,7 @@ import { isAvailable } from '../../lib/availability';
 import { $isPoweredOn } from '../../stores/player';
 import { LOCATIONS, GENRES, PENGUIN_RADIO_GENRE, isAntarctica } from '../../lib/constants';
 import { useRef, useState, useEffect } from 'react';
+import { $dialsTurning } from '../../stores/favourite-tuning';
 import './FilterDial.css';
 
 interface FilterDialProps {
@@ -16,6 +17,7 @@ export function FilterDial({ type }: FilterDialProps) {
   const genre = useStore($genre);
   const currentValue = useStore(type === 'location' ? $location : $genre);
   const isPoweredOn = useStore($isPoweredOn);
+  const dialsTurning = useStore($dialsTurning);
   const setValue = type === 'location' ? setLocation : setGenre;
 
   // Easter egg: When Antarctica is selected, genre dial only shows Penguin Radio
@@ -159,7 +161,7 @@ export function FilterDial({ type }: FilterDialProps) {
   const currentOption = options[currentIndex] || options[0];
 
   return (
-    <div className={`filter-dial ${!isPoweredOn ? 'power-off' : ''}`}>
+    <div className={`filter-dial ${!isPoweredOn ? 'power-off' : ''} ${dialsTurning ? 'auto-turn' : ''}`}>
 
       <div
         role="button"

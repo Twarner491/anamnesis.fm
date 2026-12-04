@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { $isPlaying, $isLoading, $isPoweredOn, $currentTrack, powerOn, powerOff } from '../../stores/player';
 import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { getAudioManager } from '../../lib/audio-manager';
+import { $tuningFavourite } from '../../stores/favourite-tuning';
 import { apiUrl } from '../../lib/config';
 import type { Track } from '../../types';
 import './ControlButtons.css';
@@ -18,7 +19,10 @@ export function ControlButtons() {
   const currentTrack = useStore($currentTrack);
   const favouriteKeys = useStore($favouriteKeys);
   const heartable = isPoweredOn && canFavourite(currentTrack);
-  const hearted = heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`);
+  const tuningFavourite = useStore($tuningFavourite);
+  // A favourite being tuned in is already saved, so the key is down from the moment it's chosen.
+  const hearted = (heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`))
+    || (isPoweredOn && !!tuningFavourite && favouriteKeys.has(tuningFavourite));
   const downloadable = isPoweredOn && canDownload(currentTrack);
   // How far a download has got (0–1), or null when none is under way.
   const [saving, setSaving] = useState<number | null>(null);

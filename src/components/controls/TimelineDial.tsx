@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react';
+import { $dialsTurning } from '../../stores/favourite-tuning';
 import { $era, $location, $genre, setEra } from '../../stores/filters';
 import { isAvailable } from '../../lib/availability';
 import { $isPoweredOn, $currentTrack, $isPlaying, $isLoading } from '../../stores/player';
@@ -13,6 +14,7 @@ export function TimelineDial() {
   // Eras with too few stations for the current region and genre are greyed out and skipped.
   const availableEras = ERA_RANGES.filter((era) => isAvailable(era.query, location, genre));
   const isPoweredOn = useStore($isPoweredOn);
+  const dialsTurning = useStore($dialsTurning);
   const currentTrack = useStore($currentTrack);
   const isPlaying = useStore($isPlaying);
   const isLoading = useStore($isLoading);
@@ -126,7 +128,7 @@ export function TimelineDial() {
   const currentEraLabel = getEraFromPosition(position);
 
   return (
-    <div className={`timeline-tuner ${!isPoweredOn ? 'power-off' : ''}`}>
+    <div className={`timeline-tuner ${!isPoweredOn ? 'power-off' : ''} ${dialsTurning ? 'auto-turn' : ''}`}>
       <div className="tuner-header">
         <span className="tuner-title">Timeline Tuner</span>
       </div>

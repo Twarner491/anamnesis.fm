@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react';
+import { startFavouriteTuning } from '../../stores/favourite-tuning';
 import { useState } from 'react';
 import { $favourites, $favouritesOpen, $favouriteSearch, matchFavourites, removeFavourite, favouriteYear, shareLink, type Favourite } from '../../stores/favourites';
 import { $currentTrack, $isPoweredOn } from '../../stores/player';
@@ -22,7 +23,11 @@ export function FavouritesPanel() {
   // Every favourite, narrowed only by the search box.
   const shown = matchFavourites(null, null, null, search, favourites);
 
-  const play = (f: Favourite) => { if (isPoweredOn) void getAudioManager().playFavourite(f); };
+  const play = (f: Favourite) => {
+    if (!isPoweredOn) return;
+    startFavouriteTuning(f); // the save key presses down and the dials glide to it as it tunes in
+    void getAudioManager().playFavourite(f);
+  };
   // Which row just had its share link copied, to say so for a moment.
   const [copied, setCopied] = useState<string | null>(null);
   const flash = (what: string) => { setCopied(what); setTimeout(() => setCopied(c => (c === what ? null : c)), 2500); };
