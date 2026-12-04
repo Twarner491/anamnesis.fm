@@ -8,6 +8,9 @@
 // It also keeps that radio running: it opens when you log in, starts the radio in the background
 // (the same launcher, without a Terminal window) and starts it again if it ever stops.
 // Right-click the icon and untick "Keep the radio running" to turn that off.
+//
+// Full screen: right-click the icon and choose "Full Screen", or press ⌘F with the radio open. The
+// radio sits in the middle of a black screen; Escape puts it back under the icon.
 
 import Cocoa
 import WebKit
@@ -132,6 +135,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
   private var titleObservation: NSKeyValueObservation?
   private let runner = RadioRunner()
   private var retryTimer: Timer?
+  /// The black screen behind the radio in full screen.
+  private var backdrop: NSWindow?
+  private(set) var fullScreen = false
   /// On unless turned off from the right-click menu.
   private var keepRunning: Bool { settings.object(forKey: "keepRunning") as? Bool ?? true }
 
@@ -291,8 +297,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     window.invalidateShadow()
   }
 
-  /// Just under the menu bar icon, kept on screen, at the top-right.
+  /// Just under the menu bar icon, kept on screen, at the top-right (or in the middle, in full screen).
   private func place() {
+    if fullScreen, let screen = backdrop?.screen ?? NSScreen.main {
+      let size = windowSize
+      let frame = screen.frame
+      window.setFrame(NSRect(x: (frame.midX - size.width / 2).rounded(), y: (frame.midY - size.height / 2).rounded(),
+                             width: size.width, height: size.height), display: true)
+      return
+    }
     guard let button = statusItem.button, let buttonWindow = button.window,
           let screen = buttonWindow.screen ?? NSScreen.main else { return }
     let icon = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
@@ -328,9 +341,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
   }
 
   private func hide() {
+    if fullScreen {
+      fullScreen = false
+      backdrop?.orderOut(nil)
+    }
     window.orderOut(nil)
     if let monitor = outsideClicks { NSEvent.removeMonitor(monitor) }
     outsideClicks = nil
+  }
+
+  /// The radio in the middle of a black screen covering the whole display (menu bar and Dock too).
+  @objc func enterFullScreen() {
+    guard !fullScreen else { return }
+    let screen = statusItem.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens[0]
+    if let monitor = outsideClicks { NSEvent.removeMonitor(monitor) }
+    outsideClicks = nil
+    if backdrop == nil {
+      let black = NSWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+      black.backgroundColor = .black
+      black.isOpaque = true
+      black.hasShadow = false
+      black.level = .popUpMenu
+      black.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+      black.isReleasedWhenClosed = false
+      backdrop = black
+    }
+    guard let backdrop = backdrop else { return }
+    backdrop.setFrame(screen.frame, display: true)
+    fullScreen = true
+    sync()
+    backdrop.orderFrontRegardless()
+    place()
+    NSApp.activate(ignoringOtherApps: true)
+    window.makeKeyAndOrderFront(nil)
+    window.order(.above, relativeTo: backdrop.windowNumber)
+  }
+
+  /// Back to its usual place under the icon.
+  func exitFullScreen() {
+    guard fullScreen else { return }
+    fullScreen = false
+    backdrop?.orderOut(nil)
+    show()
+  }
+
+  @objc func toggleFullScreen() {
+    if fullScreen { exitFullScreen() } else { enterFullScreen() }
+  }
+
+  /// Escape: out of full screen, or tuck the radio away.
+  func escape() {
+    if fullScreen { exitFullScreen() } else { hide() }
   }
 
   private func showMenu() {
@@ -346,6 +407,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     let keep = NSMenuItem(title: "Keep the radio running", action: #selector(toggleKeepRunning), keyEquivalent: "")
     keep.state = keepRunning ? .on : .off
     menu.addItem(keep)
+    menu.addItem(NSMenuItem(title: "Full Screen", action: #selector(enterFullScreen), keyEquivalent: "f"))
     menu.addItem(NSMenuItem(title: "Reload", action: #selector(reload), keyEquivalent: "r"))
     menu.addItem(NSMenuItem(title: "Open in Browser", action: #selector(openInBrowser), keyEquivalent: "o"))
     menu.addItem(.separator())
@@ -388,12 +450,19 @@ func jsString(_ text: String) -> String {
   return String(array.dropFirst().dropLast())
 }
 
-// Escape tucks the radio away too.
+// Escape leaves full screen, or tucks the radio away; ⌘F goes full screen and back.
 final class Application: NSApplication {
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .keyDown, event.keyCode == 53, let window = keyWindow, window is RadioWindow {
-      window.orderOut(nil)
-      return
+    if event.type == .keyDown, keyWindow is RadioWindow, let radio = delegate as? AppDelegate {
+      if event.keyCode == 53 {
+        radio.escape()
+        return
+      }
+      let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+      if event.charactersIgnoringModifiers?.lowercased() == "f", flags.contains(.command), !flags.contains(.option), !flags.contains(.shift) {
+        radio.toggleFullScreen()
+        return
+      }
     }
     super.sendEvent(event)
   }
