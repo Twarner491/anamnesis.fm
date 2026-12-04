@@ -7,7 +7,7 @@ interface Env {
 }
 
 import {externalRecordings, longEnough, externalYear, externalIdentifier, allowedExternal} from '../../shared/external';
-import {MIN_RECORDING_SECONDS, matchingStations, parseEra, lengthSeconds, stationQuery, broadcastYear, indexedCount, type Station, type Region, type Genre} from '../../shared/stations';
+import {MIN_RECORDING_SECONDS, DECADES, stationRegions, stationGenres, matchingStations, parseEra, lengthSeconds, stationQuery, broadcastYear, indexedCount, type Station, type Region, type Genre} from '../../shared/stations';
 import {playableAudio, type ArchiveItemData} from '../../shared/playable';
 import {BACKUP_CODE, MAX_BACKUP_BYTES, cleanBackup, mergeBackups} from '../../shared/favourites-backup.ts';
 
@@ -372,25 +372,30 @@ async function searchStation(station: Station, query: string, genre: Genre | nul
   return items;
 }
 
-async function handleSearch(url: URL, corsHeaders: Record<string, string>, keepGoing: KeepGoing = () => {}): Promise<Response> {
+async function handleSearch(url: URL, corsHeaders: Record<string, string>, keepGoing: KeepGoing = () => {}, anyDecade = false): Promise<Response> {
   const eraParam = url.searchParams.get('era');
   if (eraParam && !/^\d{4}-\d{4}$/.test(eraParam)) {
     return Response.json({error: 'Invalid era'}, {status: 400, headers: corsHeaders});
   }
-  const era = parseEra(eraParam);
+  let era = parseEra(eraParam);
   const region = toRegion(url.searchParams.get('location'));
   const genre = toGenre(url.searchParams.get('genre'));
   const empty = () => Response.json({items: [], count: 0, stations: 0}, {headers: corsHeaders});
   if (region === undefined || genre === undefined) return empty();
+  // With the timeline on every decade, each search picks a decade at random (from those with
+  // something under the other dials), so the 1930s come up as often as the 1990s.
+  const pickedDecade = !era && !anyDecade && evenDecades;
+  if (pickedDecade) era = evenDecade(region, genre);
 
   const candidates = matchingStations(region, genre, era)
     .map(station => ({station, query: station.source ? '' : stationQuery(station, region, genre, era)}))
     .filter((c): c is {station: Station; query: string} => c.query !== null);
-  if (!candidates.length) return empty();
+  // The decade picked had nothing after all: search every decade instead.
+  if (!candidates.length) return pickedDecade ? handleSearch(url, corsHeaders, keepGoing, true) : empty();
 
   // Stations heard lately (sent by the player, most recent first) wait at the back of the line.
   const heard = (url.searchParams.get('heard') || '').split('|').filter(Boolean);
-  const shuffled = stationOrder(candidates, heard);
+  const shuffled = stationOrder(candidates, heard, stationWeights(candidates.map(c => c.station), region, genre, era));
   const search = (batch: typeof candidates) => gatherFast(batch.map(c => c.station.source
     ? searchExternal(c.station, genre, era, region)
     : searchStation(c.station, c.query, genre, era, region, keepGoing)));
@@ -406,6 +411,7 @@ async function handleSearch(url: URL, corsHeaders: Record<string, string>, keepG
   }
   // Never say "nothing here" when the truth is "couldn't ask": the player keeps tuning and asks again.
   if (!results.length && failed) throw new Error('Archive search unavailable');
+  if (!results.length && pickedDecade) return handleSearch(url, corsHeaders, keepGoing, true);
 
   const excluded = new Set((url.searchParams.get('exclude') || '').split(','));
   const lists = results.map(r => {
@@ -460,17 +466,72 @@ function gatherFast(searches: Promise<SearchItem[]>[]): Promise<{results: Search
   });
 }
 
+/** Searching every decade picks one evenly (see handleSearch). Tests of everything else turn it off. */
+let evenDecades = true;
+export function useEvenDecades(on: boolean) { evenDecades = on; }
+
+/** A decade picked evenly from those with stations under these dials (none if none are counted). */
+export function evenDecade(region: Region | null, genre: Genre | null): [number, number] | null {
+  const decades = DECADES.filter(d => matchingStations(region, genre, [d, d + 9]).length > 0);
+  if (!decades.length) return null;
+  const d = decades[Math.floor(Math.random() * decades.length)];
+  return [d, d + 9];
+}
+
+/** Recordings assumed for a station that hasn't been counted yet. */
+const UNCOUNTED = 100;
+
 /**
- * The order to try stations in. Every station has an equal chance, except those among the last
- * half (by count) heard: they go to the back, least recently heard first, so the dial keeps moving round.
+ * How likely each station is to come up. A middle ground between every station equal and every
+ * recording equal: the square root of its recordings under these dials, so a station with 100 times
+ * the recordings comes up 10 times as often. With the region dial on everything, each region gets an
+ * even share between them; likewise each genre with the genre dial on everything.
  */
-export function stationOrder<T extends {station: Station}>(candidates: T[], heard: string[]): T[] {
+export function stationWeights(stations: Station[], region: Region | null, genre: Genre | null, era: [number, number] | null): Map<Station, number> {
+  const weight = new Map(stations.map(s => [s, Math.sqrt(Math.max(1, indexedCount(s, genre, era) ?? UNCOUNTED))]));
+  const dimensions = [region ? null : stationRegions, genre ? null : stationGenres].filter(Boolean) as ((s: Station) => Set<string>)[];
+  // Evened out a few rounds at a time, by region and then by genre, until both are near even
+  // (a station in several regions or genres counts in each).
+  for (let round = 0; round < (dimensions.length ? 30 : 0); round++) {
+    for (const groupsOf of dimensions) {
+      const total = new Map<string, number>();
+      for (const s of stations) for (const g of groupsOf(s)) total.set(g, (total.get(g) ?? 0) + weight.get(s)!);
+      if (total.size < 2) continue;
+      const target = [...total.values()].reduce((a, b) => a + b, 0) / total.size;
+      for (const s of stations) {
+        const mine = [...groupsOf(s)];
+        if (!mine.length) continue;
+        const factor = mine.reduce((sum, g) => sum + target / total.get(g)!, 0) / mine.length;
+        weight.set(s, weight.get(s)! * factor);
+      }
+    }
+  }
+  // However small, a station keeps a fair turn: at least a fifth of the average.
+  const floor = stations.length ? 0.2 * [...weight.values()].reduce((x, y) => x + y, 0) / stations.length : 0;
+  for (const s of stations) weight.set(s, Math.max(floor, weight.get(s)!));
+  return weight;
+}
+
+/** A random order where heavier ones tend to come first (each weight is its relative chance of being next). */
+function weightedOrder<T>(items: T[], weight: (item: T) => number): T[] {
+  return items
+    .map(item => ({item, key: Math.pow(Math.random(), 1 / Math.max(1e-9, weight(item)))}))
+    .sort((a, b) => b.key - a.key)
+    .map(x => x.item);
+}
+
+/**
+ * The order to try stations in: by weight (see stationWeights; equal when none are given), except
+ * those among the last half (by count) heard: they go to the back, least recently heard first, so the
+ * dial keeps moving round.
+ */
+export function stationOrder<T extends {station: Station}>(candidates: T[], heard: string[], weights?: Map<Station, number>): T[] {
   const recent = new Map<string, number>();
   for (const name of heard) {
     if (recent.size >= Math.max(1, Math.floor(candidates.length / 2))) break;
     if (!recent.has(name)) recent.set(name, recent.size);
   }
-  const fresh = shuffleArray(candidates.filter(c => !recent.has(c.station.name)));
+  const fresh = weightedOrder(candidates.filter(c => !recent.has(c.station.name)), c => weights?.get(c.station) ?? 1);
   const stale = candidates.filter(c => recent.has(c.station.name))
     .sort((a, b) => recent.get(b.station.name)! - recent.get(a.station.name)!);
   return [...fresh, ...stale];

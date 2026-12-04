@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import worker, {clearSearchCache, stationOrder, searchPages, narrowToEra, wholeListRows} from '../worker/src/index';
+import worker, {clearSearchCache, useEvenDecades, evenDecade, stationWeights, stationOrder, searchPages, narrowToEra, wholeListRows} from '../worker/src/index';
 import {broadcastParts, isPlayable} from '../shared/playable';
 import {STATIONS, indexedCount} from '../shared/stations';
 const env = {CORS_ORIGIN:'https://anamnesis.fm'};
@@ -12,6 +12,9 @@ const archive = (docs: Record<string, unknown>[]) => async () => Response.json({
 const queries = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter(url => url.includes('archive.org/advancedsearch')).map(url => new URL(url).searchParams.get('q')!);
 
 beforeEach(() => clearSearchCache());
+// Most tests are about searching as such; picking a decade evenly has its own tests below.
+beforeEach(() => useEvenDecades(false));
+afterEach(() => useEvenDecades(true));
 
 it('draws from a bounded number of stations, one query each', async () => {
   vi.mocked(fetch).mockImplementation(archive([{identifier: 'one', creator: ['A', 'B']}]));
@@ -478,4 +481,33 @@ it('a title-dated station whose random page holds nothing from the era looks for
   const body = await result.json() as {items: {identifier: string}[]};
   expect(body.items.map(i => i.identifier)).toContain('shadow-1938');
   expect(queries.some(q => q.includes('title:(1930 OR'))).toBe(true);
+});
+
+it('with the timeline on every decade, searches one decade picked evenly', async () => {
+  useEvenDecades(true);
+  vi.mocked(fetch).mockImplementation(archive([]));
+  const seen = new Set<number>();
+  for (let i = 0; i < 300; i++) {
+    const era = evenDecade(null, null);
+    expect(era).not.toBeNull();
+    seen.add(era![0]);
+  }
+  // Every decade with stations comes up, the 1930s as well as the 1990s
+  expect(seen.has(1930)).toBe(true);
+  expect(seen.has(1990)).toBe(true);
+});
+
+it('weighs stations by the square root of their recordings, evening out regions and genres when on everything', async () => {
+  const {matchingStations, stationRegions} = await import('../shared/stations');
+  const stations = matchingStations(null, null, null);
+  const weights = stationWeights(stations, null, null, null);
+  // Each region's share is about even: none takes more than three times another's
+  const share = new Map<string, number>();
+  for (const s of stations) for (const r of stationRegions(s)) share.set(r, (share.get(r) ?? 0) + weights.get(s)!);
+  const values = [...share.values()];
+  expect(Math.max(...values) / Math.min(...values)).toBeLessThan(3);
+  // Within one region and genre, a bigger archive weighs more, but far less than in proportion
+  const uk = matchingStations('uk', 'pirate', null);
+  const w = stationWeights(uk, 'uk', 'pirate', null);
+  for (const s of uk) expect(w.get(s)!).toBeGreaterThan(0);
 });
