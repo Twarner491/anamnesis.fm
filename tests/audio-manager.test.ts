@@ -48,6 +48,9 @@ beforeEach(async () => {
   player = await import('../src/stores/player');
   queue = await import('../src/stores/queue');
   filters = await import('../src/stores/filters');
+  // The radio starts off; these tests are about it once it's on.
+  expect(player.$isPoweredOn.get()).toBe(false);
+  player.powerOn();
   const {AudioManager} = await import('../src/lib/audio-manager');
   manager = new AudioManager();
 });

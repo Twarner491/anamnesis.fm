@@ -54,7 +54,7 @@ export function DisplayPanel() {
 
         {/* Track info */}
         <div className="track-info">
-          {!isPoweredOn ? (
+          {!isPoweredOn && !shared ? (
             <div className="track-empty">
               <span className="no-signal-text">NO SIGNAL</span>
             </div>
@@ -65,7 +65,8 @@ export function DisplayPanel() {
             </div>
           ) : !currentTrack && shared ? (
             <>
-              <span className="track-shared-label">SHARED WITH YOU · PRESS PLAY</span>
+              {/* The radio starts off: a shared broadcast waits for the power key, then plays first */}
+              <span className="track-shared-label">SHARED WITH YOU · {isPoweredOn ? 'PRESS PLAY' : 'PRESS POWER'}</span>
               <ScrollingText className="track-title" text={shared.title} />
               <div className="track-meta">
                 {(shared.station || shared.creator) && <span className="track-creator">{shared.station || shared.creator}</span>}
