@@ -110,7 +110,7 @@ export function ControlButtons() {
       </button>
 
       <button
-        className={`control-button heart-button ${hearted ? 'hearted latched' : ''} ${!heartable ? 'disabled' : ''}`}
+        className={`control-button heart-button ${hearted ? 'hearted latched' : ''} ${!isPoweredOn ? 'disabled' : !heartable ? 'inert' : ''}`}
         onClick={() => toggleFavourite(currentTrack)}
         disabled={!heartable}
         type="button"
@@ -131,7 +131,7 @@ export function ControlButtons() {
       </button>
 
       <button
-        className={`control-button download-button ${saving !== null ? 'saving' : ''} ${!downloadable ? 'disabled' : ''}`}
+        className={`control-button download-button ${saving !== null ? 'saving' : ''} ${!isPoweredOn ? 'disabled' : !downloadable ? 'inert' : ''}`}
         onClick={handleDownload}
         disabled={!downloadable}
         type="button"

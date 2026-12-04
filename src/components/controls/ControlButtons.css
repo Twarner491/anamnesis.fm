@@ -53,13 +53,13 @@
   pointer-events: none;
 }
 
-.control-button:hover:not(.disabled) {
+.control-button:hover:not(.disabled):not(.inert) {
   background: linear-gradient(180deg, #363636 0%, #282828 55%, #1f1f1f 100%);
   color: var(--color-metal-shine);
 }
 
 /* Pressed, and latched down while on (power, playing, saved): the key sinks into the tray */
-.control-button:active:not(.disabled),
+.control-button:active:not(.disabled):not(.inert),
 .control-button.latched {
   transform: translateY(4px);
   box-shadow:
@@ -76,6 +76,11 @@
 .control-button.disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+/* Nothing to save or download yet (still tuning in): looks as normal, just doesn't do anything */
+.control-button.inert {
+  cursor: default;
 }
 
 .button-icon {
