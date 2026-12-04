@@ -1,7 +1,7 @@
 /* The transport keys: a row of tape-deck keys set into a recessed tray, as wide as the screen above. */
 .control-buttons {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 3px;
   width: 100%;
   padding: 5px 5px 7px;
@@ -91,8 +91,8 @@
   position: relative;
   z-index: 1;
   font-family: var(--font-label);
-  font-size: 8px;
-  letter-spacing: 1.5px;
+  font-size: 7px;
+  letter-spacing: 1px;
   line-height: 1;
   color: #6c6c6c;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
@@ -103,17 +103,20 @@
 
 /* Lit symbols on latched keys */
 .power-button.active,
-.play-button.playing {
+.play-button.playing,
+.pause-button.paused {
   color: var(--color-accent);
 }
 
 .power-button.active .button-icon,
-.play-button.playing .button-icon {
+.play-button.playing .button-icon,
+.pause-button.paused .button-icon {
   filter: drop-shadow(0 0 4px rgba(51, 255, 102, 0.55));
 }
 
 .power-button.active .key-label,
-.play-button.playing .key-label {
+.play-button.playing .key-label,
+.pause-button.paused .key-label {
   color: var(--color-display-text-dim);
   filter: brightness(1.8);
 }
@@ -194,7 +197,7 @@
   }
 
   .key-label {
-    font-size: 7px;
-    letter-spacing: 1px;
+    font-size: 6px;
+    letter-spacing: 0.5px;
   }
 }

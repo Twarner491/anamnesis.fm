@@ -42,11 +42,27 @@ export function WaveformVisualizer() {
     const height = rect.height;
 
     let dataArray: Uint8Array<ArrayBuffer> | null = null;
-    let bufferLength = 0;
+    // Each bar's band of the spectrum, spread the way ears hear pitch (each step up covers the same
+    // musical interval, about 40 Hz to 14 kHz), so the movement fills the whole screen instead of
+    // bunching up on the left where most of music's energy sits.
+    const BARS = 28;
+    let bands: Array<[number, number]> = [];
+    // Each bar's recent peak, so quieter high bands still move across their full height.
+    const peaks = new Float32Array(BARS).fill(0.3);
 
     if (analyser) {
-      bufferLength = analyser.frequencyBinCount;
-      dataArray = new Uint8Array(bufferLength);
+      // Finer detail in the low end (changing this doesn't touch the sound).
+      if (analyser.fftSize < 2048) analyser.fftSize = 2048;
+      const bins = analyser.frequencyBinCount;
+      dataArray = new Uint8Array(bins);
+      const hzPerBin = analyser.context.sampleRate / analyser.fftSize;
+      const low = 40, high = 14000;
+      bands = Array.from({length: BARS}, (_, i) => {
+        const from = low * (high / low) ** (i / BARS);
+        const to = low * (high / low) ** ((i + 1) / BARS);
+        const start = Math.min(bins - 1, Math.floor(from / hzPerBin));
+        return [start, Math.max(start + 1, Math.min(bins, Math.ceil(to / hzPerBin)))];
+      });
     }
 
     const draw = () => {
@@ -70,17 +86,22 @@ export function WaveformVisualizer() {
       if (analyser && dataArray && isPlaying) {
         analyser.getByteFrequencyData(dataArray);
 
-        // Draw frequency bars
-        const barCount = 32;
-        const barWidth = (width / barCount) - 2;
-        const step = Math.floor(bufferLength / barCount);
+        // Draw frequency bars across the whole screen
+        const slot = width / BARS;
+        const barWidth = Math.max(1, slot - 2);
 
-        for (let i = 0; i < barCount; i++) {
-          const dataIndex = i * step;
-          const value = dataArray[dataIndex] / 255;
+        for (let i = 0; i < BARS; i++) {
+          const [start, end] = bands[i];
+          let sum = 0;
+          for (let b = start; b < end; b++) sum += dataArray[b];
+          // Higher bands carry less energy in music: tilt them up a little, then lift each bar
+          // against its own recent peak, half and half with the true level so it stays honest.
+          const level = Math.min(1, (sum / (end - start) / 255) * (1 + 0.8 * (i / BARS)));
+          peaks[i] = Math.max(level, peaks[i] * 0.995, 0.08);
+          const value = Math.min(1, 0.5 * level + 0.5 * (level / peaks[i]) * level ** 0.3);
           const barHeight = value * height * 0.9;
 
-          const x = i * (barWidth + 2);
+          const x = i * slot + 1;
           const y = height - barHeight;
 
           // Create gradient for each bar - green phosphor CRT style

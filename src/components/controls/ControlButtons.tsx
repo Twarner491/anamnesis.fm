@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react';
 import { useState } from 'react';
-import { $isPlaying, $isLoading, $isPoweredOn, $currentTrack, powerOn, powerOff } from '../../stores/player';
+import { $isPlaying, $isLoading, $isPaused, $isPoweredOn, $currentTrack, powerOn, powerOff } from '../../stores/player';
 import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { getAudioManager } from '../../lib/audio-manager';
 import { apiUrl } from '../../lib/config';
@@ -14,6 +14,7 @@ import './ControlButtons.css';
 export function ControlButtons() {
   const isPlaying = useStore($isPlaying);
   const isLoading = useStore($isLoading);
+  const isPaused = useStore($isPaused);
   const isPoweredOn = useStore($isPoweredOn);
   const currentTrack = useStore($currentTrack);
   const favouriteKeys = useStore($favouriteKeys);
@@ -32,8 +33,14 @@ export function ControlButtons() {
     }
   };
 
-  const handlePlayPause = async () => {
-    if (!isPoweredOn || typeof window === 'undefined') return;
+  // Separate keys, as on a tape deck: play only starts (or carries on), pause only stops (or stops tuning).
+  const handlePlay = async () => {
+    if (!isPoweredOn || isPlaying || isLoading || typeof window === 'undefined') return;
+    await getAudioManager().toggle();
+  };
+
+  const handlePause = async () => {
+    if (!isPoweredOn || !(isPlaying || isLoading) || typeof window === 'undefined') return;
     await getAudioManager().toggle();
   };
 
@@ -70,25 +77,36 @@ export function ControlButtons() {
       </button>
 
       <button
-        className={`control-button play-button ${isPlaying ? 'playing latched' : ''} ${!isPoweredOn ? 'disabled' : ''}`}
-        onClick={handlePlayPause}
+        className={`control-button play-button ${isPlaying || isLoading ? 'playing latched' : ''} ${!isPoweredOn ? 'disabled' : ''}`}
+        onClick={handlePlay}
         disabled={!isPoweredOn}
         type="button"
-        aria-label={isLoading ? 'Cancel loading' : isPlaying ? 'Pause' : 'Play'}
+        aria-pressed={isPlaying || isLoading}
+        aria-label="Play"
       >
         {isLoading ? (
           <div className="loading-spinner" />
-        ) : isPlaying ? (
-          <svg viewBox="0 0 24 24" className="button-icon">
-            <rect x="6" y="5" width="4" height="14" fill="currentColor" />
-            <rect x="14" y="5" width="4" height="14" fill="currentColor" />
-          </svg>
         ) : (
           <svg viewBox="0 0 24 24" className="button-icon">
             <path d="M8 5v14l11-7z" fill="currentColor" />
           </svg>
         )}
-        <span className="key-label">{isLoading ? 'TUNING' : isPlaying ? 'PAUSE' : 'PLAY'}</span>
+        <span className="key-label">{isLoading ? 'TUNING' : 'PLAY'}</span>
+      </button>
+
+      <button
+        className={`control-button pause-button ${isPaused && !isLoading ? 'paused latched' : ''} ${!isPoweredOn ? 'disabled' : ''}`}
+        onClick={handlePause}
+        disabled={!isPoweredOn}
+        type="button"
+        aria-pressed={isPaused && !isLoading}
+        aria-label={isLoading ? 'Stop tuning' : 'Pause'}
+      >
+        <svg viewBox="0 0 24 24" className="button-icon">
+          <rect x="6" y="5" width="4" height="14" fill="currentColor" />
+          <rect x="14" y="5" width="4" height="14" fill="currentColor" />
+        </svg>
+        <span className="key-label">PAUSE</span>
       </button>
 
       <button
