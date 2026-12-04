@@ -92,9 +92,8 @@ export function ControlButtons() {
         type="button"
         aria-label={isLoading ? 'Cancel loading' : isPlaying ? 'Pause' : 'Play'}
       >
-        {isLoading ? (
-          <div className="loading-spinner" />
-        ) : isPlaying ? (
+        {/* While tuning it's already a pause key (pressing it stops the search), so it shows pause */}
+        {isLoading || isPlaying ? (
           <svg viewBox="0 0 24 24" className="button-icon">
             <rect x="6" y="5" width="4" height="14" fill="currentColor" />
             <rect x="14" y="5" width="4" height="14" fill="currentColor" />
