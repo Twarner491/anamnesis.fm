@@ -25,6 +25,8 @@ const otherSources = STATIONS.flatMap(station => {
   }
   return [{ name: station.name, from }];
 });
+// Antarctica's Penguin Radio (an easter egg) plays a SoundCloud playlist.
+otherSources.push({ name: 'Penguin Radio (Antarctica)', from: 'SoundCloud' });
 ---
 
 <RadioLayout title="about | anamnesis.fm">
@@ -39,13 +41,8 @@ const otherSources = STATIONS.flatMap(station => {
           <p class="tagline">A time traveling radio.</p>
         </div>
 
-        <p class="description">
-          Tune into any era. This radio plays whole broadcasts from real stations, mostly from
-          <a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>
-          collections — old time radio dramas, hip-hop mix shows, international stations,
-          and independent radio archives from around the world — with some from other archives
-          and broadcasters.
-        </p>
+        {/* One line, so the spaces either side of the link are kept */}
+        <p class="description">Tune into any era. This radio plays whole broadcasts from real stations, mostly from{' '}<a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>{' '}collections: old time radio dramas, hip-hop mix shows, international stations and independent radio archives from around the world, with some from other archives and broadcasters. The recordings belong to their stations and the people who kept and shared them.</p>
 
         {otherSources.length > 0 && (
           <details class="sources">
@@ -58,12 +55,22 @@ const otherSources = STATIONS.flatMap(station => {
           </details>
         )}
 
+        <details class="sources">
+          <summary>Thanks to</summary>
+          <ul>
+            <li><span class="source-name">Internet Archive</span><span class="source-from"> · and everyone who uploaded and catalogued its radio collections</span></li>
+            <li><span class="source-name">The stations and broadcasters</span><span class="source-from"> · whose programmes these are</span></li>
+            <li><span class="source-name">Globe map</span><span class="source-from"> · Natural Earth, via world-atlas</span></li>
+            <li><span class="source-name">Fonts</span><span class="source-from"> · VT323 and Share Tech Mono, from Google Fonts</span></li>
+          </ul>
+        </details>
+
         <a href="/" class="listen-button">
           <span class="button-text">Listen in</span>
         </a>
 
         <p class="credit">
-          by <a href="https://theodore.net" target="_blank" rel="noopener">Teddy</a> & <a href="https://jacktierney.myportfolio.com/" target="_blank" rel="noopener">Jack</a>
+          by <a href="https://theodore.net" target="_blank" rel="noopener">Teddy</a> & <a href="https://jackktierney.com" target="_blank" rel="noopener">Jack</a>
         </p>
       </div>
     </div>
