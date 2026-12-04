@@ -79,15 +79,17 @@ export function FilterDial({ type }: FilterDialProps) {
   // Track the latest index during drag (to avoid React state async issues)
   const latestIndexRef = useRef(currentIndex);
 
-  // Sync currentIndex when options array changes (e.g., switching to/from Antarctica)
-  // This prevents out-of-bounds access when options array shrinks
+  // Sync currentIndex when the options really change (e.g. switching to/from Antarctica) or the
+  // value is set from elsewhere. Keyed by the options' ids: the genre list is rebuilt on every render,
+  // and following the array itself snapped the dial back to its stored value mid-drag.
+  const optionsKey = options.map(o => o.id).join('|');
   useEffect(() => {
     const newIndex = getCurrentIndex();
     if (newIndex !== currentIndex || currentIndex >= options.length) {
       setCurrentIndex(newIndex);
       latestIndexRef.current = newIndex;
     }
-  }, [options, currentValue]);
+  }, [optionsKey, currentValue]);
 
   // Turned like a knob in Logic or an audio plugin: press and drag up to turn it clockwise, down to
   // turn it back (sideways movement is ignored). It moves smoothly under the pointer and settles on the
