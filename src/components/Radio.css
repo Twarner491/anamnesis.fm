@@ -39,8 +39,10 @@
 
 /* A narrow waveform under the globe */
 .radio-side-panel .waveform-container {
-  flex: 1;
-  min-height: 28px;
+  /* A little shorter than the space under the globe, sitting in its middle so it has room above and below */
+  flex: 0 0 auto;
+  height: 62px;
+  margin-block: auto;
   /* The same screen as the globe's above it: same width, bezel and shadow, so they read as a pair */
   width: 100%;
   box-sizing: border-box;
@@ -209,6 +211,11 @@
     flex: 1;
     grid-template-rows: 1fr;
     grid-auto-rows: auto;
+  }
+
+  /* The screen keeps this height with the favourites open too, so nothing jumps when they open */
+  .radio-top {
+    min-height: 191px;
   }
 
   .radio-display {
