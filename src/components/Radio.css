@@ -24,7 +24,7 @@
 /* Instruments row: globe, waveform, then the region and genre knobs */
 .radio-instruments {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto;
+  grid-template-columns: 150px minmax(0, 0.8fr) auto;
   align-items: center;
   gap: var(--spacing-md);
 }
@@ -40,14 +40,20 @@
 }
 
 .radio-waveform .waveform-container {
-  height: 80px;
+  height: 100px;
+}
+
+/* A bigger globe screen in this row */
+.radio-globe .globe-display {
+  height: 100px;
 }
 
 .radio-filters-inline {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  justify-content: space-evenly;
+  gap: 22px;
+  padding: 0 8px;
 }
 
 /* Timeline section */
