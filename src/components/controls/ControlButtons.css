@@ -91,8 +91,8 @@
   position: relative;
   z-index: 1;
   font-family: var(--font-label);
-  font-size: 7px;
-  letter-spacing: 1px;
+  font-size: 8px;
+  letter-spacing: 1.5px;
   line-height: 1;
   color: #6c6c6c;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
@@ -103,20 +103,17 @@
 
 /* Lit symbols on latched keys */
 .power-button.active,
-.play-button.playing,
-.pause-button.paused {
+.play-button.playing {
   color: var(--color-accent);
 }
 
 .power-button.active .button-icon,
-.play-button.playing .button-icon,
-.pause-button.paused .button-icon {
+.play-button.playing .button-icon {
   filter: drop-shadow(0 0 4px rgba(51, 255, 102, 0.55));
 }
 
 .power-button.active .key-label,
-.play-button.playing .key-label,
-.pause-button.paused .key-label {
+.play-button.playing .key-label {
   color: var(--color-display-text-dim);
   filter: brightness(1.8);
 }
@@ -197,7 +194,7 @@
   }
 
   .key-label {
-    font-size: 6px;
-    letter-spacing: 0.5px;
+    font-size: 7px;
+    letter-spacing: 1px;
   }
 }

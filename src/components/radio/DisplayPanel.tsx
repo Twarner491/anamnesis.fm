@@ -2,10 +2,9 @@ import { useStore } from '@nanostores/react';
 import { useEffect, useState } from 'react';
 import { $currentTrack, $currentEra, $timeDisplay, $isPlaying, $isLoading, $isPoweredOn, $playbackError } from '../../stores/player';
 import { $era } from '../../stores/filters';
-import { $sharedBroadcast, favouriteYear } from '../../stores/favourites';
+import { $favouriteKeys, $sharedBroadcast, canFavourite, favouriteYear, toggleFavourite } from '../../stores/favourites';
 import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import { ScrollingText } from './ScrollingText';
-import { WaveformVisualizer } from './WaveformVisualizer';
 import './DisplayPanel.css';
 
 export function DisplayPanel() {
@@ -17,7 +16,10 @@ export function DisplayPanel() {
   const isPoweredOn = useStore($isPoweredOn);
   const selectedEra = useStore($era);
   const playbackError = useStore($playbackError);
+  const favouriteKeys = useStore($favouriteKeys);
   const shared = useStore($sharedBroadcast);
+  const heartable = isPoweredOn && canFavourite(currentTrack);
+  const hearted = heartable && favouriteKeys.has(`${currentTrack!.identifier}/${currentTrack!.filename}`);
 
   const [isMounted, setIsMounted] = useState(false);
 
@@ -53,9 +55,7 @@ export function DisplayPanel() {
           </div>
         </div>
 
-        {/* What's playing, with a small waveform on the right */}
-        <div className="display-middle">
-        <div className="display-wave"><WaveformVisualizer /></div>
+        {/* Track info */}
         <div className="track-info">
           {!isPoweredOn ? (
             <div className="track-empty">
@@ -83,11 +83,20 @@ export function DisplayPanel() {
               <div className="track-meta">
                 {(currentTrack.station || currentTrack.creator) && <span className="track-creator">{currentTrack.station || currentTrack.creator}</span>}
                 {currentTrack.date && <span className="track-date">{currentTrack.date}</span>}
+                {heartable && (
+                  <button
+                    type="button"
+                    className={`track-heart ${hearted ? 'hearted' : ''}`}
+                    onClick={() => toggleFavourite(currentTrack)}
+                    aria-pressed={hearted}
+                    title={hearted ? 'Remove from favourites' : 'Keep this broadcast in favourites'}
+                  >
+                    {hearted ? '♥ SAVED' : '♡ SAVE'}
+                  </button>
+                )}
               </div>
             </>
           )}
-        </div>
-
         </div>
 
         {/* Bottom row: Time and status */}

@@ -1,8 +1,8 @@
 import { useStore } from '@nanostores/react';
 import { $era, $location, $genre, setEra } from '../../stores/filters';
 import { isAvailable } from '../../lib/availability';
-import { $isPoweredOn } from '../../stores/player';
-import { ERA_RANGES } from '../../lib/constants';
+import { $isPoweredOn, $currentTrack, $isPlaying, $isLoading } from '../../stores/player';
+import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import './TimelineDial.css';
 
@@ -13,6 +13,9 @@ export function TimelineDial() {
   // Eras with too few stations for the current region and genre are greyed out and skipped.
   const availableEras = ERA_RANGES.filter((era) => isAvailable(era.query, location, genre));
   const isPoweredOn = useStore($isPoweredOn);
+  const currentTrack = useStore($currentTrack);
+  const isPlaying = useStore($isPlaying);
+  const isLoading = useStore($isLoading);
   const sliderRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -116,6 +119,12 @@ export function TimelineDial() {
     setEra(era.query);
   };
 
+  // Calculate displayed frequency
+  // Once a broadcast is playing, the readout shows its year (1946 → 46 MHz), as on the display.
+  const frequency = (isMounted && isPoweredOn && isPlaying && !isLoading && yearFrequency(currentTrack?.date))
+    || (FM_RANGE.min + (position / 100) * (FM_RANGE.max - FM_RANGE.min)).toFixed(1);
+  const currentEraLabel = getEraFromPosition(position);
+
   return (
     <div className={`timeline-tuner ${!isPoweredOn ? 'power-off' : ''}`}>
       <div className="tuner-header">
@@ -182,6 +191,14 @@ export function TimelineDial() {
         </div>
       </div>
 
+      {/* Digital readout */}
+      <div className="tuner-readout">
+        <div className="frequency-display">
+          <span className="freq-value">{frequency}</span>
+          <span className="freq-unit">MHz</span>
+        </div>
+        <div className="era-display">{currentEraLabel.label}</div>
+      </div>
     </div>
   );
 }

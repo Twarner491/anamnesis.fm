@@ -14,72 +14,114 @@
   z-index: 10;
 }
 
-/* Display section: the screen, full width */
+/* Top section - display and visualizer side by side */
+.radio-top {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-md);
+}
+
+/* Display section */
 .radio-display {
   min-height: 90px;
   min-width: 0;
   overflow: hidden;
 }
 
-/* Instruments row: globe, the region and genre knobs, then the waveform */
-.radio-instruments {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+/* Side panel with globe and visualizer */
+.radio-side-panel {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-md);
 }
 
-.radio-globe,
-.radio-waveform {
+/* Visualizer */
+.radio-visualizer {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/* Controls: the transport keys under the screen, and the region and genre knobs beside them under the
+   globe, in the same columns as the screen and globe above */
+.radio-controls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side-column);
+  gap: var(--spacing-md);
+  align-items: center;
+  padding: var(--spacing-sm) 0 0;
+}
+
+.radio-playback {
   min-width: 0;
-}
-
-/* The globe's label sits under it; line the waveform up with the globe's screen */
-.radio-waveform {
-  align-self: start;
-}
-
-.radio-waveform .waveform-container {
-  height: 100px;
-}
-
-/* A bigger globe screen in this row */
-.radio-globe .globe-display {
-  height: 100px;
 }
 
 .radio-filters-inline {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
-  gap: 22px;
-  padding: 0 8px;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* Divider line */
+.radio-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-border-light) 20%,
+    var(--color-border-light) 80%,
+    transparent 100%
+  );
+  margin: var(--spacing-sm) 0;
+  opacity: 0.3;
 }
 
 /* Timeline section */
 .radio-timeline {
   display: flex;
   justify-content: center;
+  padding: var(--spacing-sm) 0 0;
 }
 
-/* Transport keys at the bottom, full width */
-.radio-playback {
-  min-width: 0;
+/* Always show side panel layout. The side column is as wide as the two knobs under it. */
+.radio {
+  --side-column: 140px;
 }
 
+.radio-top {
+  grid-template-columns: minmax(0, 1fr) var(--side-column);
+  align-items: stretch;
+}
+
+.radio-side-panel {
+  border-left: 1px solid var(--color-border-dark);
+  padding-left: var(--spacing-md);
+}
+
+/* Mobile - reduce gaps but keep same layout */
 @media (max-width: 480px) {
   .radio {
     gap: var(--spacing-sm);
   }
 
   .radio-listener-count {
-    top: -28px;
+    top: -28px; /* Adjust for smaller titlebar */
     right: 8px;
   }
 
-  .radio-instruments {
-    grid-template-columns: 88px minmax(0, 1fr);
-    gap: var(--spacing-sm);
+  .radio-controls-row {
+    gap: var(--spacing-md);
+  }
+
+  .radio-filters-inline {
+    gap: var(--spacing-md);
+  }
+
+  .radio {
+    --side-column: 124px;
   }
 
   .radio-filters-inline {
@@ -87,13 +129,40 @@
   }
 }
 
-/* Small phones: the knobs go under the globe and waveform */
+/* Very small screens - further reduce side panel */
 @media (max-width: 380px) {
-  .radio-instruments {
-    grid-template-columns: 80px minmax(0, 1fr);
+  .radio {
+    --side-column: 116px;
+  }
+
+  .radio-side-panel {
+    padding-left: var(--spacing-sm);
+  }
+
+  .radio-controls-row {
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .radio-filters-inline {
-    grid-column: 1 / -1;
+    gap: var(--spacing-sm);
+  }
+}
+
+/* Extra small screens - stack layout */
+@media (max-width: 340px) {
+  .radio-top,
+  .radio-controls-row {
+    grid-template-columns: 1fr;
+  }
+
+  .radio-side-panel {
+    border-left: none;
+    border-top: 1px solid var(--color-border-dark);
+    padding-left: 0;
+    padding-top: var(--spacing-sm);
+    flex-direction: row;
+    justify-content: center;
   }
 }

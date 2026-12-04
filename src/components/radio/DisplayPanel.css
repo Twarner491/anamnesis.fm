@@ -5,7 +5,7 @@
   padding: 12px 14px;
   box-shadow: var(--shadow-display);
   border: 2px solid var(--color-metal-dark);
-  min-height: 140px;
+  min-height: 120px;
   overflow: hidden;
 }
 
@@ -344,42 +344,4 @@
   color: var(--color-display-text);
   text-shadow: var(--color-display-glow);
   animation: pulse 2s ease-in-out infinite;
-}
-
-/* The middle band: what's playing, then a small waveform on the right */
-.display-middle {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.display-middle .track-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.display-wave {
-  order: 2; /* after the title */
-  flex: 0 0 110px;
-  height: 52px;
-}
-
-/* On the screen it's part of the glass: no frame of its own */
-.display-wave .waveform-container {
-  height: 100%;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-  border-left: 1px solid rgba(51, 255, 102, 0.15);
-  border-radius: 0;
-}
-
-.display-wave .waveform-canvas,
-.display-wave .waveform-container::before {
-  background: transparent;
-}
-
-@media (max-width: 480px) {
-  .display-wave { flex-basis: 80px; height: 44px; }
 }

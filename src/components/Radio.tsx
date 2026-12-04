@@ -2,6 +2,7 @@ import { $queue } from '../stores/queue';
 import { useEffect } from 'react';
 import { getAudioManager } from '../lib/audio-manager';
 import { DisplayPanel } from './radio/DisplayPanel';
+import { WaveformVisualizer } from './radio/WaveformVisualizer';
 import { Globe } from './radio/Globe';
 import { PageMeta } from './radio/PageMeta';
 import { TimelineDial } from './controls/TimelineDial';
@@ -41,26 +42,32 @@ export function Radio() {
       <div className="radio-listener-count">
         <ListenerCount />
       </div>
-      {/* The screen, full width */}
-      <div className="radio-display">
-        <DisplayPanel />
+      {/* Top section - display, globe, and visualizer */}
+      <div className="radio-top">
+        <div className="radio-display">
+          <DisplayPanel />
+        </div>
+        <div className="radio-side-panel">
+          <Globe />
+          <WaveformVisualizer />
+        </div>
       </div>
 
-      {/* Transport keys, under the screen like a tape deck's */}
-      <div className="radio-playback">
-        <ControlButtons />
-      </div>
-
-      {/* Globe and the region and genre knobs, in one row */}
-      <div className="radio-instruments">
-        <div className="radio-globe"><Globe /></div>
+      {/* Controls row - playback buttons and filter knobs */}
+      <div className="radio-controls-row">
+        <div className="radio-playback">
+          <ControlButtons />
+        </div>
         <div className="radio-filters-inline">
           <FilterDial type="location" />
           <FilterDial type="genre" />
         </div>
       </div>
 
-      {/* Timeline dial */}
+      {/* Divider */}
+      <div className="radio-divider" />
+
+      {/* Timeline dial (main feature) */}
       <div className="radio-timeline">
         <TimelineDial />
       </div>
