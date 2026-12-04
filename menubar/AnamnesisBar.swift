@@ -184,6 +184,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
           last = size;
           window.webkit.messageHandlers.radioSize.postMessage({width: r.width, height: r.height});
         };
+        // Only the radio is shown, pinned at the top-left: if the page ever scrolls (e.g. to bring a
+        // clicked row into view) it would slide out of sight, so it's held in place.
+        window.addEventListener('scroll', () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
         new ResizeObserver(report).observe(document.documentElement);
         new MutationObserver(report).observe(document.documentElement, {childList: true, subtree: true});
         report();
@@ -312,6 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     window.setContentSize(windowSize)
     window.contentView?.frame = NSRect(origin: .zero, size: windowSize)
     if window.isVisible { place() }
+    if fullScreen, let backdrop = backdrop { window.order(.above, relativeTo: backdrop.windowNumber) }
   }
 
   /// Just under the menu bar icon, kept on screen, at the top-right (or in the middle, in full screen).
@@ -378,7 +382,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
       black.backgroundColor = .black
       black.isOpaque = true
       black.hasShadow = false
-      black.level = .popUpMenu
+      // Always just below the radio, so clicking anywhere can never bring the black in front of it
+      black.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
       black.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
       black.isReleasedWhenClosed = false
       backdrop = black
