@@ -92,7 +92,7 @@ export function FilterDial({ type }: FilterDialProps) {
   // Turned like a knob in Logic or an audio plugin: press and drag up to turn it clockwise, down to
   // turn it back (sideways movement is ignored). It moves smoothly under the pointer and settles on the
   // nearest position when let go; it stops at either end rather than wrapping round. Hold Shift for
-  // finer control, and Option-click to set it back to its start (everything). A click that wobbles a
+  // finer control, and double-click (or Option-click) to set it back to its start (everything). A click that wobbles a
   // pixel or two isn't taken for a drag.
   const pressRef = useRef<{ x: number; y: number; pos: number; lastY: number } | null>(null);
   const [dragPos, setDragPos] = useState<number | null>(null);
@@ -155,12 +155,20 @@ export function FilterDial({ type }: FilterDialProps) {
   };
 
   // Click to cycle through options (only if not dragging)
-  const handleClick = () => {
+  const handleClick = (e?: React.MouseEvent) => {
     if (!isPoweredOn) return; // Disable when powered off
 
     // If we just finished dragging, ignore this click
     if (wasDraggingRef.current) {
       wasDraggingRef.current = false;
+      return;
+    }
+
+    // Double-click: back to its starting position (everything)
+    if (e && e.detail >= 2) {
+      setCurrentIndex(0);
+      latestIndexRef.current = 0;
+      setValue(options[0].query);
       return;
     }
 
