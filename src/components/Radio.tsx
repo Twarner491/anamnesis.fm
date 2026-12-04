@@ -2,7 +2,6 @@ import { $queue } from '../stores/queue';
 import { useEffect } from 'react';
 import { getAudioManager } from '../lib/audio-manager';
 import { DisplayPanel } from './radio/DisplayPanel';
-import { WaveformVisualizer } from './radio/WaveformVisualizer';
 import { Globe } from './radio/Globe';
 import { PageMeta } from './radio/PageMeta';
 import { TimelineDial } from './controls/TimelineDial';
@@ -52,14 +51,13 @@ export function Radio() {
         <ControlButtons />
       </div>
 
-      {/* Globe, the region and genre knobs, and the waveform, in one row */}
+      {/* Globe and the region and genre knobs, in one row */}
       <div className="radio-instruments">
         <div className="radio-globe"><Globe /></div>
         <div className="radio-filters-inline">
           <FilterDial type="location" />
           <FilterDial type="genre" />
         </div>
-        <div className="radio-waveform"><WaveformVisualizer /></div>
       </div>
 
       {/* Timeline dial */}

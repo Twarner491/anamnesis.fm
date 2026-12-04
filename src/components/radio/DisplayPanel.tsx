@@ -5,6 +5,7 @@ import { $era } from '../../stores/filters';
 import { $sharedBroadcast, favouriteYear } from '../../stores/favourites';
 import { ERA_RANGES, FM_RANGE, yearFrequency } from '../../lib/constants';
 import { ScrollingText } from './ScrollingText';
+import { WaveformVisualizer } from './WaveformVisualizer';
 import './DisplayPanel.css';
 
 export function DisplayPanel() {
@@ -52,7 +53,9 @@ export function DisplayPanel() {
           </div>
         </div>
 
-        {/* Track info */}
+        {/* A small waveform on the left, then what's playing */}
+        <div className="display-middle">
+        <div className="display-wave"><WaveformVisualizer /></div>
         <div className="track-info">
           {!isPoweredOn ? (
             <div className="track-empty">
@@ -83,6 +86,8 @@ export function DisplayPanel() {
               </div>
             </>
           )}
+        </div>
+
         </div>
 
         {/* Bottom row: Time and status */}
