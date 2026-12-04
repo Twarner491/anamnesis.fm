@@ -227,3 +227,18 @@
     flex: 1;
   }
 }
+
+/* It's a radio, not a page: clicking and dragging (the dials, the timeline) never selects text.
+   The favourites search box still takes typing and selection. */
+.radio-cabinet,
+.radio-cabinet * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.radio-cabinet input,
+.radio-cabinet textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
