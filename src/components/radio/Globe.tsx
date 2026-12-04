@@ -22,12 +22,19 @@ const LOCATION_VIEW: Record<string, [number, number]> = {
   'north-america': [-95, 25],
   'south-america': [-60, -15],
   'europe': [15, 35],
-  'uk': [-3, 42],
+  'uk': [-3, 54],
   'asia': [100, 20],
   'middle-east': [45, 22],
   'africa': [20, 0],
   'australia': [140, -25],
   'antarctica': [0, -75], // South Pole - Easter egg!
+};
+
+// How far the globe zooms in on a region, so small ones can be seen (1 = the whole globe).
+const LOCATION_ZOOM: Record<string, number> = {
+  'uk': 4.5,
+  'europe': 1.5,
+  'middle-east': 1.4,
 };
 
 const DISPLAY = 80; // CSS pixels
@@ -48,6 +55,7 @@ interface View {
   rotation: number;   // radians added to longitude
   tilt: number;       // radians
   regionBits: number; // selected region (0 = whole world)
+  zoom: number;       // 1 = the whole globe; more zooms in on the middle
   time: number;       // seconds
 }
 
@@ -55,7 +63,7 @@ interface View {
 function paintSphere(image: ImageData, size: number, view: View, transparentOutside: boolean) {
   const data = image.data;
   const c = size / 2;
-  const r = radiusFor(size);
+  const r = radiusFor(size) * view.zoom;
   const cosT = Math.cos(view.tilt);
   const sinT = Math.sin(view.tilt);
   const land = new Int16Array(size * size).fill(-1); // -1 outside, 0 sea, >0 region bits
@@ -158,7 +166,7 @@ const hash = (s: string) => {
 /** Station lights, and signal rings from the one on air. */
 function paintLights(ctx: CanvasRenderingContext2D, size: number, view: View, onAir: number | null) {
   const c = size / 2;
-  const r = radiusFor(size);
+  const r = radiusFor(size) * view.zoom;
   const px = size / (DISPLAY * SCALE) * 2; // one CSS pixel
   BROADCAST_CITIES.forEach(([lon, lat, region], index) => {
     const p = project(lon, lat, view, c, r);
@@ -197,9 +205,9 @@ function paintLights(ctx: CanvasRenderingContext2D, size: number, view: View, on
   ctx.globalAlpha = 1;
 }
 
-function paintRim(ctx: CanvasRenderingContext2D, size: number) {
+function paintRim(ctx: CanvasRenderingContext2D, size: number, zoom = 1) {
   const c = size / 2;
-  const r = radiusFor(size);
+  const r = radiusFor(size) * zoom;
   const gloss = ctx.createRadialGradient(c - r * 0.35, c - r * 0.4, 0, c, c, r);
   gloss.addColorStop(0, 'rgba(120, 255, 160, 0.10)');
   gloss.addColorStop(0.45, 'rgba(51, 255, 102, 0.025)');
@@ -241,10 +249,11 @@ export function Globe() {
     : null;
 
   // Everything the animation loop reads, kept current without restarting it
-  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, world: true, antarctica: false, regionBits: 0, onAir: null as number | null });
+  const stateRef = useRef({ targetRotation: 0, targetTilt: 0, targetZoom: 1, world: true, antarctica: false, regionBits: 0, onAir: null as number | null });
   stateRef.current = {
     targetRotation: -targetLon / DEG,
     targetTilt: targetTiltDeg / DEG,
+    targetZoom: LOCATION_ZOOM[locationId] ?? 1,
     world: locationId === 'all',
     antarctica: isAntarcticaSelected,
     regionBits: REGION_BITS[locationId] ?? 0,
@@ -280,6 +289,7 @@ export function Globe() {
 
     let rotation = stateRef.current.targetRotation;
     let tilt = stateRef.current.targetTilt;
+    let zoom = stateRef.current.targetZoom;
     let running = true;
     let lastTime = performance.now();
     const start = lastTime;
@@ -317,7 +327,7 @@ export function Globe() {
           document.head.appendChild(link);
           faviconLinkRef.current = link;
         }
-        paintSphere(faviconImage, 32, view, true);
+        paintSphere(faviconImage, 32, {...view, zoom: 1}, true); // the tab icon always shows the whole globe
         faviconCtx.putImageData(faviconImage, 0, 0);
         paintRim(faviconCtx, 32);
         faviconLinkRef.current.href = faviconCanvas.toDataURL('image/png');
@@ -341,16 +351,18 @@ export function Globe() {
       }
       const tiltDiff = state.targetTilt - tilt;
       if (Math.abs(tiltDiff) > 0.002) tilt += tiltDiff * Math.min(delta * 5, 0.15);
+      const zoomDiff = state.targetZoom - zoom;
+      if (Math.abs(zoomDiff) > 0.002) zoom += zoomDiff * Math.min(delta * 4, 0.12);
       while (rotation > Math.PI) rotation -= Math.PI * 2;
       while (rotation < -Math.PI) rotation += Math.PI * 2;
 
       updateSnowflakes(delta);
 
-      const view: View = { rotation, tilt, regionBits: state.regionBits, time: (time - start) / 1000 };
+      const view: View = { rotation, tilt, zoom, regionBits: state.regionBits, time: (time - start) / 1000 };
       paintSphere(image, size, view, false);
       ctx.putImageData(image, 0, 0);
       paintLights(ctx, size, view, state.onAir);
-      paintRim(ctx, size);
+      paintRim(ctx, size, zoom);
       paintSnow(ctx, SCALE);
       updateFavicon(time, view);
 
