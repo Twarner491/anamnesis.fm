@@ -142,18 +142,25 @@
   box-shadow: 0 0 4px rgba(51, 255, 102, 0.8), 0 0 8px rgba(51, 255, 102, 0.4);
 }
 
-/* Heart: the same as the other keys; lit green, like the screen, once saved */
+/* Heart: red, so it reads as a heart at a glance */
+.heart-button {
+  color: #ff6b6b;
+}
+
+.heart-button:hover:not(.disabled):not(.inert) {
+  color: #ff8a8a;
+}
+
 .heart-button.hearted {
-  color: var(--color-accent);
+  color: var(--color-led-on);
 }
 
 .heart-button.hearted .button-icon {
-  filter: drop-shadow(0 0 4px rgba(51, 255, 102, 0.5));
+  filter: drop-shadow(0 0 4px var(--color-led-glow));
 }
 
 .heart-button.hearted .key-label {
-  color: var(--color-display-text-dim);
-  filter: brightness(1.8);
+  color: #a04848;
 }
 
 /* Download: lit while it saves */
