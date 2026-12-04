@@ -44,27 +44,25 @@
   width: 100%;
 }
 
-/* Controls row - buttons, volume, and filter knobs */
+/* Controls: the transport keys under the screen, and the region and genre knobs beside them under the
+   globe, in the same columns as the screen and globe above */
 .radio-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-sm) 0;
-}
-
-/* Playback controls group */
-.radio-playback {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side-column);
   gap: var(--spacing-md);
+  align-items: center;
+  padding: var(--spacing-sm) 0 0;
 }
 
-/* Filter knobs group */
+.radio-playback {
+  min-width: 0;
+}
+
 .radio-filters-inline {
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
+  justify-content: center;
+  gap: 14px;
 }
 
 /* Divider line */
@@ -88,9 +86,13 @@
   padding: var(--spacing-sm) 0 0;
 }
 
-/* Always show side panel layout */
+/* Always show side panel layout. The side column is as wide as the two knobs under it. */
+.radio {
+  --side-column: 140px;
+}
+
 .radio-top {
-  grid-template-columns: 1fr 100px;
+  grid-template-columns: minmax(0, 1fr) var(--side-column);
   align-items: stretch;
 }
 
@@ -118,15 +120,19 @@
     gap: var(--spacing-md);
   }
 
-  .radio-top {
-    grid-template-columns: 1fr 90px;
+  .radio {
+    --side-column: 124px;
+  }
+
+  .radio-filters-inline {
+    gap: 8px;
   }
 }
 
 /* Very small screens - further reduce side panel */
 @media (max-width: 380px) {
-  .radio-top {
-    grid-template-columns: 1fr 70px;
+  .radio {
+    --side-column: 116px;
   }
 
   .radio-side-panel {
@@ -146,7 +152,8 @@
 
 /* Extra small screens - stack layout */
 @media (max-width: 340px) {
-  .radio-top {
+  .radio-top,
+  .radio-controls-row {
     grid-template-columns: 1fr;
   }
 
