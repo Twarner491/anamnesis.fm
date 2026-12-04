@@ -31,7 +31,7 @@ otherSources.push({ name: 'Penguin Radio (Antarctica)', from: 'SoundCloud' });
 
 <RadioLayout title="about | anamnesis.fm">
   <main>
-    <div class="about-cabinet">
+    <div class="about-cabinet radio-cabinet">
       <div class="cabinet-titlebar">
         <a href="/" class="back-link">anamnesis.fm</a>
       </div>
@@ -87,9 +87,14 @@ otherSources.push({ name: 'Penguin Radio (Antarctica)', from: 'SoundCloud' });
     padding: 20px;
   }
 
+  /* The same size as the radio (square, as it is with the favourites closed), so opening the credits
+     doesn't change its size; the space left over sits around the content. As a .radio-cabinet too,
+     the menu bar app shows it at the radio's size. */
   .about-cabinet {
-    width: 380px;
+    width: var(--radio-max-width);
     max-width: 100%;
+    display: flex;
+    flex-direction: column;
     background: var(--color-cabinet-bg);
     border-radius: 3px;
     overflow: hidden;
@@ -126,8 +131,22 @@ otherSources.push({ name: 'Penguin Radio (Antarctica)', from: 'SoundCloud' });
     color: var(--color-display-text);
   }
 
+  @media (min-width: 600px) {
+    .about-cabinet {
+      height: var(--radio-max-width);
+    }
+
+    /* Opening the lists never makes it bigger: it scrolls inside instead */
+    .cabinet-body {
+      overflow-y: auto;
+      min-height: 0;
+    }
+  }
+
   .cabinet-body {
-    padding: 16px;
+    flex: 1;
+    justify-content: safe center; /* centred, but never cut off at the top when the lists are open */
+    padding: 16px 48px;
     background: var(--color-cabinet-body);
     display: flex;
     flex-direction: column;
