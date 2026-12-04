@@ -346,7 +346,7 @@
   animation: pulse 2s ease-in-out infinite;
 }
 
-/* The middle band: a small waveform on the left, then what's playing */
+/* The middle band: what's playing, then a small waveform on the right */
 .display-middle {
   display: flex;
   align-items: center;
@@ -360,6 +360,7 @@
 }
 
 .display-wave {
+  order: 2; /* after the title */
   flex: 0 0 110px;
   height: 52px;
 }
@@ -370,7 +371,7 @@
   border: none;
   box-shadow: none;
   background: transparent;
-  border-right: 1px solid rgba(51, 255, 102, 0.15);
+  border-left: 1px solid rgba(51, 255, 102, 0.15);
   border-radius: 0;
 }
 

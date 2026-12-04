@@ -53,7 +53,7 @@ export function DisplayPanel() {
           </div>
         </div>
 
-        {/* A small waveform on the left, then what's playing */}
+        {/* What's playing, with a small waveform on the right */}
         <div className="display-middle">
         <div className="display-wave"><WaveformVisualizer /></div>
         <div className="track-info">
