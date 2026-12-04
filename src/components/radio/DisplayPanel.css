@@ -5,7 +5,7 @@
   padding: 12px 14px;
   box-shadow: var(--shadow-display);
   border: 2px solid var(--color-metal-dark);
-  min-height: 120px;
+  min-height: 140px;
   overflow: hidden;
 }
 

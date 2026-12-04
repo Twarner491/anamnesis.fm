@@ -58,7 +58,7 @@
   --font-mono: 'VT323', 'Consolas', 'Monaco', monospace;
 
   /* === Dimensions === */
-  --radio-max-width: 520px;
+  --radio-max-width: 580px;
   --dial-size: 90px;
   --knob-size: 42px;
   --button-size: 36px;

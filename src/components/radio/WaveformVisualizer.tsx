@@ -47,7 +47,7 @@ export function WaveformVisualizer() {
     // bunching up on the left where most of music's energy sits.
     const BARS = 28;
     let bands: Array<[number, number]> = [];
-    // Each bar's recent peak, so quieter high bands still move across their full height.
+    // Each bar's recent peak, so quieter high bands still move.
     const peaks = new Float32Array(BARS).fill(0.3);
 
     if (analyser) {
@@ -96,10 +96,13 @@ export function WaveformVisualizer() {
           for (let b = start; b < end; b++) sum += dataArray[b];
           // Higher bands carry less energy in music: tilt them up a little, then lift each bar
           // against its own recent peak, half and half with the true level so it stays honest.
-          const level = Math.min(1, (sum / (end - start) / 255) * (1 + 0.8 * (i / BARS)));
-          peaks[i] = Math.max(level, peaks[i] * 0.995, 0.08);
-          const value = Math.min(1, 0.5 * level + 0.5 * (level / peaks[i]) * level ** 0.3);
-          const barHeight = value * height * 0.9;
+          // The level is squared down (spectrum values run high), so loud passages reach the top
+          // only now and then; a gentle lift against each bar's own recent peak keeps quiet bands moving.
+          const raw = Math.min(1, (sum / (end - start) / 255) * (1 + 0.4 * (i / BARS)));
+          const level = raw * raw;
+          peaks[i] = Math.max(level, peaks[i] * 0.997, 0.2);
+          const value = Math.min(1, 0.8 * level + 0.2 * level / peaks[i]);
+          const barHeight = value * height * 0.85;
 
           const x = i * slot + 1;
           const y = height - barHeight;

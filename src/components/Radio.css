@@ -88,7 +88,7 @@
 
 /* Always show side panel layout. The side column is as wide as the two knobs under it. */
 .radio {
-  --side-column: 140px;
+  --side-column: 158px;
 }
 
 .radio-top {
