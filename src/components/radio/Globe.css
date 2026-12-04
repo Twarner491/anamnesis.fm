@@ -9,7 +9,7 @@
 .globe-display {
   position: relative;
   width: 100%; /* the side column's full width */
-  height: 92px;
+  height: 96px;
   border-radius: 4px;
   background: #010301;
   border: 2px solid #0a0a0a;
@@ -24,6 +24,7 @@
   display: block;
   width: 100%;
   height: 100%; /* drawn to the screen's own shape, so the globe stays round */
+  object-fit: cover; /* never stretched, even before it is redrawn */
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }

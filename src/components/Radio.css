@@ -39,7 +39,8 @@
 
 /* A narrow waveform under the globe */
 .radio-side-panel .waveform-container {
-  height: 28px;
+  flex: 1;
+  min-height: 28px;
 }
 
 /* Visualizer */
@@ -80,7 +81,7 @@
     var(--color-border-light) 80%,
     transparent 100%
   );
-  margin: var(--spacing-sm) 0;
+  margin: 0;
   opacity: 0.3;
 }
 
@@ -88,13 +89,13 @@
 .radio-timeline {
   display: flex;
   justify-content: center;
-  padding: var(--spacing-sm) 0 0;
+  padding: 0;
 }
 
 /* Always show side panel layout. The side column is as wide as the two knobs under it. */
 .radio {
   --side-column: 160px;  /* under the screen: the knobs */
-  --globe-column: 96px; /* beside the screen: the globe and waveform, a little narrower so the screen is wider */
+  --globe-column: 108px; /* beside the screen: the globe and waveform, a little narrower so the screen is wider */
 }
 
 .radio-top {
