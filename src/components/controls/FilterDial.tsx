@@ -160,7 +160,6 @@ export function FilterDial({ type }: FilterDialProps) {
 
   return (
     <div className={`filter-dial ${!isPoweredOn ? 'power-off' : ''}`}>
-      <div className="filter-label">{type === 'location' ? 'REGION' : 'GENRE'}</div>
 
       <div
         role="button"
@@ -196,7 +195,8 @@ export function FilterDial({ type }: FilterDialProps) {
         </div>
       </div>
 
-      <div className="filter-value">{currentOption.label}</div>
+      {/* No title: at its starting position (everything) the dial names itself */}
+      <div className="filter-value">{currentOption.query ? currentOption.label : (type === 'location' ? 'REGION' : 'GENRE')}</div>
     </div>
   );
 }
