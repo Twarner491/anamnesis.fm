@@ -86,7 +86,7 @@ export function ControlButtons() {
       </button>
 
       <button
-        className={`control-button play-button ${isPlaying ? 'playing latched' : ''} ${!isPoweredOn ? 'disabled' : ''}`}
+        className={`control-button play-button ${isPlaying || isLoading ? 'playing latched' : ''} ${!isPoweredOn ? 'disabled' : ''}`}
         onClick={handlePlayPause}
         disabled={!isPoweredOn}
         type="button"
