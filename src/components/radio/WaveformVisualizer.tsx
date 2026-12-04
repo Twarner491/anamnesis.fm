@@ -53,15 +53,23 @@ export function WaveformVisualizer() {
 
     if (analyser) {
       bufferLength = analyser.frequencyBinCount;
+      analyser.smoothingTimeConstant = 0.45; // livelier: each frame follows the sound more closely
       dataArray = new Uint8Array(bufferLength);
     }
 
-    const draw = () => {
+    // Drawn about 14 times a second rather than every screen refresh, so it moves in little jumps
+    // like an old meter instead of gliding smoothly
+    const FRAME_MS = 70;
+    let lastFrame = 0;
+
+    const draw = (now = performance.now()) => {
       animationRef.current = requestAnimationFrame(draw);
+      if (now - lastFrame < FRAME_MS) return;
+      lastFrame = now;
       fit();
 
       // Clear with dark background
-      ctx.fillStyle = 'rgba(10, 10, 8, 0.3)';
+      ctx.fillStyle = 'rgba(10, 10, 8, 0.6)'; // a short afterglow between frames
       ctx.fillRect(0, 0, width, height);
 
       if (!isPoweredOn) {
