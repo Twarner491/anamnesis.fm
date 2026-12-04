@@ -118,24 +118,8 @@ export function WaveformVisualizer() {
         }
 
         ctx.shadowBlur = 0;
-      } else {
-        // Draw idle animation when powered on but not playing
-        const time = Date.now() / 1000;
-        ctx.strokeStyle = 'rgba(51, 255, 102, 0.5)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-
-        for (let x = 0; x < width; x++) {
-          const y = height / 2 + Math.sin(x * 0.05 + time * 2) * 5;
-          if (x === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
-          }
-        }
-
-        ctx.stroke();
       }
+      // Nothing playing: the screen stays dark
 
       // Add scanline effect
       ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
