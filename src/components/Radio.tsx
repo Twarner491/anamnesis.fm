@@ -42,34 +42,29 @@ export function Radio() {
       <div className="radio-listener-count">
         <ListenerCount />
       </div>
-      {/* Top section - display, globe, and visualizer */}
-      <div className="radio-top">
-        <div className="radio-display">
-          <DisplayPanel />
-        </div>
-        <div className="radio-side-panel">
-          <Globe />
-          <WaveformVisualizer />
-        </div>
+      {/* The screen, full width */}
+      <div className="radio-display">
+        <DisplayPanel />
       </div>
 
-      {/* Controls row - playback buttons and filter knobs */}
-      <div className="radio-controls-row">
-        <div className="radio-playback">
-          <ControlButtons />
-        </div>
+      {/* Globe, waveform and the region and genre knobs, in one row */}
+      <div className="radio-instruments">
+        <div className="radio-globe"><Globe /></div>
+        <div className="radio-waveform"><WaveformVisualizer /></div>
         <div className="radio-filters-inline">
           <FilterDial type="location" />
           <FilterDial type="genre" />
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="radio-divider" />
-
-      {/* Timeline dial (main feature) */}
+      {/* Timeline dial */}
       <div className="radio-timeline">
         <TimelineDial />
+      </div>
+
+      {/* Transport keys */}
+      <div className="radio-playback">
+        <ControlButtons />
       </div>
 
       {/* Hearted broadcasts: a list that opens under the timeline */}
