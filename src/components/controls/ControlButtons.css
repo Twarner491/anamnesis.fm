@@ -123,6 +123,21 @@
   filter: brightness(1.8);
 }
 
+/* Off: the power key's symbol and label glow green, the one key lit, so it's clear what to press.
+   (Once on, it latches down and its lamp lights instead, like the other keys.) */
+.power-button:not(.active) {
+  color: var(--color-accent);
+}
+
+.power-button:not(.active) .button-icon {
+  filter: drop-shadow(0 0 4px rgba(51, 255, 102, 0.55));
+}
+
+.power-button:not(.active) .key-label {
+  color: var(--color-display-text-dim);
+  filter: brightness(1.8);
+}
+
 /* Power: a small lamp in the corner */
 .power-button::after {
   content: '';
