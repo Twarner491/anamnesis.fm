@@ -29,9 +29,9 @@ const SILENCE = (() => {
 })();
 const MAX_ERRORS = 4;
 /** Once a broadcast is playing, how many times to reconnect to it after it stalls or drops before moving on. */
-const MAX_RECONNECTS = 5;
+const MAX_RECONNECTS = 24; // every 5 seconds: about two minutes in all
 /** How long a playing broadcast may sit buffering before reconnecting to it. */
-const STALL_MS = 20000;
+const STALL_MS = 5000;
 
 /**
  * Where to start a broadcast, in seconds: somewhere in its first ten minutes, as if tuning in
