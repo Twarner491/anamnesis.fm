@@ -10,11 +10,12 @@
 // Right-click the icon and untick "Keep the radio running" to turn that off.
 //
 // Full screen: right-click the icon and choose "Full Screen", or press ⌘F with the radio open. The
-// radio sits in the middle of a black screen; Escape puts it back under the icon.
+// radio sits in the middle of a black screen, and the display is kept awake; Escape puts it back under the icon.
 
 import Cocoa
 import WebKit
 import ServiceManagement
+import IOKit.pwr_mgt
 
 let settings = UserDefaults.standard
 let fallbackURL = "http://localhost:4321"
@@ -137,7 +138,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
   private var retryTimer: Timer?
   /// The black screen behind the radio in full screen.
   private var backdrop: NSWindow?
-  private(set) var fullScreen = false
+  private(set) var fullScreen = false {
+    didSet { keepDisplayAwake(fullScreen) }
+  }
+  /// Held while in full screen, so the display doesn't dim or sleep.
+  private var awakeAssertion: IOPMAssertionID = 0
+
+  private func keepDisplayAwake(_ on: Bool) {
+    if on, awakeAssertion == 0 {
+      var id: IOPMAssertionID = 0
+      let made = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+                                             IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                             "anamnesis.fm is playing full screen" as CFString, &id)
+      if made == kIOReturnSuccess { awakeAssertion = id }
+    } else if !on, awakeAssertion != 0 {
+      IOPMAssertionRelease(awakeAssertion)
+      awakeAssertion = 0
+    }
+  }
   /// On unless turned off from the right-click menu.
   private var keepRunning: Bool { settings.object(forKey: "keepRunning") as? Bool ?? true }
 
