@@ -1,10 +1,25 @@
 import { $volume } from '../stores/player';
+
+/** How loud the static is overall (1 = as first made). Turned down 20% on 4 Dec 2026. */
+const STATIC_LOUDNESS = 0.8;
 // Radio static/tuning sound generator using Web Audio API
 
 class TuningSound {
   private audioContext: AudioContext | null = null;
   private noiseNode: AudioBufferSourceNode | null = null;
   private gainNode: GainNode | null = null;
+  /** One overall level for everything the static makes (hiss, fades and whistles alike). */
+  private masterNode: GainNode | null = null;
+
+  /** The static's overall level: 80%, so it sits under the broadcasts rather than over them. */
+  private master(context: AudioContext): GainNode {
+    if (!this.masterNode || this.masterNode.context !== context) {
+      this.masterNode = context.createGain();
+      this.masterNode.gain.value = STATIC_LOUDNESS;
+      this.masterNode.connect(context.destination);
+    }
+    return this.masterNode;
+  }
   private filterNode: BiquadFilterNode | null = null;
   private isPlaying = false;
   private sweepInterval: number | null = null;
@@ -77,7 +92,7 @@ class TuningSound {
       // Connect nodes
       this.noiseNode.connect(this.filterNode);
       this.filterNode.connect(this.gainNode);
-      this.gainNode.connect(this.audioContext.destination);
+      this.gainNode.connect(this.master(this.audioContext));
 
       // Start the noise
       this.noiseNode.start();
@@ -190,7 +205,7 @@ class TuningSound {
     gain.gain.exponentialRampToValueAtTime(loudness, now + seconds * 0.2);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds * 0.9);
     tone.connect(gain);
-    gain.connect(context.destination);
+    gain.connect(this.master(context));
     tone.start(now);
     tone.stop(now + seconds);
     tone.onended = () => { tone.disconnect(); gain.disconnect(); };
