@@ -311,7 +311,9 @@ export const STATIONS: Station[] = [
   // Springbok Radio (Johannesburg, 1950-85): its drama strands. Undated, so ALL only.
   {id: 'springbok-radio', base: 'title:springbok AND title:("theater of the air" OR "theatre of the air" OR "library of the air" OR "silver jubilee") AND NOT title:"every square"', name: 'Springbok Radio (Johannesburg)', regions: ['africa'], genres: ['drama-comedy'], years: null, yearField: false},
   // Radio Peking's English service: the three off-air tapes long enough to be whole broadcasts (1970, 1976, 1985).
-  {id: 'radio-peking', base: 'identifier:("RadioPeking-ChinasFirstSatellite" OR "RadioPekingDeathOfMao9Sept1976" OR "1985-October-Beijing-Oldest_City_in_China")', name: 'Radio Peking (Beijing)', regions: ['asia'], genres: ['news-talk'], years: [1956, 1992], yearField: false},
+  // Real broadcasts, but few survive whole: shorter recordings (5 minutes and up) are allowed.
+  {id: 'radio-peking', base: 'identifier:("RadioPeking-ChinasFirstSatellite" OR "RadioPekingDeathOfMao9Sept1976" OR "1985-October-Beijing-Oldest_City_in_China") OR (collection:shortwave-airchecks AND title:"radio peking")', name: 'Radio Peking (Beijing)', regions: ['asia'], genres: ['news-talk'], years: [1956, 1992], yearField: false, shortEpisodes: true},
+  {id: 'radio-iran-1970s', base: 'collection:shortwave-airchecks AND title:("radio iran" OR "voice of iran")', name: 'Radio Iran / Voice of Iran (Tehran, 1970s)', regions: ['middle-east'], genres: ['news-talk'], years: [1970, 1979], yearField: false, shortEpisodes: true},
   {id: 'radioceylon', name: 'Radio Ceylon (Sri Lanka)', regions: ['asia'], genres: ['filmi'], years: [2011, 2025], yearField: false},
   {id: 'fractura-expuesta', base: 'title:"fractura expuesta"', name: 'Fractura Expuesta Radio Tango (Radio Madre AM 530, Buenos Aires)', regions: ['south-america'], genres: ['tango'], years: null, yearField: false},
   {id: 'golha', base: 'title:("golhaye rangarang" OR "golhaye javidan" OR "golhaye tazeh" OR "barge sabz" OR "golhaye sahrayi")', name: 'Golha (Radio Iran)', regions: ['middle-east'], genres: ['persian'], years: [1956, 1979], yearField: false},
