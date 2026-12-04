@@ -28,6 +28,10 @@ const SILENCE = (() => {
   return `data:audio/wav;base64,${btoa(binary)}`;
 })();
 const MAX_ERRORS = 4;
+/** Once a broadcast is playing, how many times to reconnect to it after it stalls or drops before moving on. */
+const MAX_RECONNECTS = 5;
+/** How long a playing broadcast may sit buffering before reconnecting to it. */
+const STALL_MS = 20000;
 
 /**
  * Where to start a broadcast, in seconds: somewhere in its first ten minutes, as if tuning in
@@ -135,6 +139,9 @@ export class AudioManager {
   private part = 0;
   /** Moving on to the next part: no tuning sound, it's the same broadcast */
   private changingPart = false;
+  /** This broadcast has been heard: a stall now is a hiccup to wait out, not a sign it won't play. */
+  private settled = false;
+  private reconnects = 0;
   /** Searches under these dials that turned up only clips, no whole broadcast */
   private clipsOnly = 0;
   private tuneInPending = false;
@@ -235,6 +242,7 @@ export class AudioManager {
   /** The recording is playing and audible. */
   private arrived() {
     clearTimeout(this.loadTimer);
+    this.settled = true;
     this.changingPart = false;
     this.consecutiveErrors = 0;
     setLoading(false);
@@ -259,7 +267,9 @@ export class AudioManager {
       }
       if ($currentTrack.get() && this.wanted && !this.changingPart) {
         setLoading(true);
-        this.armLoadTimeout(this.playback);
+        // A broadcast already playing is waited for (and reconnected to), not swapped for another.
+        if (this.settled) this.armStall(this.playback);
+        else this.armLoadTimeout(this.playback);
       }
     });
     this.audio.addEventListener('timeupdate', () => {
@@ -304,7 +314,10 @@ export class AudioManager {
       void this.playNext();
     });
     this.audio.addEventListener('error', () => {
-      if ($currentTrack.get() && this.wanted) this.playbackFailed(this.playback);
+      if (!$currentTrack.get() || !this.wanted) return;
+      // The connection dropped mid-broadcast: pick it up again where it was, rather than move on.
+      if (this.settled && this.reconnects < MAX_RECONNECTS) this.reconnect(this.playback);
+      else this.playbackFailed(this.playback);
     });
   }
 
@@ -568,6 +581,8 @@ export class AudioManager {
     this.pickStart = !track.isPenguinRadio;
     this.part = 0;
     this.changingPart = false;
+    this.settled = false;
+    this.reconnects = 0;
     this.tuneInPending = true;
     this.confirming = null;
     this.tuneInUntil = 0;
@@ -615,6 +630,33 @@ export class AudioManager {
       : track.audioUrl
       ? apiUrl(`api/external?u=${encodeURIComponent(track.audioUrl)}`)
       : apiUrl(`api/stream/${encodeURIComponent(track.identifier)}/${encodeURIComponent(filename)}`);
+  }
+
+  /** A playing broadcast has stalled: give it a while, then reconnect to it where it was. */
+  private armStall(token: number) {
+    clearTimeout(this.loadTimer);
+    this.loadTimer = setTimeout(() => this.reconnect(token), STALL_MS);
+  }
+
+  /** Reconnect to the broadcast playing now, at the same point. Only after several tries does it move on. */
+  private reconnect(token: number) {
+    if (token !== this.playback || !this.wanted || !$isPoweredOn.get()) return;
+    const track = $currentTrack.get();
+    if (!track) return;
+    if (++this.reconnects > MAX_RECONNECTS) return this.playbackFailed(token);
+    const at = this.audio.currentTime;
+    this.pickStart = false;
+    setLoading(true);
+    this.audio.src = this.source(track, track.parts?.[this.part]?.name ?? track.filename);
+    this.audio.addEventListener('loadedmetadata', () => {
+      if (token === this.playback && at > 0) {
+        try { this.audio.currentTime = at; } catch { /* starts where it can */ }
+      }
+    }, {once: true});
+    this.armStall(token);
+    this.audio.play().catch(error => {
+      if (error instanceof Error && error.name === 'NotAllowedError') this.playbackFailed(token, error);
+    });
   }
 
   private armLoadTimeout(token: number) {
