@@ -1,0 +1,22 @@
+---
+// The lab: experimental looks for the radio (the second menu bar radio opens this page).
+import RadioLayout from '../layouts/RadioLayout.astro';
+import { Lab } from '../lab/Lab';
+---
+
+<RadioLayout title="anamnesis.fm lab">
+  <main>
+    <Lab client:only="react" />
+  </main>
+</RadioLayout>
+
+<style>
+  main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+  }
+</style>

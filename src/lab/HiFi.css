@@ -1,0 +1,458 @@
+/* The cream hi-fi stack (lab skin). */
+.hifi {
+  --cream: #e7e1d5;
+  --cream-dark: #d6cfc1;
+  --ink: #3b3732;
+  --ink-soft: #6d665c;
+  --amber: #f2b04a;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  color: var(--ink);
+}
+
+.hifi-panel {
+  position: relative;
+  background: linear-gradient(180deg, #ece7dc 0%, var(--cream) 60%, var(--cream-dark) 100%);
+  border-radius: 4px;
+  padding: 18px 26px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 1px #b9b2a4,
+    0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* Screws in the corners */
+.hifi .screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #8b8b8b, #3a3a3a 70%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.hifi .screw::after {
+  content: '';
+  position: absolute;
+  inset: 4px 1px;
+  background: rgba(20, 20, 20, 0.8);
+  transform: rotate(35deg);
+}
+.hifi .screw.tl { top: 7px; left: 7px; }
+.hifi .screw.tr { top: 7px; right: 7px; }
+.hifi .screw.bl { bottom: 7px; left: 7px; }
+.hifi .screw.br { bottom: 7px; right: 7px; }
+
+/* Printed lettering */
+.hifi .engraved {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.35;
+}
+.hifi .engraved.small { font-size: 8px; font-weight: 500; letter-spacing: 1px; color: var(--ink-soft); }
+.hifi .engraved.title { font-size: 12px; font-weight: 500; letter-spacing: 1.8px; }
+
+/* Indicator lamps */
+.hifi .lamp {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: #5a524a;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+.hifi .lamp.lit.green { background: #5dff7a; box-shadow: 0 0 6px #5dff7a; }
+.hifi .lamp.lit.red { background: #ff4a2a; box-shadow: 0 0 6px #ff4a2a; }
+
+/* ── Amplifier ── */
+.hifi-amp-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.hifi-screen {
+  display: grid;
+  grid-template-columns: 22px 1fr 22px;
+  gap: 6px;
+  padding: 14px 10px 10px;
+  border-radius: 3px;
+  background: radial-gradient(ellipse at 50% 30%, #1d1912 0%, #0d0b08 80%);
+  border: 3px solid #2a2722;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #e9d3a8;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+}
+
+.hifi-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 0 16px;
+  text-align: right;
+  opacity: 0.85;
+}
+.hifi-scale.right { text-align: left; }
+
+.hifi-screen-middle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hifi-screen-head,
+.hifi-freqs {
+  display: flex;
+  justify-content: space-between;
+  opacity: 0.85;
+}
+
+.hifi-spectrum {
+  display: block;
+  width: 100%;
+  height: 92px;
+  background-image: radial-gradient(rgba(233, 211, 168, 0.25) 0.6px, transparent 0.8px);
+  background-size: 8px 10px;
+}
+
+.hifi-amp-knobs {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: start;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.hifi-knob-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hifi .minmax {
+  display: flex;
+  justify-content: space-between;
+  width: 78px;
+  font-size: 7px;
+  margin-top: -6px;
+}
+
+/* A plate showing where the region and genre knobs are */
+.hifi-plate {
+  align-self: center;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid #b9b2a4;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #e2dccf, #ebe6db);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.hifi-plate .engraved.small { text-align: left; }
+.hifi-plate-value {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Brushed-aluminium knobs */
+.hifi .lab-knob {
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #1b1b1b;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.45), 0 0 0 2px #2b2b2b;
+  cursor: pointer;
+}
+.hifi .lab-knob-cap {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35) 0 8%, transparent 9%),
+    conic-gradient(from 0deg, #f1f1f1, #9c9c9c 12%, #e9e9e9 25%, #8f8f8f 37%, #f3f3f3 50%, #9a9a9a 62%, #e6e6e6 75%, #929292 87%, #f1f1f1);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 0 -3px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease-out;
+}
+.hifi .lab-knob-mark {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 2px;
+  height: 22%;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: #2b2b2b;
+}
+
+/* ── Cassette deck ── */
+.hifi-deck {
+  display: grid;
+  grid-template-columns: 74px 1fr 74px;
+  gap: 14px;
+  align-items: center;
+}
+
+.hifi-deck-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.hifi-jacks {
+  display: flex;
+  gap: 14px;
+}
+.hifi-jacks i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #050505 0 35%, #3a3a3a 40%, #1a1a1a 70%);
+  box-shadow: 0 0 0 2px #cfc8ba, 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.hifi .jacks-label { display: flex; gap: 6px; margin-top: -8px; }
+
+.hifi-deck-middle {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The cassette window */
+.hifi-window {
+  position: relative;
+  padding: 7px 7px 18px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #d2cbbd, #c4bcad);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.hifi-window .window-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+}
+
+.cassette {
+  position: relative;
+  height: 96px;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: linear-gradient(180deg, rgba(30, 28, 25, 0.92), rgba(12, 11, 10, 0.95));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.05), inset 0 6px 14px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.cassette-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #efe6cf, #e3d8bc);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color: #2b2620;
+  min-width: 0;
+}
+.cassette-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cassette-sub {
+  font-size: 8px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #6b604d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cassette-reels {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-top: 8px;
+}
+.cassette-gap {
+  width: 70px;
+  height: 18px;
+  margin: 0 -4px;
+  background: linear-gradient(180deg, #2b211a, #3a2b20 50%, #2b211a);
+  border-radius: 2px;
+  opacity: 0.9;
+}
+.reel {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #1a1a1a 0 18%, transparent 19%),
+    repeating-conic-gradient(#f4f4f4 0 14deg, #bdbdbd 14deg 60deg),
+    #ddd;
+  box-shadow: 0 0 0 5px rgba(60, 45, 35, 0.85), 0 0 0 6px rgba(255, 255, 255, 0.08);
+}
+.hifi-window.rolling .reel { animation: reel-turn 2.4s linear infinite; }
+@keyframes reel-turn { to { transform: rotate(360deg); } }
+
+/* Silver piano keys */
+.hifi-keys {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hifi-key-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+.hifi-key-slot .engraved { white-space: nowrap; overflow: hidden; }
+
+.hifi-key {
+  height: 40px;
+  border: none;
+  border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(180deg, #e9e9e9 0%, #c9c9c9 55%, #a9a9a9 100%);
+  box-shadow: 0 5px 0 #1a1a1a, 0 6px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #2b2b2b;
+  cursor: pointer;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.hifi-key svg { width: 17px; height: 17px; }
+.hifi-key:active,
+.hifi-key.down {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #1a1a1a, 0 2px 2px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #d8d8d8 0%, #bcbcbc 55%, #9e9e9e 100%);
+}
+.hifi-key.record { color: #d8382a; }
+
+.hifi-counter {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 15px;
+  letter-spacing: 1px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: #151310;
+  color: #f2b04a;
+  text-shadow: 0 0 6px rgba(242, 176, 74, 0.5);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* ── Tuner ── */
+.hifi-tuner {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.hifi-tuner-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.hifi-tuner-side .lamp { margin: 0; }
+
+.hifi-dial {
+  position: relative;
+  padding: 10px 6px 16px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1c1a17, #11100e);
+  border: 3px solid #2a2722;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
+}
+
+.hifi-dial-row {
+  display: flex;
+  justify-content: space-between;
+}
+.hifi-dial-mark {
+  flex: 1;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: #e9e1cf;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+.hifi-dial-mark:hover:not(:disabled) { color: #fff; }
+.hifi-dial-mark.here { color: #ffb070; text-shadow: 0 0 6px rgba(255, 140, 60, 0.6); }
+.hifi-dial-mark.empty { color: #5a554c; cursor: default; }
+
+.hifi-dial-ticks {
+  height: 10px;
+  margin: 4px 0 0;
+  border-top: 1px solid rgba(233, 225, 207, 0.5);
+  background: repeating-linear-gradient(90deg, rgba(233, 225, 207, 0.45) 0 1px, transparent 1px 9px);
+  opacity: 0.8;
+}
+
+.hifi-needle {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  margin-left: -1px;
+  background: #ff7a2a;
+  box-shadow: 0 0 6px #ff7a2a, 0 0 2px #ffd0a0;
+  transition: left 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+/* ── Tape index: the favourites panel in cream and amber ── */
+.hifi-index {
+  padding: 14px 18px;
+  --color-display-bg: #16130f;
+  --color-display-text: #f2b04a;
+  --color-display-text-dim: #7d6235;
+  --color-display-glow: 0 0 6px rgba(242, 176, 74, 0.45);
+}
+
+/* Off */
+.hifi.off .hifi-screen,
+.hifi.off .hifi-dial,
+.hifi.off .cassette { filter: brightness(0.55) saturate(0.6); }
+
+@media (max-width: 480px) {
+  .hifi-panel { padding: 16px 14px; }
+  .hifi-deck { grid-template-columns: 1fr; }
+  .hifi-deck-side { display: none; }
+  .hifi-amp-knobs { grid-template-columns: auto 1fr; }
+}
