@@ -89,46 +89,42 @@ export function FilterDial({ type }: FilterDialProps) {
     }
   }, [options, currentValue]);
 
-  // Where the press started, so a click that wobbles a pixel or two isn't taken for a drag
-  const pressRef = useRef<{ x: number; y: number } | null>(null);
+  // Where the press started, and the dial's position then. Dragging turns the knob from there:
+  // up or right turns it clockwise, down or left anticlockwise, one position every few pixels, so a
+  // small knob is easy to turn without having to circle round it. A click that wobbles a pixel or
+  // two isn't taken for a drag.
+  const pressRef = useRef<{ x: number; y: number; index: number } | null>(null);
+  const STEP_PX = 14;
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!isPoweredOn) return; // Disable when powered off
     setIsDragging(true);
     wasDraggingRef.current = false; // Reset on new interaction
-    pressRef.current = { x: e.clientX, y: e.clientY };
-    // Captured on the knob itself (not whichever mark was pressed), so the drag follows the pointer
-    // all the way round, even outside the knob
+    pressRef.current = { x: e.clientX, y: e.clientY, index: latestIndexRef.current };
+    // Captured on the knob itself, so the drag carries on even when the pointer leaves it
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || !dialRef.current) return;
     const press = pressRef.current;
-    if (!wasDraggingRef.current && press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+    if (!isDragging || !press) return;
+    const dx = e.clientX - press.x;
+    const dy = e.clientY - press.y;
+    if (!wasDraggingRef.current && Math.hypot(dx, dy) < 5) return;
 
     // Mark that we actually moved (dragged), not just clicked
     wasDraggingRef.current = true;
 
-    const rect = dialRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-
-    // The pointer's angle around the knob, measured clockwise from the top, as the indicator is
-    const deltaX = e.clientX - centerX;
-    const deltaY = e.clientY - centerY;
-    const angle = (Math.atan2(deltaY, deltaX) * (180 / Math.PI) + 90 + 360) % 360;
-
-    // Map angle to index
-    const step = 360 / options.length;
-    const index = Math.round(angle / step) % options.length;
+    const steps = Math.round((dx - dy) / STEP_PX);
+    const index = (((press.index + steps) % options.length) + options.length) % options.length;
 
     setCurrentIndex(index);
     latestIndexRef.current = index;
   };
 
   const handlePointerUp = () => {
-    if (!isDragging) return;
+    if (!isDragging || !pressRef.current) return;
+    pressRef.current = null;
     setIsDragging(false);
 
     // Only update value if we actually dragged (moved the pointer)

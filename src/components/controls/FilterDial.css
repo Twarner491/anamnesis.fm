@@ -17,6 +17,9 @@
 
 .filter-knob {
   position: relative;
+  touch-action: none; /* dragging turns the knob, never scrolls the page */
+  user-select: none;
+  -webkit-user-select: none;
   width: 54px;
   height: 54px;
   border-radius: 50%;
