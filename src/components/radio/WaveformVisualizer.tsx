@@ -61,9 +61,6 @@ export function WaveformVisualizer() {
     // like an old meter instead of gliding smoothly
     const FRAME_MS = 80;
     let lastFrame = 0;
-    // The little peak markers above each bar, held a moment and then dropping a segment at a time
-    let peaks: number[] = [];
-    let peakHold: number[] = [];
 
     const draw = (now = performance.now()) => {
       animationRef.current = requestAnimationFrame(draw);
@@ -90,7 +87,7 @@ export function WaveformVisualizer() {
         analyser.getByteFrequencyData(dataArray);
 
         // Like an old hi-fi's spectrum meter: chunky bars made of lit segments that jump between
-        // readings (no smoothing), with a peak marker held over each. The bands are spaced like
+        // readings (no smoothing). The bands are spaced like
         // hearing (log scale) across the whole width; the treble is lifted a little and the top kept
         // for the loudest moments.
         const gap = 2;
@@ -100,7 +97,6 @@ export function WaveformVisualizer() {
         const segments = Math.max(4, Math.floor((height - 2) / (segment + 1)));
         const lowBin = 1;
         const highBin = Math.max(lowBin + barCount, Math.floor(bufferLength * 0.5));
-        if (peaks.length !== barCount) { peaks = new Array(barCount).fill(0); peakHold = new Array(barCount).fill(0); }
         ctx.shadowColor = 'rgba(51, 255, 102, 0.5)';
         ctx.shadowBlur = 3;
         for (let i = 0; i < barCount; i++) {
@@ -111,10 +107,6 @@ export function WaveformVisualizer() {
           const level = Math.min(1, (loudest / 255) * (0.8 + 0.45 * i / barCount));
           const lit = Math.round(Math.pow(level, 1.5) * segments * 0.9);
 
-          if (lit >= peaks[i]) { peaks[i] = lit; peakHold[i] = 6; }
-          else if (peakHold[i] > 0) peakHold[i]--;
-          else peaks[i] = Math.max(0, peaks[i] - 1);
-
           const x = Math.round(i * (barWidth + gap));
           const w = Math.max(1, Math.round(barWidth));
           for (let k = 0; k < lit; k++) {
@@ -122,11 +114,6 @@ export function WaveformVisualizer() {
             // Brighter towards the top, as lamps further up the scale were
             ctx.fillStyle = k >= segments * 0.8 ? 'rgb(170, 255, 190)' : k >= segments * 0.55 ? 'rgb(80, 255, 120)' : 'rgb(40, 200, 85)';
             ctx.fillRect(x, y, w, segment);
-          }
-          if (peaks[i] > 0) {
-            const y = height - 1 - peaks[i] * (segment + 1) + 1;
-            ctx.fillStyle = 'rgb(200, 255, 210)';
-            ctx.fillRect(x, y, w, 2);
           }
         }
 
