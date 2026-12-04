@@ -166,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
       html, body { background: transparent !important; overflow: hidden !important; }
       body { display: block !important; padding: \(edge)px !important; min-height: 0 !important; height: auto !important; }
       main { display: block !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
-      .radio-cabinet { margin: 0 !important; }
+      .radio-cabinet { margin: 0 !important; box-shadow: 0 0 0 1px #0a0a0a, 0 0 0 2px #3a3a3a !important; }
       astro-dev-toolbar { display: none !important; }
       """
     let script = """
@@ -216,7 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     window.contentView = holder
     window.isOpaque = false
     window.backgroundColor = .clear
-    window.hasShadow = true
+    window.hasShadow = false // no halo round the radio (macOS's window shadow and rim showed as a glow)
     window.level = .popUpMenu
     window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
     window.isReleasedWhenClosed = false
@@ -312,7 +312,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     window.setContentSize(windowSize)
     window.contentView?.frame = NSRect(origin: .zero, size: windowSize)
     if window.isVisible { place() }
-    window.invalidateShadow()
   }
 
   /// Just under the menu bar icon, kept on screen, at the top-right (or in the middle, in full screen).
