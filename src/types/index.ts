@@ -13,6 +13,16 @@ export interface ArchiveItem {
   creator?: string;
   coverage?: string;
   subject?: string | string[];
+  /** Name of the station it came from */
+  station?: string;
+  /** The station allows complete episodes shorter than 20 minutes */
+  shortEpisodes?: boolean;
+  /** Region and genre ids this recording belongs to */
+  regions?: string[];
+  genres?: string[];
+  /** Outside archive.org: the audio address, played through the API's proxy */
+  audioUrl?: string;
+  seconds?: number;
 }
 
 export interface ArchiveMetadata {
@@ -24,6 +34,13 @@ export interface ArchiveMetadata {
   coverage?: string;
   subject?: string | string[];
   audioFiles: AudioFile[];
+  /** A whole broadcast stored as several files, in playing order (when no single file is whole). */
+  parts?: BroadcastPart[];
+}
+
+export interface BroadcastPart {
+  name: string;
+  duration?: string;
 }
 
 export interface AudioFile {
@@ -41,6 +58,13 @@ export interface Track {
   date?: string;
   filename: string;
   duration?: string;
+  station?: string;
+  regions?: string[];
+  genres?: string[];
+  /** Outside archive.org: the audio address, played through the API's proxy */
+  audioUrl?: string;
+  /** A broadcast in several files, played one after another (filename is the first) */
+  parts?: BroadcastPart[];
   // SoundCloud tracks (Penguin Radio easter egg)
   soundcloudId?: number;
   isPenguinRadio?: boolean;
@@ -80,4 +104,8 @@ export interface GenreOption {
   id: string;
   label: string;
   query: string | null;
+  /** A genre of one part of the world: offered only once that region is chosen. */
+  regional?: boolean;
+  /** The one region it's offered under, when its stations also count elsewhere (Pirate: UK, not Europe). */
+  home?: string;
 }

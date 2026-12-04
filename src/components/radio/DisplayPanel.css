@@ -145,33 +145,13 @@
   min-width: 0; /* Prevent flex items from growing past container */
 }
 
-/* Scrolling title container */
-.track-title-container {
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-  min-width: 0; /* Allow container to shrink */
-}
-
 .track-title {
   font-family: var(--font-display);
   font-size: 18px;
   color: var(--color-display-text);
   text-shadow: var(--color-display-glow);
-  white-space: nowrap;
   text-transform: uppercase;
   letter-spacing: 1px;
-}
-
-/* Scrolling animation for long titles */
-.track-title.scrolling {
-  display: inline-block;
-  animation: marquee-scroll 15s linear infinite;
-  padding-right: 50px;
-}
-
-.title-spacer {
-  color: var(--color-display-text-dim);
 }
 
 .track-meta {
@@ -182,6 +162,30 @@
   color: var(--color-display-text-dim);
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+
+/* Heart for the broadcast on screen */
+.track-heart {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: #ff6b6b;
+  font: inherit;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.track-heart:hover {
+  background: rgba(255, 107, 107, 0.12);
+}
+
+.track-heart.hearted {
+  color: var(--color-led-on);
+  background: rgba(255, 34, 34, 0.15);
+  text-shadow: 0 0 4px var(--color-led-glow);
 }
 
 .track-creator,
@@ -310,12 +314,6 @@
   96% { opacity: 1; }
 }
 
-/* Marquee scroll animation */
-@keyframes marquee-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
 /* Pulse animation */
 @keyframes pulse {
   0%, 100% { opacity: 1; }
@@ -335,4 +333,15 @@
   .era-label {
     font-size: 18px;
   }
+}
+
+
+/* A broadcast from a share link, waiting for play */
+.track-shared-label {
+  font-family: var(--font-label);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--color-display-text);
+  text-shadow: var(--color-display-glow);
+  animation: pulse 2s ease-in-out infinite;
 }

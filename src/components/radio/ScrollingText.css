@@ -1,0 +1,36 @@
+.scrolling-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.scrolling-text-track {
+  display: inline;
+}
+
+.scrolling-text.scrolling {
+  text-overflow: clip;
+}
+
+/* Two copies side by side, moved left by exactly one copy and its gap, so the loop is seamless. */
+.scrolling-text.scrolling .scrolling-text-track {
+  display: inline-flex;
+  animation: scrolling-text var(--scroll-seconds, 12s) linear infinite;
+}
+
+.scrolling-text.scrolling .scrolling-text-copy {
+  padding-right: 3em;
+}
+
+@keyframes scrolling-text {
+  0%, 12% { transform: translateX(0); }      /* rest a moment at the start, so it can be read */
+  100% { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrolling-text.scrolling { text-overflow: ellipsis; }
+  .scrolling-text.scrolling .scrolling-text-track { animation: none; display: inline; }
+  .scrolling-text.scrolling .scrolling-text-copy + .scrolling-text-copy { display: none; }
+}

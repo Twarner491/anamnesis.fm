@@ -19,33 +19,49 @@ export const ERA_RANGES: EraOption[] = [
 // FM frequency display range
 export const FM_RANGE = { min: 88.0, max: 108.0 };
 
+/** The dial reads the broadcast's year once one is playing: 1946 reads "46" MHz. Null when undated. */
+export function yearFrequency(date: string | undefined): string | null {
+  const year = date?.match(/^(1[89]|20)(\d{2})/);
+  return year ? year[2] : null;
+}
+
 // Location options - continent-based for broader coverage
 export const LOCATIONS: LocationOption[] = [
   { id: 'all', label: 'WORLD', query: null },
   { id: 'north-america', label: 'N. AMER', query: 'North America' },
   { id: 'south-america', label: 'S. AMER', query: 'South America' },
   { id: 'europe', label: 'EUROPE', query: 'Europe' },
+  { id: 'uk', label: 'UK', query: 'UK' },
   { id: 'asia', label: 'ASIA', query: 'Asia' },
   { id: 'middle-east', label: 'MID EAST', query: 'Middle East' },
   { id: 'africa', label: 'AFRICA', query: 'Africa' },
-  { id: 'australia', label: 'AUSTRLA', query: 'Australia' },
+  { id: 'australia', label: 'OCEANIA', query: 'Australia' }, // Australia, New Zealand and the Pacific islands (id and query kept, so saved dials and links still work)
   { id: 'antarctica', label: 'ANTRCTC', query: 'Antarctica' }, // Easter egg!
 ];
 
-// Genre options - new simplified system
-// ALL: Multi-genre stations, FOLK: Folk music, JAZZ: Jazz music, HIPHOP: Hip-hop,
-// CLASSICAL: Classical, COUNTRY/BLUES: Combined, ELECTRONIC: Electronic/dance/techno,
-// TALK: News/sports/comedy/drama, ROCK: Rock music
+// Genre options. The query is the genre id used by shared/stations.ts.
+// Rules for what goes where: docs/station-rules.md.
 export const GENRES: GenreOption[] = [
   { id: 'all', label: 'ALL', query: null },
   { id: 'folk', label: 'FOLK', query: 'folk' },
-  { id: 'jazz', label: 'JAZZ', query: 'jazz' },
+  { id: 'jazz-soul', label: 'JAZZ/SOUL', query: 'jazz-soul' },
   { id: 'hiphop', label: 'HIP-HOP', query: 'hiphop' },
   { id: 'classical', label: 'CLASS', query: 'classical' },
-  { id: 'country-blues', label: 'CNTRY/BL', query: 'country/blues' },
+  { id: 'country-blues', label: 'CNTRY/BL', query: 'country-blues' },
   { id: 'electronic', label: 'ELEC', query: 'electronic' },
-  { id: 'talk', label: 'TALK', query: 'talk' },
   { id: 'rock', label: 'ROCK', query: 'rock' },
+  { id: 'reggae', label: 'REGGAE', query: 'reggae' },
+  { id: 'world', label: 'WORLD', query: 'world' },
+  { id: 'drama-comedy', label: 'DRAMA', query: 'drama-comedy' },
+  { id: 'news-talk', label: 'TALK', query: 'news-talk' },
+  // The region's own music, named as it is there (shown only once that region is chosen).
+  { id: 'tango', label: 'TANGO', query: 'tango', regional: true },
+  { id: 'folklore', label: 'FOLKLORE', query: 'folklore', regional: true },
+  { id: 'samba', label: 'SAMBA', query: 'samba', regional: true },
+  { id: 'highlife', label: 'HIGHLIFE', query: 'highlife', regional: true },
+  { id: 'filmi', label: 'FILMI', query: 'filmi', regional: true },
+  { id: 'persian', label: 'PERSIAN', query: 'persian', regional: true },
+  { id: 'pirate', label: 'PIRATE', query: 'pirate', regional: true, home: 'UK' },
 ];
 
 // Special genre for Antarctica easter egg
@@ -57,67 +73,3 @@ export const PENGUIN_RADIO_GENRE: GenreOption = {
 
 // Check if location is Antarctica (easter egg)
 export const isAntarctica = (locationQuery: string | null) => locationQuery === 'Antarctica';
-
-// Archive.org collections to aggregate
-// Comprehensive list of radio and audio collections for maximum variety
-export const COLLECTIONS = [
-  // === CORE RADIO ARCHIVES ===
-  'oldtimeradio',              // Classic radio dramas, news, music from 1920s-1950s
-  'radioprograms',             // Radio Show and Programs Archive - massive collection
-  'radio',                     // General radio collection
-  'fmradioarchive',            // FM radio recordings
-
-  // === LIVE MUSIC ARCHIVES ===
-  'etree',                     // Live Music Archive - trade-friendly concerts (massive)
-  'GratefulDead',              // Grateful Dead live recordings
-  'PhilLeshAndFriends',        // Phil Lesh concerts
-  'JerryGarcia',               // Jerry Garcia Band recordings
-  'furthur',                   // Furthur band recordings
-  'Ratdog',                    // Ratdog recordings
-
-  // === HIP-HOP & RAP ===
-  'hiphopradioarchive',        // Hip-hop radio recordings
-
-  // === INTERNATIONAL RADIO ===
-  'VOANewscasts',              // Voice of America - 86,000+ newscasts
-  'bbcradio',                  // BBC radio programs
-  'cbc_radio',                 // CBC Canadian radio
-  'radioarchive',              // International radio archive
-
-  // === MUSIC COLLECTIONS ===
-  'audio_music',               // Music, Arts & Culture collection
-  '78rpm',                     // 78 RPM vintage recordings
-  '78rpm_bostonpubliclibrary', // Boston Public Library 78s
-  'georgeblood',               // George Blood 78 RPM transfers (high quality)
-  'free_music',                // Free music archive
-  'netlabels',                 // Creative Commons netlabel music
-  'audio',                     // General audio collection
-
-  // === JAZZ ===
-  'jazz',                      // Jazz collection
-  'jazzlibrary',               // Jazz recordings
-
-  // === CLASSICAL ===
-  'classical',                 // Classical music
-  'audio_religion',            // Religious audio (includes choir, hymns)
-
-  // === WORLD MUSIC ===
-  'african_music',             // African music
-  'india_music',               // Indian music
-  'arabian_music',             // Arabian/Middle Eastern music
-  'latinamerica',              // Latin American audio
-
-  // === SPOKEN WORD / TALK ===
-  'librivox',                  // LibriVox audiobooks
-  'audio_bookspoetry',         // Books and poetry readings
-  'podcasts',                  // Podcasts collection
-
-  // === NEWS & DOCUMENTARY ===
-  'newsandpublicaffairs',      // News and public affairs
-
-  // === COMMUNITY AUDIO ===
-  'opensource_audio',          // Community uploaded audio
-  'audio_foreign',             // Foreign language audio
-] as const;
-
-export type CollectionId = typeof COLLECTIONS[number];

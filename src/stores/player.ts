@@ -25,7 +25,8 @@ export const $volume = persistentAtom<number>('radio:volume', 1.0, {
 });
 
 // Power state - ON by default
-export const $isPoweredOn = atom(true);
+// Off when the radio is first opened: pressing power turns it on and starts it
+export const $isPoweredOn = atom(false);
 
 // Computed: formatted time display
 export const $timeDisplay = computed(

@@ -341,14 +341,15 @@ class Radio:
             stream_url = self.api.get_soundcloud_stream_url(track["soundcloudId"])
         else:
             # Archive.org track - need to get metadata first
-            metadata = self.api.get_metadata(track["identifier"])
+            metadata = self.api.get_metadata(track["identifier"], short=bool(track.get("shortEpisodes")))
             if metadata and metadata.get("audioFiles"):
                 audio_file = metadata["audioFiles"][0]["name"]
                 stream_url = self.api.get_stream_url(track["identifier"], audio_file)
                 # Update track with full metadata
                 self.current_track["title"] = metadata.get("title", track.get("title"))
                 self.current_track["creator"] = metadata.get("creator")
-                self.current_track["date"] = metadata.get("date")
+                # The search result has the broadcast year; archive.org's own date is often the upload year.
+                self.current_track["date"] = track.get("date") or metadata.get("date")
             else:
                 print("No audio files found, skipping...")
                 self._play_next()

@@ -17,8 +17,11 @@
 
 .filter-knob {
   position: relative;
-  width: 44px;
-  height: 44px;
+  touch-action: none; /* dragging turns the knob, never scrolls the page */
+  user-select: none;
+  -webkit-user-select: none;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: var(--gradient-knob);
   box-shadow: var(--shadow-raised);
@@ -34,17 +37,17 @@
 }
 
 .filter-knob.dragging {
-  cursor: grabbing;
+  cursor: ns-resize;
   transition: none;
 }
 
 /* Knob indicator */
 .knob-indicator {
   position: absolute;
-  top: 4px;
+  top: 5px;
   left: 50%;
   width: 2px;
-  height: 8px;
+  height: 10px;
   background: linear-gradient(
     180deg,
     #ccffcc 0%,
@@ -52,7 +55,7 @@
     var(--color-accent) 100%
   );
   transform: translateX(-50%) rotate(var(--rotation));
-  transform-origin: center 18px;
+  transform-origin: center 22px;
   border-radius: 1px;
   box-shadow: 0 0 4px rgba(51, 255, 102, 0.6);
   transition: transform 0.1s ease-out;
@@ -78,7 +81,7 @@
   background: var(--color-metal-highlight);
   border-radius: 50%;
   transform-origin: center center;
-  transform: translateX(-50%) translateY(-50%) rotate(var(--mark-angle)) translateY(-26px);
+  transform: translateX(-50%) translateY(-50%) rotate(var(--mark-angle)) translateY(-32px);
   transition: all var(--transition-fast);
 }
 
@@ -91,16 +94,19 @@
 
 /* Value display */
 .filter-value {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: bold;
   color: var(--color-display-text);
   text-shadow: var(--color-display-glow);
-  padding: 3px 8px;
+  padding: 4px 9px;
   background: var(--color-display-bg);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-metal-dark);
-  min-width: 55px;
+  min-width: 70px;
   text-align: center;
 }
 
@@ -145,4 +151,14 @@
   .ring-mark {
     transform: translateX(-50%) translateY(-50%) rotate(var(--mark-angle)) translateY(-23px);
   }
+}
+
+/* Positions without enough stations behind them */
+.ring-mark.unavailable {
+  opacity: 0.2;
+}
+
+/* Turning itself to a favourite as it tunes in: a slow, smooth sweep rather than a jump */
+.filter-dial.auto-turn .knob-indicator {
+  transition: transform 1.1s cubic-bezier(0.45, 0, 0.2, 1);
 }

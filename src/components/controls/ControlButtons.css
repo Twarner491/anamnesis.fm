@@ -1,82 +1,134 @@
+/* The transport keys: a row of tape-deck keys set into a recessed tray, as wide as the screen above. */
 .control-buttons {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  padding: 5px 5px 7px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #070707 0%, #111 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-/* Base button - mechanical keyboard style */
+/* A key: a chunky slab with a bevelled top, standing up out of the tray */
 .control-button {
-  width: var(--button-size);
-  height: var(--button-size);
-  border-radius: 4px;
-  background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
-  border: none;
-  box-shadow:
-    0 4px 0 #0a0a0a,
-    0 5px 3px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3);
-  color: var(--color-metal-highlight);
-  cursor: pointer;
-  transition: all 0.05s ease;
+  position: relative;
+  height: 88px;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
-  /* Mobile touch improvements */
+  gap: 6px;
+  padding: 0 2px;
+  border: none;
+  border-radius: 3px 3px 5px 5px;
+  background: linear-gradient(180deg, #303030 0%, #232323 55%, #1b1b1b 100%);
+  box-shadow:
+    0 6px 0 #0b0b0b,
+    0 7px 4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 1px 0 0 rgba(255, 255, 255, 0.03),
+    inset -1px 0 0 rgba(0, 0, 0, 0.35);
+  color: var(--color-metal-highlight);
+  cursor: pointer;
+  transform: translateY(0);
+  transition: transform 0.06s ease, box-shadow 0.06s ease, color 0.15s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+  margin-bottom: 6px; /* room for the key's depth */
 }
 
+/* The key's face: a slightly dished top */
 .control-button::before {
   content: '';
   position: absolute;
-  inset: 2px;
+  inset: 3px 3px 5px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #252525 0%, #181818 100%);
-  z-index: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(0, 0, 0, 0.12) 100%);
+  pointer-events: none;
 }
 
-.control-button:hover:not(.disabled) {
-  background: linear-gradient(180deg, #333333 0%, #222222 100%);
+.control-button:hover:not(.disabled):not(.inert) {
+  background: linear-gradient(180deg, #363636 0%, #282828 55%, #1f1f1f 100%);
   color: var(--color-metal-shine);
 }
 
-.control-button:hover:not(.disabled)::before {
-  background: linear-gradient(180deg, #2a2a2a 0%, #1c1c1c 100%);
+/* Pressed, and latched down while on (power, playing, saved): the key sinks into the tray */
+.control-button:active:not(.disabled):not(.inert),
+.control-button.latched {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 #0b0b0b,
+    0 3px 2px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
-.control-button:active:not(.disabled) {
-  box-shadow:
-    0 1px 0 #0a0a0a,
-    0 2px 2px rgba(0, 0, 0, 0.3),
-    inset 0 2px 3px rgba(0, 0, 0, 0.4);
-  transform: translateY(3px);
+.control-button.latched {
+  background: linear-gradient(180deg, #262626 0%, #1d1d1d 55%, #171717 100%);
 }
 
 .control-button.disabled {
-  opacity: 0.3;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
+/* Nothing to save or download yet (still tuning in): looks as normal, just doesn't do anything */
+.control-button.inert {
+  cursor: default;
+}
+
 .button-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
 }
 
-/* Power button - square with LED indicator style */
-.power-button {
-  background: linear-gradient(180deg, #252525 0%, #151515 100%);
+/* The engraved name under each symbol */
+.key-label {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-label);
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  line-height: 1;
+  color: #6c6c6c;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
 }
 
+/* Lit symbols on latched keys */
+.power-button.active,
+.play-button.playing {
+  color: var(--color-accent);
+}
+
+.power-button.active .button-icon,
+.play-button.playing .button-icon {
+  filter: drop-shadow(0 0 4px rgba(51, 255, 102, 0.55));
+}
+
+.power-button.active .key-label,
+.play-button.playing .key-label {
+  color: var(--color-display-text-dim);
+  filter: brightness(1.8);
+}
+
+/* Power: a small lamp in the corner */
 .power-button::after {
   content: '';
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 7px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
@@ -87,69 +139,51 @@
 
 .power-button.active::after {
   background: #33ff66;
-  box-shadow:
-    0 0 4px rgba(51, 255, 102, 0.8),
-    0 0 8px rgba(51, 255, 102, 0.4);
+  box-shadow: 0 0 4px rgba(51, 255, 102, 0.8), 0 0 8px rgba(51, 255, 102, 0.4);
 }
 
-.power-button.active {
+/* Heart: red, so it reads as a heart at a glance */
+.heart-button {
+  color: #ff6b6b;
+}
+
+.heart-button:hover:not(.disabled):not(.inert) {
+  color: #ff8a8a;
+}
+
+.heart-button.hearted {
+  color: var(--color-led-on);
+}
+
+.heart-button.hearted .button-icon {
+  filter: drop-shadow(0 0 4px var(--color-led-glow));
+}
+
+.heart-button.hearted .key-label {
+  color: #a04848;
+}
+
+/* Download: lit while it saves */
+.download-button.saving {
   color: var(--color-accent);
 }
 
-.power-button.active .button-icon {
-  filter: drop-shadow(0 0 3px rgba(51, 255, 102, 0.5));
+.download-button.saving .key-label {
+  color: var(--color-display-text-dim);
+  filter: brightness(1.8);
 }
 
-/* Play button - larger, more prominent */
-.play-button {
-  width: calc(var(--button-size) * 1.25);
-  height: calc(var(--button-size) * 1.25);
-  background: linear-gradient(180deg, #2d2d2d 0%, #1d1d1d 100%);
-}
-
-.play-button::before {
-  inset: 3px;
-  background: linear-gradient(180deg, #282828 0%, #1a1a1a 100%);
-}
-
-.play-button.playing {
-  color: var(--color-accent);
-}
-
-.play-button.playing::after {
-  content: '';
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 8px;
-  height: 3px;
-  border-radius: 1px;
-  background: var(--color-accent);
-  box-shadow: 0 0 6px rgba(51, 255, 102, 0.8);
-  z-index: 2;
-}
-
-.play-button.playing .button-icon {
-  filter: drop-shadow(0 0 3px rgba(51, 255, 102, 0.5));
-}
-
-/* Skip button - slightly smaller */
-.skip-button {
-  width: calc(var(--button-size) * 0.95);
-  height: calc(var(--button-size) * 0.95);
-}
-
-/* Loading spinner */
+/* Loading spinner (while tuning) */
 .loading-spinner {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border: 2px solid var(--color-metal-highlight);
   border-top-color: var(--color-accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
 }
 
 @keyframes spin {
@@ -158,87 +192,14 @@
   }
 }
 
-/* Queue indicator - mini LCD display style */
-.queue-indicator {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 10px;
-  background: var(--color-display-bg);
-  border-radius: 2px;
-  border: 2px solid #0a0a0a;
-  box-shadow:
-    inset 0 0 10px rgba(0, 0, 0, 0.8),
-    0 1px 0 rgba(255, 255, 255, 0.03);
-  margin-left: auto;
-  position: relative;
-}
-
-/* Scanlines on queue display */
-.queue-indicator::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.15) 0px,
-    rgba(0, 0, 0, 0.15) 1px,
-    transparent 1px,
-    transparent 2px
-  );
-  pointer-events: none;
-  border-radius: 1px;
-}
-
-.queue-count {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: bold;
-  color: var(--color-display-text);
-  text-shadow: 0 0 8px rgba(51, 255, 102, 0.6);
-  position: relative;
-  z-index: 1;
-}
-
-.queue-label {
-  font-family: var(--font-label);
-  font-size: 7px;
-  color: var(--color-display-text-dim);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  position: relative;
-  z-index: 1;
-}
-
-/* Power off state - dim the queue indicator */
-.control-buttons.power-off .queue-indicator {
-  background: #010201;
-}
-
-.control-buttons.power-off .queue-count {
-  color: var(--color-display-text-dim);
-  text-shadow: none;
-}
-
 @media (max-width: 480px) {
-  .control-buttons {
-    gap: 6px;
-  }
-
   .control-button {
-    --button-size: 34px;
+    height: 66px;
+    gap: 5px;
   }
 
-  .button-icon {
-    width: 12px;
-    height: 12px;
-  }
-
-  .queue-indicator {
-    padding: 3px 8px;
-  }
-
-  .queue-count {
-    font-size: 14px;
+  .key-label {
+    font-size: 7px;
+    letter-spacing: 1px;
   }
 }

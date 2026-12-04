@@ -1,10 +1,38 @@
 ---
 import RadioLayout from '../layouts/RadioLayout.astro';
+import { STATIONS } from '../../shared/stations';
+
+// Stations from outside archive.org, and where their recordings come from.
+const LIST_SOURCES: Record<string, string> = {
+  kayes: 'UCLA Library (Modern Endangered Archives Program)',
+  mtia: 'Voice of America',
+};
+const FEED_HOSTS: Record<string, string> = {
+  'ivoox.com': 'iVoox',
+  'iono.fm': 'iono.fm',
+  'omnycontent.com': 'Kan, via Omny Studio',
+  'rtve.es': 'RTVE',
+  'anchor.fm': 'Spotify for Creators',
+  'buzzsprout.com': 'AMAR Foundation (Rawdat al-Balabel podcast)',
+};
+const otherSources = STATIONS.flatMap(station => {
+  const source = station.source;
+  if (!source) return [];
+  let from = '';
+  if (source.kind === 'list') from = LIST_SOURCES[source.list] ?? '';
+  else {
+    const host = new URL(source.feed).hostname.replace(/^(www|feeds|rss)\./, '');
+    from = Object.entries(FEED_HOSTS).find(([domain]) => host.endsWith(domain))?.[1] ?? host;
+  }
+  return [{ name: station.name, from }];
+});
+// Antarctica's Penguin Radio (an easter egg) plays a SoundCloud playlist.
+otherSources.push({ name: 'Penguin Radio (Antarctica)', from: 'SoundCloud' });
 ---
 
 <RadioLayout title="about | anamnesis.fm">
   <main>
-    <div class="about-cabinet">
+    <div class="about-cabinet radio-cabinet">
       <div class="cabinet-titlebar">
         <a href="/" class="back-link">anamnesis.fm</a>
       </div>
@@ -14,19 +42,36 @@ import RadioLayout from '../layouts/RadioLayout.astro';
           <p class="tagline">A time traveling radio.</p>
         </div>
 
-        <p class="description">
-          Tune into any era. This radio aggregates true radio broadcasts from
-          <a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>
-          collections — old time radio dramas, hip-hop mix shows, international stations,
-          and independent radio archives from around the world.
-        </p>
+        {/* One line, so the spaces either side of the link are kept */}
+        <p class="description">Tune into any era. This radio plays whole broadcasts from real stations, mostly from{' '}<a href="https://archive.org/" target="_blank" rel="noopener">Internet Archive</a>{' '}collections: old time radio dramas, hip-hop mix shows, international stations and independent radio archives from around the world, with some from other archives and broadcasters. The recordings belong to their stations and the people who kept and shared them.</p>
+
+        {otherSources.length > 0 && (
+          <details class="sources">
+            <summary>Other sources ({otherSources.length})</summary>
+            <ul>
+              {otherSources.map(s => (
+                <li><span class="source-name">{s.name}</span>{s.from && <span class="source-from"> · {s.from}</span>}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        <details class="sources">
+          <summary>Thanks to</summary>
+          <ul>
+            <li><span class="source-name">Internet Archive</span><span class="source-from"> · and everyone who uploaded and catalogued its radio collections</span></li>
+            <li><span class="source-name">The stations and broadcasters</span><span class="source-from"> · whose programmes these are</span></li>
+            <li><span class="source-name">Globe map</span><span class="source-from"> · Natural Earth, via world-atlas</span></li>
+            <li><span class="source-name">Fonts</span><span class="source-from"> · VT323 and Share Tech Mono, from Google Fonts</span></li>
+          </ul>
+        </details>
 
         <a href="/" class="listen-button">
           <span class="button-text">Listen in</span>
         </a>
 
         <p class="credit">
-          by <a href="https://theodore.net" target="_blank" rel="noopener">Teddy</a> & <a href="https://jacktierney.myportfolio.com/" target="_blank" rel="noopener">Jack</a>
+          by <a href="https://theodore.net" target="_blank" rel="noopener">Teddy</a> & <a href="https://jackktierney.com" target="_blank" rel="noopener">Jack</a>
         </p>
       </div>
     </div>
@@ -43,9 +88,14 @@ import RadioLayout from '../layouts/RadioLayout.astro';
     padding: 20px;
   }
 
+  /* The same size as the radio (square, as it is with the favourites closed), so opening the credits
+     doesn't change its size; the space left over sits around the content. As a .radio-cabinet too,
+     the menu bar app shows it at the radio's size. */
   .about-cabinet {
-    width: 380px;
+    width: var(--radio-max-width);
     max-width: 100%;
+    display: flex;
+    flex-direction: column;
     background: var(--color-cabinet-bg);
     border-radius: 3px;
     overflow: hidden;
@@ -82,8 +132,22 @@ import RadioLayout from '../layouts/RadioLayout.astro';
     color: var(--color-display-text);
   }
 
+  @media (min-width: 600px) {
+    .about-cabinet {
+      height: var(--radio-max-width);
+    }
+
+    /* Opening the lists never makes it bigger: it scrolls inside instead */
+    .cabinet-body {
+      overflow-y: auto;
+      min-height: 0;
+    }
+  }
+
   .cabinet-body {
-    padding: 16px;
+    flex: 1;
+    justify-content: safe center; /* centred, but never cut off at the top when the lists are open */
+    padding: 16px 48px;
     background: var(--color-cabinet-body);
     display: flex;
     flex-direction: column;
@@ -157,6 +221,61 @@ import RadioLayout from '../layouts/RadioLayout.astro';
 
   .description a:hover {
     color: var(--color-metal-shine);
+  }
+
+  /* Other sources: a dropdown under the description */
+  .sources {
+    width: 100%;
+    font-family: var(--font-label);
+    font-size: 11px;
+    color: var(--color-metal-highlight);
+  }
+
+  .sources summary {
+    cursor: pointer;
+    text-align: center;
+    color: var(--color-text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 10px;
+    list-style: none;
+  }
+
+  .sources summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sources summary::after {
+    content: ' ▾';
+  }
+
+  .sources[open] summary::after {
+    content: ' ▴';
+  }
+
+  .sources summary:hover {
+    color: var(--color-metal-shine);
+  }
+
+  .sources ul {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    background: var(--color-display-bg);
+    border: 2px solid var(--color-metal-dark);
+    border-radius: 2px;
+    max-height: 220px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+
+  .source-name {
+    color: var(--color-display-text);
+  }
+
+  .source-from {
+    color: var(--color-display-text-dim);
+    filter: brightness(1.8);
   }
 
   /* Button styled like radio controls */

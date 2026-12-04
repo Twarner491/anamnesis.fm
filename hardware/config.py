@@ -85,13 +85,16 @@ LOCATIONS = [
 GENRES = [
     {"id": "all", "label": "ALL", "query": None},
     {"id": "folk", "label": "FOLK", "query": "folk"},
-    {"id": "jazz", "label": "JAZZ", "query": "jazz"},
+    {"id": "jazz-soul", "label": "JAZZ/SOUL", "query": "jazz-soul"},
     {"id": "hiphop", "label": "HIP-HOP", "query": "hiphop"},
     {"id": "classical", "label": "CLASSICAL", "query": "classical"},
-    {"id": "country-blues", "label": "COUNTRY/BLUES", "query": "country/blues"},
+    {"id": "country-blues", "label": "COUNTRY/BLUES", "query": "country-blues"},
     {"id": "electronic", "label": "ELECTRONIC", "query": "electronic"},
-    {"id": "talk", "label": "TALK", "query": "talk"},
     {"id": "rock", "label": "ROCK", "query": "rock"},
+    {"id": "reggae", "label": "REGGAE", "query": "reggae"},
+    {"id": "world", "label": "WORLD", "query": "world"},
+    {"id": "drama-comedy", "label": "DRAMA", "query": "drama-comedy"},
+    {"id": "news-talk", "label": "TALK", "query": "news-talk"},
 ]
 
 # Timing Configuration

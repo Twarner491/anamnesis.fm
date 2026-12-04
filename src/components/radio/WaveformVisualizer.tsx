@@ -32,28 +32,44 @@ export function WaveformVisualizer() {
     const ctx = canvas.getContext('2d')!;
 
     // Set canvas size
+    // Kept matched to the screen's real size, which changes with the layout, so the bars always
+    // span it edge to edge rather than being drawn for an old size and stretched.
     const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
-
-    const width = rect.width;
-    const height = rect.height;
+    let width = 0;
+    let height = 0;
+    const fit = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === width && rect.height === height) return;
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    fit();
 
     let dataArray: Uint8Array<ArrayBuffer> | null = null;
     let bufferLength = 0;
 
     if (analyser) {
       bufferLength = analyser.frequencyBinCount;
+      analyser.smoothingTimeConstant = 0; // raw levels, no smoothing between readings
       dataArray = new Uint8Array(bufferLength);
     }
 
-    const draw = () => {
+    // Drawn about 14 times a second rather than every screen refresh, so it moves in little jumps
+    // like an old meter instead of gliding smoothly
+    const FRAME_MS = 80;
+    let lastFrame = 0;
+
+    const draw = (now = performance.now()) => {
       animationRef.current = requestAnimationFrame(draw);
+      if (now - lastFrame < FRAME_MS) return;
+      lastFrame = now;
+      fit();
 
       // Clear with dark background
-      ctx.fillStyle = 'rgba(10, 10, 8, 0.3)';
+      ctx.fillStyle = 'rgb(2, 5, 2)'; // wiped clean each frame: no afterglow
       ctx.fillRect(0, 0, width, height);
 
       if (!isPoweredOn) {
@@ -70,52 +86,40 @@ export function WaveformVisualizer() {
       if (analyser && dataArray && isPlaying) {
         analyser.getByteFrequencyData(dataArray);
 
-        // Draw frequency bars
-        const barCount = 32;
-        const barWidth = (width / barCount) - 2;
-        const step = Math.floor(bufferLength / barCount);
-
+        // Like an old hi-fi's spectrum meter: chunky bars made of lit segments that jump between
+        // readings (no smoothing). The bands are spaced like
+        // hearing (log scale) across the whole width; the treble is lifted a little and the top kept
+        // for the loudest moments.
+        const gap = 2;
+        const barCount = Math.max(8, Math.min(20, Math.floor(width / 7)));
+        const barWidth = (width - gap * (barCount - 1)) / barCount;
+        const segment = 3; // lit segment height, with a 1px gap between
+        const segments = Math.max(4, Math.floor((height - 2) / (segment + 1)));
+        const lowBin = 1;
+        const highBin = Math.max(lowBin + barCount, Math.floor(bufferLength * 0.5));
+        ctx.shadowColor = 'rgba(51, 255, 102, 0.5)';
+        ctx.shadowBlur = 3;
         for (let i = 0; i < barCount; i++) {
-          const dataIndex = i * step;
-          const value = dataArray[dataIndex] / 255;
-          const barHeight = value * height * 0.9;
+          const from = Math.floor(lowBin * Math.pow(highBin / lowBin, i / barCount));
+          const to = Math.max(from + 1, Math.floor(lowBin * Math.pow(highBin / lowBin, (i + 1) / barCount)));
+          let loudest = 0;
+          for (let b = from; b < to; b++) loudest = Math.max(loudest, dataArray[b]);
+          const level = Math.min(1, (loudest / 255) * (0.8 + 0.45 * i / barCount));
+          const lit = Math.round(Math.pow(level, 1.5) * segments * 0.9);
 
-          const x = i * (barWidth + 2);
-          const y = height - barHeight;
-
-          // Create gradient for each bar - green phosphor CRT style
-          const gradient = ctx.createLinearGradient(x, height, x, y);
-          gradient.addColorStop(0, 'rgba(51, 255, 102, 0.9)');
-          gradient.addColorStop(0.5, 'rgba(51, 255, 102, 0.7)');
-          gradient.addColorStop(1, 'rgba(0, 180, 60, 0.5)');
-
-          ctx.fillStyle = gradient;
-          ctx.fillRect(x, y, barWidth, barHeight);
-
-          // Glow effect - green phosphor
-          ctx.shadowColor = 'rgba(51, 255, 102, 0.6)';
-          ctx.shadowBlur = 10;
-        }
-
-        ctx.shadowBlur = 0;
-      } else {
-        // Draw idle animation when powered on but not playing
-        const time = Date.now() / 1000;
-        ctx.strokeStyle = 'rgba(51, 255, 102, 0.5)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-
-        for (let x = 0; x < width; x++) {
-          const y = height / 2 + Math.sin(x * 0.05 + time * 2) * 5;
-          if (x === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
+          const x = Math.round(i * (barWidth + gap));
+          const w = Math.max(1, Math.round(barWidth));
+          for (let k = 0; k < lit; k++) {
+            const y = height - 1 - (k + 1) * (segment + 1) + 1;
+            // Brighter towards the top, as lamps further up the scale were
+            ctx.fillStyle = k >= segments * 0.8 ? 'rgb(170, 255, 190)' : k >= segments * 0.55 ? 'rgb(80, 255, 120)' : 'rgb(40, 200, 85)';
+            ctx.fillRect(x, y, w, segment);
           }
         }
 
-        ctx.stroke();
+        ctx.shadowBlur = 0;
       }
+      // Nothing playing: the screen stays dark
 
       // Add scanline effect
       ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
