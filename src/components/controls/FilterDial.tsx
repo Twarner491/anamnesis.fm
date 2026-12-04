@@ -92,7 +92,7 @@ export function FilterDial({ type }: FilterDialProps) {
   // Turned like a knob in Logic or an audio plugin: press and drag up to turn it clockwise, down to
   // turn it back (sideways movement is ignored). It moves smoothly under the pointer and settles on the
   // nearest position when let go; it stops at either end rather than wrapping round. Hold Shift for
-  // finer control, and double-click (or Option-click) to set it back to its start (everything). A click that wobbles a
+  // finer control. Option-click the knob, or double-click its readout, to set it back to its start (everything). A click that wobbles a
   // pixel or two isn't taken for a drag.
   const pressRef = useRef<{ x: number; y: number; pos: number; lastY: number } | null>(null);
   const [dragPos, setDragPos] = useState<number | null>(null);
@@ -155,20 +155,12 @@ export function FilterDial({ type }: FilterDialProps) {
   };
 
   // Click to cycle through options (only if not dragging)
-  const handleClick = (e?: React.MouseEvent) => {
+  const handleClick = () => {
     if (!isPoweredOn) return; // Disable when powered off
 
     // If we just finished dragging, ignore this click
     if (wasDraggingRef.current) {
       wasDraggingRef.current = false;
-      return;
-    }
-
-    // Double-click: back to its starting position (everything)
-    if (e && e.detail >= 2) {
-      setCurrentIndex(0);
-      latestIndexRef.current = 0;
-      setValue(options[0].query);
       return;
     }
 
@@ -223,7 +215,18 @@ export function FilterDial({ type }: FilterDialProps) {
       </div>
 
       {/* No title: at its starting position (everything) the dial names itself */}
-      <div className="filter-value">{currentOption.query ? currentOption.label : (type === 'location' ? 'REGION' : 'GENRE')}</div>
+      <div
+        className="filter-value"
+        title="Double-click to reset"
+        onDoubleClick={() => {
+          // Double-click the readout: back to its starting position (everything). On the knob itself
+          // quick clicks step through the positions instead.
+          if (!isPoweredOn) return;
+          setCurrentIndex(0);
+          latestIndexRef.current = 0;
+          setValue(options[0].query);
+        }}
+      >{currentOption.query ? currentOption.label : (type === 'location' ? 'REGION' : 'GENRE')}</div>
     </div>
   );
 }
