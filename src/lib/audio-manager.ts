@@ -727,9 +727,10 @@ export class AudioManager {
     this.unlock();
     // The broadcast playing now drifts into static first, as when pressing next.
     if ($isPlaying.get() && $currentTrack.get()) {
-      setLoading(true);
       const playback = this.playback;
-      await this.tuneOut();
+      const fading = this.tuneOut(); // the static rises as the broadcast fades
+      setLoading(true);
+      await fading;
       if (playback !== this.playback || !$isPoweredOn.get()) return;
     }
     this.invalidate();
@@ -975,8 +976,10 @@ export class AudioManager {
       // The display says it's tuning straight away, so the button feels instant.
       const playback = this.playback;
       const generation = this.generation;
+      // The fade starts first, so the static rises with it rather than jumping in when it says TUNING
+      const fading = this.tuneOut();
       setLoading(true);
-      await this.tuneOut();
+      await fading;
       if (playback !== this.playback || generation !== this.generation || !$isPoweredOn.get()) return;
     }
     await this.playNext();

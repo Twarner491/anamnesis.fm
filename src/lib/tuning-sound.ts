@@ -86,7 +86,10 @@ class TuningSound {
         this.filterNode.frequency.setValueAtTime(300 + Math.random() * 900, now);
         this.filterNode.frequency.exponentialRampToValueAtTime(2000, now + fadeSeconds);
       } else {
-        this.gainNode.gain.value = level;
+        // Even with nothing fading out, the static comes up smoothly rather than switching on
+        const now = this.audioContext.currentTime;
+        this.gainNode.gain.setValueAtTime(0, now);
+        this.gainNode.gain.linearRampToValueAtTime(level, now + 0.8);
       }
 
       // Connect nodes
