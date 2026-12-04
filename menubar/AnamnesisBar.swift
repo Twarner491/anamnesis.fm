@@ -391,7 +391,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     guard let backdrop = backdrop else { return }
     backdrop.setFrame(screen.frame, display: true)
     fullScreen = true
-    sync()
     backdrop.orderFrontRegardless()
     place()
     NSApp.activate(ignoringOtherApps: true)
@@ -399,12 +398,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     window.order(.above, relativeTo: backdrop.windowNumber)
   }
 
-  /// Back to its usual place under the icon.
+  /// Back to its usual place under the icon, still playing: only the power key or quitting stops it.
+  /// (Nothing is reloaded or restarted here, so the radio carries on exactly as it was.)
   func exitFullScreen() {
     guard fullScreen else { return }
     fullScreen = false
     backdrop?.orderOut(nil)
-    show()
+    place()
+    window.makeKeyAndOrderFront(nil)
+    if let monitor = outsideClicks { NSEvent.removeMonitor(monitor) }
+    outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+      self?.hide()
+    }
   }
 
   @objc func toggleFullScreen() {

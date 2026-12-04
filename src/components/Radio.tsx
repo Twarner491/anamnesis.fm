@@ -1,4 +1,5 @@
 import { $queue } from '../stores/queue';
+import { $isPoweredOn, powerOn } from '../stores/player';
 import { useEffect } from 'react';
 import { getAudioManager } from '../lib/audio-manager';
 import { DisplayPanel } from './radio/DisplayPanel';
@@ -23,6 +24,18 @@ export function Radio() {
     }
     if ($queue.get().length < 3) void getAudioManager().fetchMoreTracks();
     startFavouritesBackup();
+    // The radio is off when first opened, but a reload of the same page (the menu bar app's page, say,
+    // after the radio restarts in the background) comes back as it was, rather than switched off.
+    const KEY = 'radio:on';
+    try {
+      if (sessionStorage.getItem(KEY) === '1' && !$isPoweredOn.get()) {
+        powerOn();
+        void getAudioManager().start();
+      }
+    } catch { /* no session storage: just starts off */ }
+    return $isPoweredOn.listen(on => {
+      try { sessionStorage.setItem(KEY, on ? '1' : '0'); } catch { /* ignore */ }
+    });
   }, []);
   // Pick up favourites dropped into the inbox, now and whenever the radio is brought back into view.
   useEffect(() => {
