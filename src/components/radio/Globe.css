@@ -22,10 +22,8 @@
 
 .globe-canvas {
   display: block;
-  height: 100%;
-  width: auto;
-  aspect-ratio: 1;
-  margin: 0 auto; /* round, in the middle of the screen */
+  width: 100%;
+  height: 100%; /* drawn to the screen's own shape, so the globe stays round */
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }

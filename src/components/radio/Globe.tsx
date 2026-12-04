@@ -60,23 +60,25 @@ interface View {
 }
 
 /** Draw the sphere pixel by pixel: sea, land (lit by region), coastlines, grid and shading. */
-function paintSphere(image: ImageData, size: number, view: View, transparentOutside: boolean) {
+/** `size` is the height; `width` lets the picture fill a screen wider than it is tall. */
+function paintSphere(image: ImageData, size: number, view: View, transparentOutside: boolean, width = size) {
   const data = image.data;
   const c = size / 2;
+  const cx = width / 2;
   const r = radiusFor(size) * view.zoom;
   const cosT = Math.cos(view.tilt);
   const sinT = Math.sin(view.tilt);
-  const land = new Int16Array(size * size).fill(-1); // -1 outside, 0 sea, >0 region bits
-  const shadeAt = new Float32Array(size * size);
+  const land = new Int16Array(width * size).fill(-1); // -1 outside, 0 sea, >0 region bits
+  const shadeAt = new Float32Array(width * size);
   // A slow phosphor scan line drifting down the screen
   const scanY = ((view.time * 0.35) % 1.4) * size - 0.2 * size;
   // The chosen region glows, breathing gently brighter and dimmer
   const pulse = 0.78 + 0.22 * Math.sin(view.time * 2.2);
 
   for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const i = py * size + px;
-      const nx = (px + 0.5 - c) / r;
+    for (let px = 0; px < width; px++) {
+      const i = py * width + px;
+      const nx = (px + 0.5 - cx) / r;
       const ny = (c - (py + 0.5)) / r;
       const d2 = nx * nx + ny * ny;
       const o = i * 4;
@@ -129,14 +131,14 @@ function paintSphere(image: ImageData, size: number, view: View, transparentOuts
 
   // Coastlines: land pixels next to sea (or another region) glow
   for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const i = py * size + px;
+    for (let px = 0; px < width; px++) {
+      const i = py * width + px;
       const v = land[i];
       if (v <= 0) continue;
-      const right = px + 1 < size ? land[i + 1] : -1;
-      const down = py + 1 < size ? land[i + size] : -1;
+      const right = px + 1 < width ? land[i + 1] : -1;
+      const down = py + 1 < size ? land[i + width] : -1;
       const left = px > 0 ? land[i - 1] : -1;
-      const up = py > 0 ? land[i - size] : -1;
+      const up = py > 0 ? land[i - width] : -1;
       if (right === 0 || down === 0 || left === 0 || up === 0) {
         const selected = view.regionBits === 0 ? 0.65 : (v & view.regionBits) ? pulse : 0.32;
         const s = shadeAt[i] * selected;
@@ -147,15 +149,16 @@ function paintSphere(image: ImageData, size: number, view: View, transparentOuts
   }
 }
 
-function paintRim(ctx: CanvasRenderingContext2D, size: number, zoom = 1) {
+function paintRim(ctx: CanvasRenderingContext2D, size: number, zoom = 1, width = size) {
   const c = size / 2;
+  const cx = width / 2;
   const r = radiusFor(size) * zoom;
-  const gloss = ctx.createRadialGradient(c - r * 0.35, c - r * 0.4, 0, c, c, r);
+  const gloss = ctx.createRadialGradient(cx - r * 0.35, c - r * 0.4, 0, cx, c, r);
   gloss.addColorStop(0, 'rgba(120, 255, 160, 0.10)');
   gloss.addColorStop(0.45, 'rgba(51, 255, 102, 0.025)');
   gloss.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.beginPath();
-  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.arc(cx, c, r, 0, Math.PI * 2);
   ctx.fillStyle = gloss;
   ctx.fill();
   ctx.strokeStyle = '#33ff66';
@@ -211,8 +214,14 @@ export function Globe() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Drawn to fill the whole screen, which may be wider than it is tall, so a zoomed-in map
+    // reaches every edge.
     const size = DISPLAY * SCALE;
-    const image = ctx.createImageData(size, size);
+    const box = canvas.getBoundingClientRect();
+    const width = box.height > 0 ? Math.max(size, Math.round(size * box.width / box.height)) : size;
+    canvas.width = width;
+    canvas.height = size;
+    const image = ctx.createImageData(width, size);
 
     const faviconCanvas = document.createElement('canvas');
     faviconCanvas.width = 32;
@@ -292,9 +301,9 @@ export function Globe() {
       updateSnowflakes(delta);
 
       const view: View = { rotation, tilt, zoom, regionBits: state.regionBits, time: (time - start) / 1000 };
-      paintSphere(image, size, view, false);
+      paintSphere(image, size, view, false, width);
       ctx.putImageData(image, 0, 0);
-      paintRim(ctx, size, zoom);
+      paintRim(ctx, size, zoom, width);
       paintSnow(ctx, SCALE);
       updateFavicon(time, view);
 
