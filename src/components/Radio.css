@@ -94,7 +94,7 @@
 /* Always show side panel layout. The side column is as wide as the two knobs under it. */
 .radio {
   --side-column: 160px;  /* under the screen: the knobs */
-  --globe-column: 128px; /* beside the screen: the globe and waveform, a little narrower so the screen is wider */
+  --globe-column: 96px; /* beside the screen: the globe and waveform, a little narrower so the screen is wider */
 }
 
 .radio-top {
