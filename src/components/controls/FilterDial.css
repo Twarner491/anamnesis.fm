@@ -37,7 +37,7 @@
 }
 
 .filter-knob.dragging {
-  cursor: grabbing;
+  cursor: ns-resize;
   transition: none;
 }
 
@@ -95,15 +95,15 @@
 /* Value display */
 .filter-value {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: bold;
   color: var(--color-display-text);
   text-shadow: var(--color-display-glow);
-  padding: 3px 8px;
+  padding: 4px 9px;
   background: var(--color-display-bg);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-metal-dark);
-  min-width: 64px;
+  min-width: 70px;
   text-align: center;
 }
 

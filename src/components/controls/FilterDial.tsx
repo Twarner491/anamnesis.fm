@@ -89,18 +89,28 @@ export function FilterDial({ type }: FilterDialProps) {
     }
   }, [options, currentValue]);
 
-  // Where the press started, and the dial's position then. Dragging turns the knob from there:
-  // up or right turns it clockwise, down or left anticlockwise, one position every few pixels, so a
-  // small knob is easy to turn without having to circle round it. A click that wobbles a pixel or
-  // two isn't taken for a drag.
-  const pressRef = useRef<{ x: number; y: number; index: number } | null>(null);
-  const STEP_PX = 14;
+  // Turned like a knob in Logic or an audio plugin: press and drag up to turn it clockwise, down to
+  // turn it back (sideways movement is ignored). It moves smoothly under the pointer and settles on the
+  // nearest position when let go; it stops at either end rather than wrapping round. Hold Shift for
+  // finer control, and Option-click to set it back to its start (everything). A click that wobbles a
+  // pixel or two isn't taken for a drag.
+  const pressRef = useRef<{ x: number; y: number; pos: number; lastY: number } | null>(null);
+  const [dragPos, setDragPos] = useState<number | null>(null);
+  const STEP_PX = 12;
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!isPoweredOn) return; // Disable when powered off
+    if (e.altKey) {
+      // Option-click: back to the start, as in Logic
+      wasDraggingRef.current = true; // the click that follows does nothing more
+      setCurrentIndex(0);
+      latestIndexRef.current = 0;
+      setValue(options[0].query);
+      return;
+    }
     setIsDragging(true);
     wasDraggingRef.current = false; // Reset on new interaction
-    pressRef.current = { x: e.clientX, y: e.clientY, index: latestIndexRef.current };
+    pressRef.current = { x: e.clientX, y: e.clientY, pos: latestIndexRef.current, lastY: e.clientY };
     // Captured on the knob itself, so the drag carries on even when the pointer leaves it
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -108,15 +118,19 @@ export function FilterDial({ type }: FilterDialProps) {
   const handlePointerMove = (e: React.PointerEvent) => {
     const press = pressRef.current;
     if (!isDragging || !press) return;
-    const dx = e.clientX - press.x;
-    const dy = e.clientY - press.y;
-    if (!wasDraggingRef.current && Math.hypot(dx, dy) < 5) return;
+    if (!wasDraggingRef.current && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4) return;
 
     // Mark that we actually moved (dragged), not just clicked
     wasDraggingRef.current = true;
 
-    const steps = Math.round((dx - dy) / STEP_PX);
-    const index = (((press.index + steps) % options.length) + options.length) % options.length;
+    // Measured from the last move, so holding or letting go of Shift mid-drag doesn't jump
+    const step = e.shiftKey ? STEP_PX * 3 : STEP_PX;
+    const pos = Math.max(0, Math.min(options.length - 1, press.pos - (e.clientY - press.lastY) / step));
+    press.pos = pos;
+    press.lastY = e.clientY;
+    setDragPos(pos);
+    const index = Math.round(pos);
+    if (index === latestIndexRef.current) return;
 
     setCurrentIndex(index);
     latestIndexRef.current = index;
@@ -126,6 +140,7 @@ export function FilterDial({ type }: FilterDialProps) {
     if (!isDragging || !pressRef.current) return;
     pressRef.current = null;
     setIsDragging(false);
+    setDragPos(null);
 
     // Only update value if we actually dragged (moved the pointer)
     if (wasDraggingRef.current) {
@@ -158,7 +173,8 @@ export function FilterDial({ type }: FilterDialProps) {
     setValue(option.query);
   };
 
-  const rotation = (currentIndex / options.length) * 360;
+  // Smoothly under the pointer while dragging; on a position otherwise
+  const rotation = ((dragPos ?? currentIndex) / options.length) * 360;
   const currentOption = options[currentIndex] || options[0];
 
   return (
