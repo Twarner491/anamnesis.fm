@@ -1,30 +1,30 @@
 {
- "generated": "2026-12-03T17:07:27.201Z",
+ "generated": "2026-12-04T20:02:32.887Z",
  "stations": {
   "oldtimeradio": {
    "all": {
-    "1930": 8000,
-    "1940": 14653,
-    "1950": 11876,
+    "1930": 7001,
+    "1940": 23448,
+    "1950": 10393,
     "total": 50314
    },
    "drama-comedy": {
-    "1930": 7972,
-    "1940": 23049,
-    "1950": 8866,
-    "total": 56940
+    "1930": 5980,
+    "1940": 17289,
+    "1950": 11823,
+    "total": 49823
    },
    "news-talk": {
-    "1930": 7972,
-    "1940": 23049,
-    "1950": 10343,
-    "total": 42705
+    "1930": 6976,
+    "1940": 23052,
+    "1950": 10345,
+    "total": 49823
    },
    "country-blues": {
     "1930": 7,
     "1940": 29,
     "1950": 31,
-    "total": 59
+    "total": 78
    },
    "classical": {
     "1930": 3,
@@ -34,9 +34,9 @@
    },
    "jazz-soul": {
     "1930": 12,
-    "1940": 269,
+    "1940": 307,
     "1950": 16,
-    "total": 351
+    "total": 301
    }
   },
   "suspenseradio": {
@@ -44,7 +44,7 @@
     "1940": 34,
     "1950": 18,
     "1960": 4,
-    "total": 74
+    "total": 64
    }
   },
   "fibbermcgee": {
@@ -74,9 +74,9 @@
     "1940": 15,
     "1950": 21,
     "1960": 2,
-    "1970": 63,
+    "1970": 51,
     "1980": 12,
-    "total": 146
+    "total": 122
    }
   },
   "joy-boys": {
@@ -100,7 +100,7 @@
    "all": {
     "1960": 18,
     "1970": 51,
-    "total": 93
+    "total": 106
    }
   },
   "the-fox-pirates-cove": {
@@ -109,24 +109,24 @@
     "2000": 2,
     "2010": 3,
     "2020": 7,
-    "total": 23
+    "total": 34
    }
   },
   "radiobooks": {
    "all": {
-    "total": 817
+    "total": 715
    }
   },
   "uprisingradio": {
    "all": {
-    "2010": 2311,
-    "total": 2311
+    "2010": 2022,
+    "total": 2022
    }
   },
   "imus-in-the-morning": {
    "all": {
-    "2010": 1984,
-    "total": 1984
+    "2010": 1736,
+    "total": 1736
    }
   },
   "2600-off-the-hook": {
@@ -134,7 +134,7 @@
     "1980": 8,
     "1990": 391,
     "2000": 137,
-    "total": 536
+    "total": 537
    }
   },
   "alanwattarchive": {
@@ -153,13 +153,13 @@
   "wyceradio": {
    "all": {
     "2000": 1,
-    "2010": 9,
+    "2010": 19,
     "total": 504
    }
   },
   "lavoladoraradioarchive": {
    "all": {
-    "total": 1840
+    "total": 1610
    }
   },
   "ShortwavePirateRadio": {
@@ -245,7 +245,7 @@
   },
   "crapfromthepast": {
    "all": {
-    "1990": 212,
+    "1990": 177,
     "2000": 719,
     "2010": 604,
     "total": 2031
@@ -307,7 +307,7 @@
    "all": {
     "1980": 3,
     "1990": 57,
-    "total": 60
+    "total": 61
    }
   },
   "hiphop-hot97": {
@@ -441,7 +441,7 @@
     "total": 506
    },
    "country-blues": {
-    "2010": 327,
+    "2010": 374,
     "total": 374
    }
   },
@@ -486,8 +486,8 @@
   },
   "radiowombat": {
    "all": {
-    "2010": 195,
-    "2020": 836,
+    "2010": 292,
+    "2020": 358,
     "total": 2784
    }
   },
@@ -499,39 +499,38 @@
   },
   "osornoradio": {
    "all": {
-    "2010": 380,
-    "total": 380
+    "2010": 152,
+    "total": 570
    }
   },
   "lamosquitera": {
    "all": {
-    "2010": 9,
-    "2020": 65,
-    "total": 3238
+    "2010": 10,
+    "2020": 43,
+    "total": 1079
    }
   },
   "radiocaracasradio": {
    "all": {
-    "2010": 4,
     "total": 0
    }
   },
   "radioislaminternational": {
    "all": {
     "2010": 4249,
-    "total": 3791
+    "total": 4550
    }
   },
   "radiozaman": {
    "all": {
-    "2010": 677,
-    "2020": 1916,
-    "total": 2511
+    "2010": 1016,
+    "2020": 1597,
+    "total": 3516
    }
   },
   "cairopublicradio": {
    "all": {
-    "total": 452
+    "total": 516
    }
   },
   "GHANAARCHIVES-EMERGINGCOMMUNITYRADIOKAKAGHANAMEDIA-NKWAFM": {
@@ -547,9 +546,9 @@
   },
   "artsakhtv_audio": {
    "all": {
-    "2010": 642,
-    "2020": 158,
-    "total": 3281
+    "2010": 2166,
+    "2020": 317,
+    "total": 1094
    }
   },
   "ujyaaloradio": {
@@ -568,7 +567,7 @@
   },
   "stalking-the-nightmare-radio": {
    "all": {
-    "1990": 68,
+    "1990": 78,
     "2000": 20,
     "total": 157
    }
@@ -669,8 +668,8 @@
   },
   "Radio-BBC-Radio-3": {
    "all": {
-    "2010": 11220,
-    "total": 11220
+    "2010": 9818,
+    "total": 9818
    },
    "classical": {
     "2010": 948,
@@ -689,13 +688,13 @@
     "total": 18
    },
    "news-talk": {
-    "2010": 111,
+    "2010": 148,
     "total": 148
    }
   },
   "Radio-BBC-Radio-6-Music": {
    "all": {
-    "2010": 12460,
+    "2010": 14240,
     "total": 14240
    },
    "rock": {
@@ -737,7 +736,8 @@
     "total": 72
    },
    "news-talk": {
-    "total": 0
+    "2010": 22,
+    "total": 35
    }
   },
   "Radio-BBC-Radio-2": {
@@ -816,7 +816,7 @@
   },
   "mr-ghost-goes-to-town": {
    "all": {
-    "2010": 259,
+    "2010": 194,
     "2020": 187,
     "total": 446
    }
@@ -837,17 +837,17 @@
    "all": {
     "2010": 12,
     "2020": 1831,
-    "total": 1613
+    "total": 1843
    }
   },
   "fractura-expuesta": {
    "all": {
-    "total": 209
+    "total": 239
    }
   },
   "golha": {
    "all": {
-    "total": 99
+    "total": 113
    }
   },
   "icacaarchive": {
@@ -857,7 +857,7 @@
    },
    "news-talk": {
     "2010": 24,
-    "total": 93
+    "total": 124
    },
    "highlife": {
     "2010": 7,
@@ -912,7 +912,6 @@
   },
   "kbs-kyoto": {
    "all": {
-    "2000": 86,
     "total": 0
    }
   },
@@ -930,15 +929,15 @@
   "fm-ksan": {
    "all": {
     "1960": 10,
-    "1970": 101,
+    "1970": 100,
     "1980": 2,
-    "total": 119
+    "total": 118
    },
    "rock": {
     "1960": 8,
-    "1970": 99,
+    "1970": 98,
     "1980": 2,
-    "total": 114
+    "total": 113
    },
    "jazz-soul": {
     "total": 0
@@ -1325,7 +1324,7 @@
    "all": {
     "1980": 105,
     "1990": 28,
-    "total": 158
+    "total": 181
    }
   },
   "pacifica-folk": {
@@ -1397,6 +1396,94 @@
     "1990": 42,
     "2000": 5,
     "total": 732
+   }
+  },
+  "grand-ole-opry": {
+   "all": {
+    "1930": 7,
+    "1940": 59,
+    "1950": 297,
+    "1960": 54,
+    "1970": 2,
+    "total": 474
+   }
+  },
+  "louisiana-hayride": {
+   "all": {
+    "1950": 26,
+    "total": 0
+   }
+  },
+  "national-barn-dance": {
+   "all": {
+    "1930": 1,
+    "1940": 14,
+    "1960": 1,
+    "total": 16
+   }
+  },
+  "radio-jamborees": {
+   "all": {
+    "1940": 2,
+    "1950": 2,
+    "total": 5
+   }
+  },
+  "afrs-jubilee": {
+   "all": {
+    "1940": 102,
+    "1950": 1,
+    "total": 122
+   }
+  },
+  "spotlight-bands": {
+   "all": {
+    "1940": 107,
+    "total": 171
+   }
+  },
+  "lower-basin-street": {
+   "all": {
+    "1940": 32,
+    "1950": 7,
+    "total": 42
+   }
+  },
+  "jazz-concerts-radio": {
+   "all": {
+    "1940": 3,
+    "1960": 1,
+    "total": 4
+   }
+  },
+  "rinse-fm": {
+   "all": {
+    "2000": 49,
+    "2010": 567,
+    "total": 694
+   }
+  },
+  "kbs-cool-fm": {
+   "all": {
+    "total": 0
+   }
+  },
+  "afropop-worldwide": {
+   "all": {
+    "total": 0
+   },
+   "world": {
+    "total": 0
+   },
+   "highlife": {
+    "total": 0
+   }
+  },
+  "amar-rawdat-al-balabel": {
+   "all": {
+    "2010": 207,
+    "2020": 14,
+    "total": 221
    }
   },
   "rfi-couleurs-tropicales": {
