@@ -243,8 +243,8 @@
   user-select: text;
 }
 
-/* Powering on and off: the lights flicker like old valves and lamps warming up (or dying away),
-   rippling across the radio from the screen outwards. */
+/* Powering on and off: only the lights flicker (the green screens, readouts, lamps and lit symbols,
+   not the cabinet, keys or knobs), like old valves warming up or dying away, rippling outwards. */
 @keyframes power-flicker-on {
   0%   { filter: brightness(0.25); }
   7%   { filter: brightness(1.7); }
@@ -267,23 +267,26 @@
   100% { filter: brightness(1); }
 }
 
-.radio.power-flicker-on :is(.display-panel, .globe-display, .radio-side-panel .waveform-container,
-  .control-button .button-icon, .control-button .key-label, .power-button, .filter-knob, .filter-value,
-  .timeline-tuner, .favourites-panel) {
+.radio.power-flicker-on :is(.display-content, .globe-canvas, .waveform-canvas,
+  .power-button:not(.active) .button-icon, .power-button:not(.active) .key-label, .power-button.active::after,
+  .play-button.playing .button-icon, .play-button.playing .key-label,
+  .knob-indicator, .ring-mark.active, .filter-value,
+  .era-marker, .track-fill, .thumb-indicator, .track-tick.active, .tuner-readout) {
   animation: power-flicker-on 0.75s steps(12, end) both;
   animation-delay: var(--ripple, 0ms);
 }
 
-.radio.power-flicker-off :is(.display-panel, .globe-display, .radio-side-panel .waveform-container,
-  .control-button .button-icon, .control-button .key-label, .power-button, .filter-knob, .filter-value,
-  .timeline-tuner, .favourites-panel) {
+.radio.power-flicker-off :is(.display-content, .globe-canvas, .waveform-canvas,
+  .power-button:not(.active) .button-icon, .power-button:not(.active) .key-label,
+  .knob-indicator, .ring-mark.active, .filter-value,
+  .era-marker, .track-fill, .thumb-indicator, .track-tick.active, .tuner-readout) {
   animation: power-flicker-off 0.6s steps(10, end) both;
   animation-delay: var(--ripple, 0ms);
 }
 
 /* The ripple: each part lights a moment after the one before, from the screen outwards */
 .radio .display-panel { --ripple: 0ms; }
-.radio .globe-display { --ripple: 80ms; }
+.radio .globe-container { --ripple: 80ms; }
 .radio .radio-side-panel .waveform-container { --ripple: 150ms; }
 .radio .control-button:nth-child(1) { --ripple: 200ms; }
 .radio .control-button:nth-child(2) { --ripple: 250ms; }
