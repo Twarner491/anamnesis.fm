@@ -258,6 +258,7 @@
 }
 
 .radio.power-flicker-on :is(.display-content, .globe-canvas, .waveform-canvas,
+  .favourites-panel > *,
   .power-button:not(.active) .button-icon, .power-button:not(.active) .key-label, .power-button.active::after,
   .play-button.playing .button-icon, .play-button.playing .key-label,
   .knob-indicator, .ring-mark.active, .filter-value,
@@ -267,6 +268,7 @@
 }
 
 .radio.power-flicker-off :is(.display-content, .globe-canvas, .waveform-canvas,
+  .favourites-panel > *,
   .power-button.active::after,
   .play-button.playing .button-icon, .play-button.playing .key-label,
   .knob-indicator, .ring-mark.active, .filter-value,

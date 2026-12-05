@@ -42,7 +42,7 @@ export function FavouritesPanel() {
   const remove = (f: Favourite) => removeFavourite(f);
 
   return (
-    <section className={`favourites-panel ${open ? 'open' : ''}`} aria-label="Favourite broadcasts">
+    <section className={`favourites-panel ${open ? 'open' : ''} ${isPoweredOn ? '' : 'power-off'}`} aria-label="Favourite broadcasts">
       <button type="button" className="favourites-toggle" aria-expanded={open}
         onClick={() => $favouritesOpen.set(!open)}>
         <svg viewBox="0 0 24 24" className="favourites-toggle-heart" aria-hidden="true">

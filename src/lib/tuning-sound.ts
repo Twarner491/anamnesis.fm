@@ -89,7 +89,7 @@ class TuningSound {
         // Even with nothing fading out, the static comes up smoothly rather than switching on
         const now = this.audioContext.currentTime;
         this.gainNode.gain.setValueAtTime(0, now);
-        this.gainNode.gain.linearRampToValueAtTime(level, now + 0.8);
+        this.gainNode.gain.linearRampToValueAtTime(level, now + 1.2); // rises as the lights flicker on
       }
 
       // Connect nodes
@@ -215,7 +215,8 @@ class TuningSound {
   }
 
   // Stop the static sound
-  stop() {
+  /** Stop the static: quickly by default, or faded over `fadeSeconds` (as the radio is switched off). */
+  stop(fadeSeconds = 0.1) {
     if (!this.isPlaying) return;
     this.session++;
 
@@ -233,7 +234,7 @@ class TuningSound {
       gain.cancelScheduledValues(0);
       try {
         gain.setValueAtTime(value, now);
-        gain.linearRampToValueAtTime(0, now + 0.1);
+        gain.linearRampToValueAtTime(0, now + fadeSeconds);
       } catch {
         gain.value = 0;
       }
@@ -251,7 +252,7 @@ class TuningSound {
       noise?.disconnect();
       filter?.disconnect();
       gain?.disconnect();
-    }, 150);
+    }, fadeSeconds * 1000 + 50);
   }
 
   // Check if currently playing

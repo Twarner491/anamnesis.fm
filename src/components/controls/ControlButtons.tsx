@@ -32,7 +32,8 @@ export function ControlButtons() {
 
   const handlePowerToggle = async () => {
     if (isPoweredOn) {
-      flickerOff(powerOff); // the lights ripple off first, then it switches off
+      // The lights ripple off and the sound fades with them, then it switches off
+      flickerOff(powerOff, seconds => getAudioManager().fadeForPowerOff(seconds));
     } else {
       flickerOn();
       powerOn();

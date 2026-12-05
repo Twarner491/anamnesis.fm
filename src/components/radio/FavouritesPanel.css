@@ -238,3 +238,9 @@
   filter: none;
   text-shadow: var(--color-display-glow);
 }
+
+/* Switched off: it stays open, but its lights go dark like the rest of the radio */
+.favourites-panel.power-off > * {
+  opacity: 0.35;
+  filter: saturate(0.5);
+}

@@ -534,6 +534,35 @@ export class AudioManager {
     else await this.playNext();
   }
 
+  /** Switching off: the broadcast and the static fade away together as the lights flicker off. */
+  fadeForPowerOff(seconds: number) {
+    getTuningSound().stop(seconds);
+    const context = this.audioContext;
+    if (context && this.tuner) {
+      const {gain} = this.tuner;
+      const now = context.currentTime;
+      const value = gain.gain.value;
+      gain.gain.cancelScheduledValues(0);
+      try {
+        gain.gain.setValueAtTime(value, now);
+        gain.gain.linearRampToValueAtTime(0, now + seconds);
+      } catch {
+        gain.gain.value = 0;
+      }
+    } else {
+      // No Web Audio (iOS): turn the recording itself down step by step
+      const from = this.audio.volume;
+      const start = performance.now();
+      const step = () => {
+        const t = Math.min(1, (performance.now() - start) / (seconds * 1000));
+        this.audio.volume = from * (1 - t);
+        if (t < 1) requestAnimationFrame(step);
+        else setTimeout(() => { this.audio.volume = $volume.get(); }, 300); // back up, once it's stopped
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
   pause() {
     this.wanted = false;
     this.waitingForTrack = false;

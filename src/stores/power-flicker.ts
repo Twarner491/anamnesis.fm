@@ -17,8 +17,9 @@ export function flickerOn() {
 }
 
 /** The lights ripple off while the radio is still on, and only then is it switched off. */
-export function flickerOff(switchOff: () => void) {
+export function flickerOff(switchOff: () => void, fade?: (seconds: number) => void) {
   if ($powerFlicker.get() === 'off') return; // already going off
+  fade?.(OFF_MS / 1000);
   clearTimeout(timer);
   clearTimeout(pending);
   $powerFlicker.set('off');
