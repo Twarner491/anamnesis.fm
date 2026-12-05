@@ -267,7 +267,8 @@
 }
 
 .radio.power-flicker-off :is(.display-content, .globe-canvas, .waveform-canvas,
-  .power-button:not(.active) .button-icon, .power-button:not(.active) .key-label,
+  .power-button.active::after,
+  .play-button.playing .button-icon, .play-button.playing .key-label,
   .knob-indicator, .ring-mark.active, .filter-value,
   .era-marker, .track-fill, .thumb-indicator, .track-tick.active, .tuner-readout) {
   /* The turning-on flicker played backwards, rippling back in towards the screen */

@@ -4,6 +4,7 @@ import { $isPlaying, $isLoading, $isPoweredOn, $currentTrack, powerOn, powerOff 
 import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { getAudioManager } from '../../lib/audio-manager';
 import { $tuningFavourite } from '../../stores/favourite-tuning';
+import { flickerOn, flickerOff } from '../../stores/power-flicker';
 import { apiUrl } from '../../lib/config';
 import type { Track } from '../../types';
 import './ControlButtons.css';
@@ -29,8 +30,9 @@ export function ControlButtons() {
 
   const handlePowerToggle = async () => {
     if (isPoweredOn) {
-      powerOff();
+      flickerOff(powerOff); // the lights ripple off first, then it switches off
     } else {
+      flickerOn();
       powerOn();
       if (typeof window !== 'undefined') await getAudioManager().start();
     }
