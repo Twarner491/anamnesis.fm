@@ -4,7 +4,7 @@ import { $isPlaying, $isLoading, $isPoweredOn, $currentTrack, powerOn, powerOff 
 import { $favouriteKeys, canFavourite, toggleFavourite } from '../../stores/favourites';
 import { getAudioManager } from '../../lib/audio-manager';
 import { $tuningFavourite } from '../../stores/favourite-tuning';
-import { flickerOn, flickerOff } from '../../stores/power-flicker';
+import { flickerOn, flickerOff, $powerFlicker } from '../../stores/power-flicker';
 import { apiUrl } from '../../lib/config';
 import type { Track } from '../../types';
 import './ControlButtons.css';
@@ -16,6 +16,8 @@ import './ControlButtons.css';
 export function ControlButtons() {
   const isPlaying = useStore($isPlaying);
   const isLoading = useStore($isLoading);
+  // The power key springs up the moment it's pressed off, while the lights are still flickering away
+  const goingOff = useStore($powerFlicker) === 'off';
   const isPoweredOn = useStore($isPoweredOn);
   const currentTrack = useStore($currentTrack);
   const favouriteKeys = useStore($favouriteKeys);
@@ -75,7 +77,7 @@ export function ControlButtons() {
   return (
     <div className={`control-buttons ${!isPoweredOn ? 'power-off' : ''}`}>
       <button
-        className={`control-button power-button ${isPoweredOn ? 'active latched' : ''}`}
+        className={`control-button power-button ${isPoweredOn && !goingOff ? 'active latched' : ''}`}
         onClick={handlePowerToggle}
         type="button"
         aria-pressed={isPoweredOn}
