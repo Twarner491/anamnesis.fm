@@ -1,6 +1,6 @@
 import { $queue } from '../stores/queue';
 import { $isPoweredOn, powerOn } from '../stores/player';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { getAudioManager } from '../lib/audio-manager';
 import { DisplayPanel } from './radio/DisplayPanel';
 import { Globe } from './radio/Globe';
@@ -15,6 +15,18 @@ import { checkFavouritesInbox, startFavouritesBackup, takeSharedLink, $sharedBro
 import './Radio.css';
 
 export function Radio() {
+  // Pressing power makes the lights flicker on (or off), rippling across the radio. The class is set
+  // for the length of the flicker, then taken away; a new press restarts it.
+  const [flicker, setFlicker] = useState<{dir: 'on' | 'off'; n: number} | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = $isPoweredOn.listen(on => {
+      clearTimeout(timer);
+      setFlicker(f => ({dir: on ? 'on' : 'off', n: (f?.n ?? 0) + 1}));
+      timer = setTimeout(() => setFlicker(null), 1300);
+    });
+    return () => { stop(); clearTimeout(timer); };
+  }, []);
   useEffect(() => {
     // Opened from a share link: the dials and globe show where that broadcast is from, ready for play.
     const shared = takeSharedLink();
@@ -49,7 +61,7 @@ export function Radio() {
     };
   }, []);
   return (
-    <div className="radio">
+    <div className={`radio ${flicker ? `power-flicker-${flicker.dir}` : ''}`}>
       <PageMeta />
       {/* Listener count - positioned in titlebar via CSS */}
       <div className="radio-listener-count">

@@ -242,3 +242,59 @@
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* Powering on and off: the lights flicker like old valves and lamps warming up (or dying away),
+   rippling across the radio from the screen outwards. */
+@keyframes power-flicker-on {
+  0%   { filter: brightness(0.25); }
+  7%   { filter: brightness(1.7); }
+  11%  { filter: brightness(0.35); }
+  18%  { filter: brightness(1.2); }
+  23%  { filter: brightness(0.5); }
+  34%  { filter: brightness(1.35); }
+  46%  { filter: brightness(0.8); }
+  62%  { filter: brightness(1.15); }
+  100% { filter: brightness(1); }
+}
+
+@keyframes power-flicker-off {
+  0%   { filter: brightness(1.6); }
+  12%  { filter: brightness(0.4); }
+  20%  { filter: brightness(1.3); }
+  32%  { filter: brightness(0.3); }
+  44%  { filter: brightness(0.9); }
+  60%  { filter: brightness(0.25); }
+  100% { filter: brightness(1); }
+}
+
+.radio.power-flicker-on :is(.display-panel, .globe-display, .radio-side-panel .waveform-container,
+  .control-button .button-icon, .control-button .key-label, .power-button, .filter-knob, .filter-value,
+  .timeline-tuner, .favourites-panel) {
+  animation: power-flicker-on 0.75s steps(12, end) both;
+  animation-delay: var(--ripple, 0ms);
+}
+
+.radio.power-flicker-off :is(.display-panel, .globe-display, .radio-side-panel .waveform-container,
+  .control-button .button-icon, .control-button .key-label, .power-button, .filter-knob, .filter-value,
+  .timeline-tuner, .favourites-panel) {
+  animation: power-flicker-off 0.6s steps(10, end) both;
+  animation-delay: var(--ripple, 0ms);
+}
+
+/* The ripple: each part lights a moment after the one before, from the screen outwards */
+.radio .display-panel { --ripple: 0ms; }
+.radio .globe-display { --ripple: 80ms; }
+.radio .radio-side-panel .waveform-container { --ripple: 150ms; }
+.radio .control-button:nth-child(1) { --ripple: 200ms; }
+.radio .control-button:nth-child(2) { --ripple: 250ms; }
+.radio .control-button:nth-child(3) { --ripple: 300ms; }
+.radio .control-button:nth-child(4) { --ripple: 350ms; }
+.radio .control-button:nth-child(5) { --ripple: 400ms; }
+.radio .filter-dial:nth-child(1) { --ripple: 330ms; }
+.radio .filter-dial:nth-child(2) { --ripple: 400ms; }
+.radio .timeline-tuner { --ripple: 450ms; }
+.radio .favourites-panel { --ripple: 520ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .radio[class*='power-flicker'] * { animation: none !important; }
+}
