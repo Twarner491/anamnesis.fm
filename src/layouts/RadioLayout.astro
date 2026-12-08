@@ -31,9 +31,9 @@ const { title = "anamnesis.fm" } = Astro.props;
     <meta name="twitter:image" content="https://anamnesis.fm/thumb.png" />
 
     <link rel="icon" type="image/gif" href="/favicon.gif" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <!-- The radio's fonts come with it (public/fonts), so they always load, even offline -->
+    <link rel="preload" href="/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/share-tech-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <!-- Enable SPA-like navigation to preserve audio playback across pages -->
     <ClientRouter />
